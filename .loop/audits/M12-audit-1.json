@@ -1,0 +1,169 @@
+{
+ "findings": [
+  {
+   "title": "Making a page the contents page overwrites the title already typed on it",
+   "severity": "blocker",
+   "file": "apps/desktop/src/renderer/editor/pages/PageSettings.tsx",
+   "line": 38,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Chapters: name, start page, and an optional contents page that updates itself.",
+   "repro_path": ".loop/repros/M12-audit-1/contents-words.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M12-audit-1/contents-words.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A contents page made from a page with typed text has no chapter list",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 156,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Chapters: name, start page, and an optional contents page that updates itself.",
+   "repro_path": ".loop/repros/M12-audit-1/contents-list.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M12-audit-1/contents-list.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Redo this spread shows a locked photo twice",
+   "severity": "major",
+   "file": "packages/layouts/src/draft.ts",
+   "line": 512,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "No photo is used twice, except that the cover photo may also appear inside.",
+   "repro_path": ".loop/repros/M12-audit-1/redo-locked.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/redo-locked.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Redo this spread drops the black and white look of a photo that moves to the facing page",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 195,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "“Redo this spread” cycles through the next best layouts for one spread.",
+   "repro_path": ".loop/repros/M12-audit-1/redo-look.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/redo-look.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A custom layout with an added text style cannot be used in another book",
+   "severity": "major",
+   "file": "packages/layouts/src/custom.ts",
+   "line": 50,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Custom layouts live in the app, can be shared as a file, and are copied into books that use them.",
+   "repro_path": ".loop/repros/M12-audit-1/layout-own-style.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/layout-own-style.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Hiding the page number also removes the running header of the page",
+   "severity": "minor",
+   "file": "packages/render/src/describe.ts",
+   "line": 277,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Running header or footer with book title or chapter name.",
+   "repro_path": ".loop/repros/M12-audit-1/header-hidden.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/header-hidden.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Shuffle puts a typed caption under a different photo",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 386,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Link a caption to a frame so both move together.",
+   "repro_path": ".loop/repros/M12-audit-1/shuffle-caption.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/shuffle-caption.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Making a page the contents page overwrites the title already typed on it",
+   "severity": "blocker",
+   "file": "apps/desktop/src/renderer/editor/pages/PageSettings.tsx",
+   "line": 38,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Chapters: name, start page, and an optional contents page that updates itself.",
+   "repro_path": ".loop/repros/M12-audit-1/contents-words.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M12-audit-1/contents-words.spec.ts",
+   "same_mistake": [],
+   "output": "spec.ts:5:1 › making a contents page keeps the words already typed on that page \n\n    Error: expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"For Grandma, who taught us to swim\"\n    Received string:    \"{\\\"12cc677b-48ba-4bb0-ae85-bda5836d6c60\\\":{\\\"id\\\":\\\"12cc677b-48ba-4bb0-ae85-bda5836d6c60\\\",\\\"paragraphs\\\":[{\\\"styleId\\\":\\\"heading\\\",\\\"runs\\\":[{\\\"text\\\":\\\"Contents\\\"}]}]},\\\"e782edd7-05f9-4034-a4db-81fb0048ca7d\\\":{\\\"id\\\":\\\"e782edd7-05f9-4034-a4db-81fb0048ca7d\\\",\\\"paragraphs\\\":[{\\\"styleId\\\":\\\"body\\\",\\\"runs\\\":[{\\\"field\\\":\\\"contents\\\"}]}]}}\"\n\n      19 |   await page.getByRole('button', { name: 'Make page 3 the contents page' }).click()\n      20 |   await expect.poll(written).toContain('Contents')\n    > 21 |   expect(await written()).toContain(words)\n         |                           ^\n      22 | })\n      23 |\n        at /tmp/pb-repro-lohxkU/apps/desktop/tests/contents-words.spec.ts:21:27\n\n    Error Context: test-results/contents-words-making-a-co-0e271--already-typed-on-that-page/error-context.md\n\n  1 failed\n    apps/desktop/tests/contents-words.spec.ts:5:1 › making a contents page keeps the words already typed on that page \n(node:5347) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:5477) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "A contents page made from a page with typed text has no chapter list",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 156,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Chapters: name, start page, and an optional contents page that updates itself.",
+   "repro_path": ".loop/repros/M12-audit-1/contents-list.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M12-audit-1/contents-list.spec.ts",
+   "same_mistake": [],
+   "output": "   Error: expect(received).toContain(expected) // indexOf\n\n    Expected substring: \"\\\"contents\\\"\"\n    Received string:    \"{\\\"59459d05-34bd-443c-be96-3afa83b4c2a4\\\":{\\\"id\\\":\\\"59459d05-34bd-443c-be96-3afa83b4c2a4\\\",\\\"paragraphs\\\":[{\\\"styleId\\\":\\\"body\\\",\\\"runs\\\":[{\\\"text\\\":\\\"For Grandma, who taught us to swim\\\"}]}]},\\\"84ce3be5-20d1-4795-980c-043cf5cd01b1\\\":{\\\"id\\\":\\\"84ce3be5-20d1-4795-980c-043cf5cd01b1\\\",\\\"paragraphs\\\":[{\\\"styleId\\\":\\\"heading\\\",\\\"runs\\\":[{\\\"text\\\":\\\"Contents\\\"}]}]}}\"\n\n    Call Log:\n    - Timeout 5000ms exceeded while waiting on the predicate\n\n      18 |   await click(page, 300, 600)\n      19 |   await page.getByRole('button', { name: 'Make page 3 the contents page' }).click()\n    > 20 |   await expect.poll(written).toContain('\"contents\"')\n         |                              ^\n      21 | })\n      22 |\n        at /tmp/pb-repro-OW9br9/apps/desktop/tests/contents-list.spec.ts:20:30\n\n    Error Context: test-results/contents-list-making-a-con-b24b7-n-the-page-already-has-text/error-context.md\n\n  1 failed\n    apps/desktop/tests/contents-list.spec.ts:5:1 › making a contents page adds the list of chapters when the page already has text \n(node:5966) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:6103) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Redo this spread shows a locked photo twice",
+   "severity": "major",
+   "file": "packages/layouts/src/draft.ts",
+   "line": 512,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "No photo is used twice, except that the cover photo may also appear inside.",
+   "repro_path": ".loop/repros/M12-audit-1/redo-locked.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/redo-locked.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: each photo is on the spread once\n+ actual - expected\n\n  [\n    'photo-0',\n+   'photo-0',\n    'photo-1'\n  ]\n\n    at file://.loop/repros/M12-audit-1/redo-locked.ts:9:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: [ 'photo-0', 'photo-0', 'photo-1' ],\n  expected: [ 'photo-0', 'photo-1' ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Redo this spread drops the black and white look of a photo that moves to the facing page",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 195,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "“Redo this spread” cycles through the next best layouts for one spread.",
+   "repro_path": ".loop/repros/M12-audit-1/redo-look.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/redo-look.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: turn 0\n+ actual - expected\n\n  [\n    'mono',\n+   'none'\n-   'mono'\n  ]\n\n    at file://.loop/repros/M12-audit-1/redo-look.ts:13:10\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: [ 'mono', 'none' ],\n  expected: [ 'mono', 'mono' ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A custom layout with an added text style cannot be used in another book",
+   "severity": "major",
+   "file": "packages/layouts/src/custom.ts",
+   "line": 50,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Custom layouts live in the app, can be shared as a file, and are copied into books that use them.",
+   "repro_path": ".loop/repros/M12-audit-1/layout-own-style.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/layout-own-style.ts",
+   "same_mistake": [],
+   "output": "file://packages/core/src/commands.ts:303\n  if (problem) throw new Error(problem)\n                     ^\n\nError: There is no text style my-style\n    at applyCommands (file://packages/core/src/commands.ts:303:22)\n    at withTray (file://packages/layouts/src/tray.ts:23:16)\n    at layOut (file://packages/layouts/src/tray.ts:56:10)\n    at file://.loop/repros/M12-audit-1/layout-own-style.ts:10:25\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Hiding the page number also removes the running header of the page",
+   "severity": "minor",
+   "file": "packages/render/src/describe.ts",
+   "line": 277,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Running header or footer with book title or chapter name.",
+   "repro_path": ".loop/repros/M12-audit-1/header-hidden.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/header-hidden.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: only the page number is hidden\n+ actual - expected\n\n+ []\n- [\n-   'A Summer by the Sea'\n- ]\n\n    at file://.loop/repros/M12-audit-1/header-hidden.ts:10:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: [],\n  expected: [ 'A Summer by the Sea' ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Shuffle puts a typed caption under a different photo",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 386,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Link a caption to a frame so both move together.",
+   "repro_path": ".loop/repros/M12-audit-1/shuffle-caption.ts",
+   "repro_cmd": "node .loop/repros/M12-audit-1/shuffle-caption.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the typed caption stays with its photo\n+ actual - expected\n\n+ 'photo-0'\n- 'photo-1'\n         ^\n\n    at file://.loop/repros/M12-audit-1/shuffle-caption.ts:10:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 'photo-0',\n  expected: 'photo-1',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

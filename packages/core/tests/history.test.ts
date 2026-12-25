@@ -9,6 +9,7 @@ import {
   difference,
   edit,
   isBook,
+  isChange,
   jump,
   redo,
   startHistory,
@@ -153,4 +154,24 @@ test('a change that touches every page is one step', () => {
   )
   expect(history.steps).toHaveLength(1)
   expect(undo(history).book).toEqual(book)
+})
+
+test('a value set for the first time can be saved and taken back', () => {
+  const book = sampleBook()
+  const page = pageId(book, 1)
+  const [photo] = Object.values(book.photos)
+  const history = edit(startHistory(book), [
+    {
+      type: 'changeBook',
+      values: { header: { field: 'bookTitle', edge: 'top' }, layouts: [], endpapers: null },
+    },
+    { type: 'changePage', pageId: page, values: { tray: [photo!.id], numberStyleId: 'body' } },
+    { type: 'putPhotos', photos: [{ ...photo!, enhance: 0.5 }] },
+  ])
+  expect(isChange(history.steps[0]!.reverse)).toBe(true)
+  const back = undo(history)
+  expect(back.book.pages).toEqual(book.pages)
+  expect(back.book.header ?? null).toBeNull()
+  expect(back.book.photos[photo!.id]!.enhance ?? 0).toBe(0)
+  expect(redo(back).book).toEqual(history.book)
 })

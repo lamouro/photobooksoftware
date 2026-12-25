@@ -1,17 +1,15 @@
-import type { Book, Crop, Id, Page, Photo, PhotoAnalysis, PhotoFrame } from './book.ts'
+import type { Book, Box, Crop, Id, Page, Photo, PhotoAnalysis, PhotoFrame } from './book.ts'
 import { sheetOf } from './cover.ts'
-import { partCrop } from './crop.ts'
+import { partCrop, wholeCrop } from './crop.ts'
 import { bleedBox } from './sheet.ts'
 import { foldIn, smartCrop } from './smart-crop.ts'
 import { facingPages, pageLeft, printedBox } from './spread.ts'
 
 export type Analyses = Record<Id, PhotoAnalysis | null>
 
-export function frameCrop(book: Book, page: Page, frame: PhotoFrame, photo: Photo): Crop {
-  const facing = facingPages(book, page.id)
-  if (!facing) return smartCrop(photo, frame)
-  const own = { ...frame, x: frame.x + pageLeft(book, page) }
-  const other = facing.find(({ id }) => id !== page.id)
+function acrossFold(book: Book, page: Page, frame: PhotoFrame, photo: Photo) {
+  const own: Box = { ...frame, x: frame.x + pageLeft(book, page) }
+  const other = facingPages(book, page.id)?.find(({ id }) => id !== page.id)
   const half =
     frame.groupId !== null &&
     frame.photoId === photo.id &&
@@ -21,12 +19,25 @@ export function frameCrop(book: Book, page: Page, frame: PhotoFrame, photo: Phot
         object.groupId === frame.groupId &&
         object.photoId === frame.photoId,
     )
-  if (!other || !half) return smartCrop(photo, frame, foldIn(book, own))
+  if (!other || !half) return { own, whole: null }
   const x = half.x + pageLeft(book, other)
   const left = Math.min(own.x, x)
   const width = Math.max(own.x + own.width, x + half.width) - left
-  const whole = { x: left, y: own.y, width, height: own.height }
-  return partCrop(photo, whole, own, smartCrop(photo, whole, foldIn(book, whole)))
+  return { own, whole: { x: left, y: own.y, width, height: own.height } }
+}
+
+export function frameCrop(book: Book, page: Page, frame: PhotoFrame, photo: Photo): Crop {
+  if (!facingPages(book, page.id)) return smartCrop(photo, frame)
+  const { own, whole } = acrossFold(book, page, frame, photo)
+  return whole
+    ? partCrop(photo, whole, own, smartCrop(photo, whole, foldIn(book, whole)))
+    : smartCrop(photo, frame, foldIn(book, own))
+}
+
+export function handCrop(book: Book, page: Page, frame: PhotoFrame, photo: Photo): Crop | null {
+  if (isSame(frame.crop, frameCrop(book, page, frame, photo))) return null
+  const { own, whole } = acrossFold(book, page, frame, photo)
+  return whole ? wholeCrop(photo, whole, own, frame.crop) : frame.crop
 }
 
 export function backgroundCrop(book: Book, page: Page, photo: Photo, isAcross = false): Crop {

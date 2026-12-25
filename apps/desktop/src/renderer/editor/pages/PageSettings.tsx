@@ -1,15 +1,12 @@
 import {
-  applyCommands,
   type BookValues,
-  type Command,
   newId,
   type PageNumbers,
   sizeOf,
   spreadIndexOf,
   spreadPages,
-  type Story,
 } from '@photobook/core'
-import { layOut, layouts } from '@photobook/layouts'
+import { contentsPage } from '@photobook/layouts'
 import { useId } from 'react'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
@@ -22,24 +19,6 @@ import { Section } from '../Section.tsx'
 import { text } from './text.ts'
 
 const pairs = <T extends string>(names: Record<T, string>) => Object.entries(names) as [T, string][]
-
-function contentsPage({ book, page }: Desk): Command[] {
-  const layout = layouts.find(({ id }) => id === 'contents')
-  if (!layout) return []
-  const commands = layOut(book, page.id, layout)
-  const next = applyCommands(book, commands)
-  const heading = next.pages[page.order]?.objects.find((object) => object.kind === 'text')
-  const story = heading && next.stories[heading.storyId]
-  if (!story) return commands
-  const named: Story = {
-    ...story,
-    paragraphs: story.paragraphs.map((paragraph) => ({
-      ...paragraph,
-      runs: [{ text: text.contentsTitle }],
-    })),
-  }
-  return [...commands, { type: 'putStories', stories: [named] }]
-}
 
 export function PageSettings({ desk }: { desk: Desk }) {
   const { book, page, spread, readOnly, commit, open } = desk
@@ -212,7 +191,9 @@ export function PageSettings({ desk }: { desk: Desk }) {
             </ul>
             <Button
               disabled={page.locked}
-              onClick={() => commit(contentsPage(desk), text.steps.contents)}
+              onClick={() =>
+                commit(contentsPage(book, page.id, text.contentsTitle), text.steps.contents)
+              }
             >
               {text.contents(number)}
             </Button>

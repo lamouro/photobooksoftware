@@ -67,6 +67,11 @@ test('a book is drafted from 40 photos, tried again and taken back', async ({ st
   )
   await expect(copy).toHaveTitle('Our summer – Saved')
   expect(photosOn(readBook(bookPath(info, 'Our summer (draft)'))).size).toBe(Number(photos))
+  await expect(copy.getByText(`Drafted ${pages} pages with ${photos} photos.`)).toBeVisible()
+  await copy.getByRole('button', { name: 'See which' }).click()
+  const leftOut = copy.getByRole('dialog', { name: 'Left out' }).getByRole('listitem')
+  await expect(leftOut).toHaveCount(40 - Number(photos))
+  await capture(copy, 'draft-6-left-out')
 
   await page.keyboard.press('Control+z')
   await expect(page).toHaveTitle('Our summer – Saved')

@@ -48,10 +48,12 @@ export const plainText: Omit<TextBox, 'id' | 'storyId' | keyof Box> = {
 export const isFrame = (object: PageObject): object is PhotoFrame => object.kind === 'photo'
 export const isText = (object: PageObject): object is TextBox => object.kind === 'text'
 
-export const isTyped = (story: Story | undefined): boolean =>
-  story?.paragraphs.some(({ runs }) =>
-    runs.some((run) => 'text' in run && /[\p{L}\p{N}]/u.test(run.text)),
-  ) ?? false
+export const wordsIn = (story: Story | undefined): string =>
+  (story?.paragraphs ?? [])
+    .map(({ runs }) => runs.map((run) => ('text' in run ? run.text : '')).join(''))
+    .join('\n')
+
+export const isTyped = (story: Story | undefined): boolean => wordsIn(story).trim() !== ''
 
 export const pagesFor = (book: Book, pageId: Id, kind: 'page' | 'spread' | 'cover'): Page[] => {
   if (kind === 'spread') return facingPages(book, pageId) ?? []
@@ -59,10 +61,8 @@ export const pagesFor = (book: Book, pageId: Id, kind: 'page' | 'spread' | 'cove
   return page ? [page] : []
 }
 
-export const isPartOf = (pages: Page[], { groupId, photoId }: PhotoFrame): boolean =>
-  groupId !== null &&
-  pages.filter(({ objects }) =>
-    objects.some(
-      (object) => isFrame(object) && object.groupId === groupId && object.photoId === photoId,
-    ),
-  ).length > 1
+export const isOtherHalf = (object: PageObject, { groupId, photoId }: PhotoFrame): boolean =>
+  isFrame(object) && groupId !== null && object.groupId === groupId && object.photoId === photoId
+
+export const isPartOf = (pages: Page[], frame: PhotoFrame): boolean =>
+  pages.filter(({ objects }) => objects.some((object) => isOtherHalf(object, frame))).length > 1

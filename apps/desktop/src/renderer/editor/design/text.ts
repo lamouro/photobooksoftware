@@ -52,6 +52,8 @@ export const text = {
   unlock: 'Unlock',
   badLayout: 'That file isn’t a layout from this app.',
   badTheme: 'That file isn’t a theme from this app.',
+  flowedOver: (amount: number) =>
+    `${count(amount, 'photo')} didn’t fit, because the book has as many pages as it can hold.`,
   nothingToFlow: 'Every photo is already in the book.',
   name: 'Name',
   save: 'Save',
@@ -100,6 +102,7 @@ export const text = {
   spineText: 'Text on the spine',
   direction: 'Reads',
   directions: { down: 'Top to bottom', up: 'Bottom to top' },
+  spineRemoved: 'The text on the spine was turned off.',
   leftOff: {
     narrow: 'This spine is under 0.25 in, too thin for text. Add pages or use a hardcover.',
     small: 'This text would print smaller than 6 pt on the spine. Shorten the title.',

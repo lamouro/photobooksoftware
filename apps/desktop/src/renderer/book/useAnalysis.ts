@@ -61,5 +61,9 @@ export function useAnalysis(editor: Editor, sessionId: Id, isPaused: boolean): A
     }
   }, [isRunning, sessionId])
 
-  return useMemo(() => ({ progress }), [progress])
+  const isDue = !isPaused && total > 0
+  return useMemo(
+    () => ({ progress: progress ?? (isDue ? { done: 0, total } : null) }),
+    [progress, isDue, total],
+  )
 }

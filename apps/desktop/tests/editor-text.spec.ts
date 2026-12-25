@@ -5,6 +5,7 @@ import {
   type Book,
   type Command,
   type FieldName,
+  newId,
   type Run,
   spreadsOf,
   type TextBox,
@@ -190,6 +191,40 @@ test('TXT-6: text copied from a box comes back with its look', async ({ desk }) 
   await expect.poll(() => written(page)).toEqual(['Sea side', 'Sea side'])
   const { paragraphs } = await story(page)
   expect(paragraphs[1]!.runs).toEqual(paragraphs[0]!.runs)
+})
+
+test('TXT-6: cut text comes back with its blank lines and spaces', async ({ desk }) => {
+  const lines = ['The big house', '', 'Third']
+  const { page } = await desk.open(withText(...lines))
+  await open(page)
+  await page.keyboard.press('Control+a')
+  await page.keyboard.press('Control+x')
+  await expect.poll(() => written(page)).toEqual([''])
+  await page.keyboard.press('Control+v')
+  await expect.poll(() => written(page)).toEqual(lines)
+  await page.keyboard.press('Control+Home')
+  for (let count = 0; count < 4; count += 1) await page.keyboard.press('ArrowRight')
+  for (let count = 0; count < 4; count += 1) await page.keyboard.press('Shift+ArrowRight')
+  await page.keyboard.press('Control+x')
+  await expect.poll(() => written(page)).toEqual(['The house', '', 'Third'])
+  await page.keyboard.press('Control+v')
+  await expect.poll(() => written(page)).toEqual(lines)
+})
+
+test('a contents page keeps the words already on the page', async ({ desk }) => {
+  const words = 'For Grandma'
+  const { page } = await desk.open(({ book }) => [
+    {
+      type: 'changeBook',
+      values: { chapters: [{ id: newId(), name: 'The lake', startPageId: book.pages[4]!.id }] },
+    },
+    ...textBox(book, plain(words), {}, 'heading'),
+  ])
+  await click(page, 300, 600)
+  await page.getByRole('button', { name: 'Make page 3 the contents page' }).click()
+  const stories = async () => JSON.stringify((await bookOf(page)).stories)
+  await expect.poll(stories).toContain('"contents"')
+  expect(await stories()).toContain(words)
 })
 
 test('TXT-7: quotes, dashes and dots are tidied in a step of their own', async ({ desk }) => {

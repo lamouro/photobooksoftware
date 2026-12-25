@@ -1,0 +1,64 @@
+{
+ "findings": [
+  {
+   "title": "A theme file with a huge gap is accepted and shrinks every photo to 1 point",
+   "severity": "major",
+   "file": "packages/core/src/valid.ts",
+   "line": 320,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "themes, layouts and photos from other people are treated as untrusted: sizes are limited",
+   "repro_path": ".loop/repros/M12-redteam-1/theme-sizes.ts",
+   "repro_cmd": "node .loop/repros/M12-redteam-1/theme-sizes.ts",
+   "same_mistake": [
+    "packages/core/src/valid.ts:205",
+    "packages/core/src/valid.ts:206",
+    "packages/core/src/valid.ts:223",
+    "packages/core/src/valid.ts:323"
+   ]
+  },
+  {
+   "title": "Pasting web text with many \"<\" characters freezes the window for seconds",
+   "severity": "minor",
+   "file": "packages/text/src/paste.ts",
+   "line": 31,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Paste keeps bold, italic and paragraphs, and takes the box’s font.",
+   "repro_path": ".loop/repros/M12-redteam-1/paste-freeze.ts",
+   "repro_cmd": "node .loop/repros/M12-redteam-1/paste-freeze.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A theme file with a huge gap is accepted and shrinks every photo to 1 point",
+   "severity": "major",
+   "file": "packages/core/src/valid.ts",
+   "line": 320,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "themes, layouts and photos from other people are treated as untrusted: sizes are limited",
+   "repro_path": ".loop/repros/M12-redteam-1/theme-sizes.ts",
+   "repro_cmd": "node .loop/repros/M12-redteam-1/theme-sizes.ts",
+   "same_mistake": [
+    "packages/core/src/valid.ts:205",
+    "packages/core/src/valid.ts:206",
+    "packages/core/src/valid.ts:223",
+    "packages/core/src/valid.ts:323"
+   ],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: a photo is at 54, 54, 1 pt wide\n    at file://.loop/repros/M12-redteam-1/theme-sizes.ts:9:49\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Pasting web text with many \"<\" characters freezes the window for seconds",
+   "severity": "minor",
+   "file": "packages/text/src/paste.ts",
+   "line": 31,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Paste keeps bold, italic and paragraphs, and takes the box’s font.",
+   "repro_path": ".loop/repros/M12-redteam-1/paste-freeze.ts",
+   "repro_cmd": "node .loop/repros/M12-redteam-1/paste-freeze.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: a 100 KB paste holds the window for 7691 ms, and twice the size takes four times as long\n    at file://.loop/repros/M12-redteam-1/paste-freeze.ts:8:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

@@ -6,7 +6,7 @@ import {
   type Layout,
   type Theme,
 } from '@photobook/core'
-import { layouts } from '@photobook/layouts'
+import { type Draft, layouts } from '@photobook/layouts'
 import { useSyncExternalStore } from 'react'
 
 function shelf<T extends { id: string }>(key: string, isItem: (value: unknown) => value is T) {
@@ -56,3 +56,12 @@ export const allLayouts = (book: Book, own = savedLayouts.all()): Layout[] => [
 const lastTheme = 'last-theme'
 export const lastThemeId = () => localStorage.getItem(lastTheme)
 export const rememberTheme = (id: string) => localStorage.setItem(lastTheme, id)
+
+export type DraftResult = Pick<Draft, 'photos' | 'pages' | 'blankPages' | 'leftOut' | 'words'>
+
+const draftKey = (sessionId: string) => `draft ${sessionId}`
+export const forgetDraft = (sessionId: string) => localStorage.removeItem(draftKey(sessionId))
+export const handOverDraft = (sessionId: string, result: DraftResult) =>
+  localStorage.setItem(draftKey(sessionId), JSON.stringify(result))
+export const handedDraft = (sessionId: string) =>
+  JSON.parse(localStorage.getItem(draftKey(sessionId)) ?? 'null') as DraftResult | null

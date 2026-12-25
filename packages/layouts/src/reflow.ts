@@ -3,6 +3,7 @@ import {
   type Box,
   type Command,
   foldIn,
+  handCrop,
   type Id,
   keepFaces,
   type Layout,
@@ -36,7 +37,9 @@ export function reflow(
     const target = next[index]
     if (!target) return null
     for (const [which, { pageId: at, box }] of parts.entries()) {
-      const objects = pages.find(({ id }) => id === at)?.objects ?? []
+      const page = pages.find(({ id }) => id === at)
+      if (!page) return null
+      const { objects } = page
       const part = target.parts[which]
       const object = objects.find(
         (item) =>
@@ -55,14 +58,20 @@ export function reflow(
         height: Math.max(1, part.box.height - below),
       }
       const photo = isFrame(object) && object.photoId ? book.photos[object.photoId] : undefined
-      if (photo && parts.length > 1) {
+      if (photo && isFrame(object) && parts.length > 1) {
         const whole = {
           ...target.whole,
           x: target.whole.x - (which ? book.spec.trim.width : 0),
         }
         const fold = foldIn(book, { ...target.whole, x: target.whole.x - book.spec.trim.width })
-        const crop = partCrop(photo, whole, part.box, smartCrop(photo, whole, fold))
-        Object.assign(values, { crop })
+        const { angle, quarterTurns, fit } = object.crop
+        const isTurned = angle !== 0 || quarterTurns !== 0 || fit === 'whole'
+        const isSameSize = near(object.width, values.width) && near(object.height, values.height)
+        if (!isTurned && !isSameSize) {
+          const hand = handCrop(book, page, object, photo)
+          const crop = hand ? keepFaces(photo, whole, hand, fold) : smartCrop(photo, whole, fold)
+          Object.assign(values, { crop: partCrop(photo, whole, part.box, crop) })
+        }
       } else if (photo && isFrame(object)) {
         Object.assign(values, { crop: keepFaces(photo, values, object.crop) })
       }

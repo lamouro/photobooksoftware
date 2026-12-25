@@ -253,6 +253,16 @@ test('find lists matches by page and replace changes all of them in one step', (
   expect(lines(next.stories.s1!)).toEqual(['It’s the ocean'])
 })
 
+test('find sees an accent stored as its own character', () => {
+  const words = 'We met at the cafe\u0301 again'
+  const book = bookWith([[{ styleId: 'body', runs: [{ text: words }] }]])
+  const [match, ...others] = findText(book, 'caf\u00E9', loose)
+  expect(others).toEqual([])
+  expect(match).toMatchObject({ found: 'cafe\u0301', after: ' again' })
+  const next = applyCommands(book, replaceMatches(book, [match!], 'lake'))
+  expect(lines(next.stories.s0!)).toEqual(['We met at the lake again'])
+})
+
 test('replace leaves locked text alone', () => {
   const book = bookWith([[{ styleId: 'body', runs: [{ text: 'sea' }] }]], true)
   expect(replaceMatches(book, findText(book, 'sea', loose), 'ocean')).toEqual([])

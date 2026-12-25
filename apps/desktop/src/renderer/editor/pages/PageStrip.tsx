@@ -19,7 +19,7 @@ import { Bookmark, ChevronDown, ChevronUp, Ellipsis, Lock, StickyNote } from 'lu
 import { type DragEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { IconButton } from '../../ui/IconButton.tsx'
 import { Menu } from '../../ui/Menu.tsx'
-import type { Desk } from '../design/desk.ts'
+import { commitCover, type Desk } from '../design/desk.ts'
 import { text as shared } from '../text.ts'
 import { type Scene, shapeOf } from './draw.ts'
 import './PageStrip.css'
@@ -120,7 +120,7 @@ export function PageStrip({ desk }: Props) {
   const { least } = pageLimits(book.spec)
   const change = (commands: Command[], name: string, next: number) => {
     if (!commands.length) return
-    if (commit(withCover(book, commands), name)) open(next)
+    if (commitCover(desk, withCover(book, commands), name)) open(next)
   }
   const add = (index: number) => {
     const at = Math.min(last, Math.max(1, index))

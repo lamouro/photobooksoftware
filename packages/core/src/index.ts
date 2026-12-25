@@ -129,7 +129,7 @@ export {
   type Step,
   undo,
 } from './history.ts'
-export { backgroundCrop, frameCrop } from './auto-crop.ts'
+export { backgroundCrop, frameCrop, handCrop } from './auto-crop.ts'
 export { type Band, countLostFaces, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 export { orderChecklist, orderNotes } from './order.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'

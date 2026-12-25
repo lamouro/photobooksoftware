@@ -1,7 +1,14 @@
 import { startingStyles } from '@photobook/core'
 import { expect, test } from 'vitest'
 import { randomFrom } from '../../core/tests/random-edits.ts'
-import { pastedPage, pastedText, type PastedNode, tidyTyped, writeHtml } from './index.ts'
+import {
+  pastedPage,
+  pastedText,
+  type PastedNode,
+  tidyTyped,
+  withoutStyling,
+  writeHtml,
+} from './index.ts'
 
 const text = (textContent: string): PastedNode => ({
   nodeType: 3,
@@ -101,7 +108,39 @@ test('copied text is written as safe HTML', () => {
     styles,
     (run) => ('text' in run ? run.text : ''),
   )
-  expect(html).toBe('<p><b>&lt;b&gt; &amp; "x"</b></p><p><i>q</i></p>')
+  const start = '<p style="white-space: pre-wrap">'
+  expect(html).toBe(`${start}<b>&lt;b&gt; &amp; "x"</b></p>${start}<i>q</i></p>`)
+})
+
+test('copied text comes back with its blank lines and spaces', () => {
+  const styles = Object.fromEntries(startingStyles().map((style) => [style.id, style]))
+  const lines = [' big ', '', 'one  two', 'ends\n']
+  const html = writeHtml(
+    lines.map((line) => ({ styleId: 'body', runs: line ? [{ text: line }] : [] })),
+    styles,
+    (run) => ('text' in run ? run.text : ''),
+  )
+  const parts = [...withoutStyling(html).matchAll(/<p data-look="([^"]*)">(.*?)<\/p>/gs)]
+  const page = tag(
+    'BODY',
+    parts.map(([, style, words = '']) =>
+      tag(
+        'P',
+        words.split(/(<br>)/).map((part) => (part === '<br>' ? tag('BR', []) : text(part))),
+        style,
+      ),
+    ),
+  )
+  expect(
+    pastedPage(page).map((runs) => runs.map((run) => ('text' in run ? run.text : '')).join('')),
+  ).toEqual(lines)
+})
+
+test.each(['<!-- ', '', '<style', '<p '])('a long paste after %s is read at once', (start) => {
+  const began = performance.now()
+  withoutStyling(`<p>Hello</p>${start}${'<'.repeat(200_000)}`)
+  withoutStyling(`<p>Hello</p>${start.repeat(50_000)}`)
+  expect(performance.now() - began).toBeLessThan(1000)
 })
 
 const all = { quotes: true, dashes: true, ellipses: true }

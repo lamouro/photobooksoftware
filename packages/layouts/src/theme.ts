@@ -10,6 +10,7 @@ import {
   type ObjectValues,
   type Page,
   type PageObject,
+  sheetOf,
   type Spacing,
   startingStyles,
   type Story,
@@ -68,7 +69,7 @@ function stylesFor(book: Book, theme: Theme, recolor: Recolor, reset: boolean): 
 
 const paper: Background = { kind: 'color', color: { space: 'cmyk', c: 0, m: 0, y: 0, k: 0 } }
 
-function pinned(book: Book, page: Page): Command[] {
+function pinned(book: Book, page: Page, numberStyleId: Id | null): Command[] {
   const stories = page.objects.flatMap((object): Story[] => {
     const story = object.kind === 'text' ? book.stories[object.storyId] : undefined
     if (!story) return []
@@ -84,11 +85,28 @@ function pinned(book: Book, page: Page): Command[] {
     return [{ ...story, paragraphs }]
   })
   const background = page.background ?? book.theme?.background ?? paper
+  const values = {
+    background,
+    ...(numberStyleId && !page.numberStyleId ? { numberStyleId } : {}),
+  }
   return [
     ...(stories.length ? [{ type: 'putStories' as const, stories }] : []),
-    ...(page.background
-      ? []
-      : [{ type: 'changePage' as const, pageId: page.id, values: { background } }]),
+    { type: 'changePage' as const, pageId: page.id, values },
+  ]
+}
+
+function pinnedPages(book: Book): Command[] {
+  const pages = book.pages.filter(({ locked }) => locked)
+  const { pageNumbers, header } = book
+  const style = book.styles[pageNumbers.styleId]
+  const hasNumbers = pages.some(({ numberStyleId }) => !numberStyleId)
+  const own =
+    style && hasNumbers && (pageNumbers.shown || header)
+      ? { ...style, id: newId(), name: `${style.name} (locked pages)` }
+      : null
+  return [
+    ...(own ? [{ type: 'putStyles' as const, styles: [own] }] : []),
+    ...pages.flatMap((page) => pinned(book, page, own?.id ?? null)),
   ]
 }
 
@@ -100,9 +118,10 @@ function dressed(
   reset: boolean,
 ): Command[] {
   const before = book.theme?.frame ?? plainStyle
+  const { trim } = sheetOf(book, page)
   const change = (object: PageObject): [Id, ObjectValues][] => {
     let next: PageObject = recolor(object)
-    if (isFrame(object) && !bleeds(object, book.spec.trim) && page.kind === 'page') {
+    if (isFrame(object) && !bleeds(object, trim)) {
       const { shape, cornerRadius, border, shadow } = object
       const now = { shape, cornerRadius, border, shadow }
       const frame = reset
@@ -135,6 +154,9 @@ function dressed(
     ...(isSame(background, page.background)
       ? []
       : [{ type: 'changePage' as const, pageId: page.id, values: { background } }]),
+    ...(page.numberStyleId
+      ? [{ type: 'changePage' as const, pageId: page.id, values: { numberStyleId: null } }]
+      : []),
   ]
 }
 
@@ -151,7 +173,7 @@ export function applyTheme(
   const styles = stylesFor(book, theme, recolor, reset)
   const commands: Command[] = [
     { type: 'changeBook', values: { theme } },
-    ...book.pages.filter(({ locked }) => locked).flatMap((page) => pinned(book, page)),
+    ...pinnedPages(book),
     ...(styles.length ? [{ type: 'putStyles' as const, styles }] : []),
     ...[book.cover, ...book.pages]
       .filter(({ locked }) => !locked)
@@ -171,7 +193,23 @@ export function applyTheme(
   return commands
 }
 
-export function recolorTheme(theme: Theme, colors: Color[]): Theme {
+const nudged = (color: Color, steps: number): Color => {
+  const [key, value] = Object.entries(color).at(-1) as [string, number]
+  return { ...color, [key]: value + (value < 50 ? steps : -steps) / 100 }
+}
+
+function distinct(colors: Color[]): Color[] {
+  const seen = new Set<string>()
+  return colors.map((color) => {
+    let next = color
+    for (let steps = 1; seen.has(keyOf(next)); steps++) next = nudged(color, steps)
+    seen.add(keyOf(next))
+    return next
+  })
+}
+
+export function recolorTheme(theme: Theme, wanted: Color[]): Theme {
+  const colors = distinct(wanted)
   return { ...recolorWith(theme.colors, colors)(theme), colors }
 }
 

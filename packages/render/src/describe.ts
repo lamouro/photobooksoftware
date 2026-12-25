@@ -196,8 +196,13 @@ type MarginText = {
   align: 'left' | 'center' | 'right'
 }
 
-function marginTexts({ pageNumbers, header }: Book, side: Side): MarginText[] {
-  const { shown, position, edge } = pageNumbers
+function marginTexts(
+  { pageNumbers, header }: Book,
+  { numberHidden }: Page,
+  side: Side,
+): MarginText[] {
+  const { position, edge } = pageNumbers
+  const shown = pageNumbers.shown && !numberHidden
   const outside = position === 'center' ? position : side
   const isShared = shown && header?.edge === edge
   const away = position === 'outside' && side === 'left' ? 'right' : 'left'
@@ -223,7 +228,7 @@ function marginItems(
     columnGap: 0,
     verticalAlign: edge,
   }
-  const { styleId } = book.pageNumbers
+  const styleId = page.numberStyleId ?? book.pageNumbers.styleId
   const paragraphs: Paragraph[] = [{ styleId, look: { align }, runs: [{ field }] }]
   const layout = layoutText(
     { id: '', paragraphs },
@@ -276,9 +281,9 @@ export function describePage(
       ...sharedObjects(book, page)
         .filter(({ object }) => !object.hidden)
         .flatMap(({ page: owner, object }) => objectItems(book, owner, object, fonts)),
-      ...(page.numberHidden || page.kind === 'cover'
+      ...(page.kind === 'cover'
         ? []
-        : marginTexts(book, sideOf(book, page)).flatMap((words) =>
+        : marginTexts(book, page, sideOf(book, page)).flatMap((words) =>
             marginItems(book, page, trim, fonts, words),
           )),
     ],

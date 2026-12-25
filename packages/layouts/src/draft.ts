@@ -13,7 +13,7 @@ import {
   photosOn,
   type Theme,
 } from '@photobook/core'
-import { applyLayout, cropLoss } from './apply.ts'
+import { applyLayout, applyLayouts, captionsOn, cropLoss, movablePhotos } from './apply.ts'
 import {
   atMost,
   dateRange,
@@ -27,12 +27,14 @@ import { withCover } from './cover.ts'
 import { coverLayouts } from './cover-layouts.ts'
 import { cutFaces, type Density, dpiIn, Filler, type Option } from './fill.ts'
 import { arrange, findLayout, photoSlots } from './layout.ts'
-import { isFrame, isPartOf, isText, isTyped, type NextId } from './objects.ts'
+import { lostBetween } from './lost.ts'
+import { isFrame, isText, isTyped, type NextId } from './objects.ts'
 import { pageLayouts } from './page-layouts.ts'
 import { blurryPhotos, photoStacks, scorePhotos } from './quality.ts'
 import { field, makeLayouts } from './slots.ts'
 import { spreadLayouts } from './spread-layouts.ts'
 import { applyTheme } from './theme.ts'
+import { withTray } from './tray.ts'
 
 export type DraftChoices = {
   photoIds: Id[] | null
@@ -48,13 +50,14 @@ export type DraftChoices = {
 }
 export type LeftOut = {
   photoId: Id
-  reason: 'hidden' | 'blurry' | 'duplicate' | 'alreadyUsed' | 'noRoom'
+  reason: 'hidden' | 'blurry' | 'duplicate' | 'alreadyUsed' | 'noRoom' | 'notChosen'
 }
 export type DraftPlan = {
   photos: number
   chapters: number
   pages: number
   leftOut: LeftOut[]
+  words: string[]
 }
 export type Draft = DraftPlan & { commands: Command[]; placed: Id[]; blankPages: number }
 
@@ -146,17 +149,27 @@ function prepare(book: Book, choices: DraftChoices, mostPerPage = photosPerPage.
   const fixed = new Set(
     book.pages.flatMap((page, index) => (into === 'end' || page.locked ? [index] : [])),
   )
-  const used = photosOn({
+  const inside: Book = {
     ...book,
     theme: null,
-    cover: { ...book.cover, background: null, objects: [] },
-    pages: book.pages.filter((_, index) => fixed.has(index)),
+    cover: { ...book.cover, background: null, objects: [], tray: [] },
+  }
+  const staying = { ...inside, pages: book.pages.filter((_, index) => fixed.has(index)) }
+  const used = photosOn(staying)
+  const stays = new Set(staying.pages.map(({ id }) => id))
+  const replaced = lostBetween(inside, {
+    ...staying,
+    notes: book.notes.filter(({ pageId }) => stays.has(pageId)),
   })
   const all = Object.values(book.photos)
   const wanted = (choices.photoIds ?? all.map(({ id }) => id)).flatMap(
     (id) => book.photos[id] ?? [],
   )
   let photos = [...new Set(wanted)]
+  const chosen = new Set(photos.map(({ id }) => id))
+  for (const photoId of replaced.photoIds) {
+    if (!chosen.has(photoId)) leftOut.push({ photoId, reason: 'notChosen' })
+  }
   photos = without(photos, new Set(all.flatMap(({ id, hidden }) => (hidden ? [id] : []))), 'hidden')
   photos = without(photos, used, 'alreadyUsed')
   if (skipPoor) {
@@ -187,6 +200,7 @@ function prepare(book: Book, choices: DraftChoices, mostPerPage = photosPerPage.
     chapters: groups.filter(({ name }) => name !== null).length,
     pages: photos.length ? pages : Math.max(lowest, book.pages.length),
     leftOut,
+    words: replaced.words,
     kept,
     groups,
     fixed,
@@ -195,8 +209,8 @@ function prepare(book: Book, choices: DraftChoices, mostPerPage = photosPerPage.
 }
 
 export function planDraft(book: Book, choices: DraftChoices): DraftPlan {
-  const { photos, chapters, pages, leftOut } = prepare(book, choices)
-  return { photos, chapters, pages, leftOut }
+  const { photos, chapters, pages, leftOut, words } = prepare(book, choices)
+  return { photos, chapters, pages, leftOut, words }
 }
 
 function openingsFor(pages: number, fixed: Set<number>): Opening[] {
@@ -213,8 +227,12 @@ const mostOn = (opening: Opening) => (roomOn(opening) === 2 ? mostOnSpread : mos
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
 function shareOpenings(counts: number[], openings: number, most: number[]): number[] {
-  const comfortable = 2 * counts.length <= openings ? 2 : 1
-  const shares = counts.map((_, index) => Math.min(comfortable, most[index] ?? 1))
+  const atLeast = (comfortable: number) =>
+    counts.map((count, index) =>
+      Math.max(Math.ceil(count / mostOnSpread), Math.min(comfortable, most[index] ?? 1)),
+    )
+  const comfortable = atLeast(2)
+  const shares = sum(comfortable) <= openings ? comfortable : atLeast(1)
   while (sum(shares) < openings) {
     const next = counts
       .map((count, index) => ({ index, crowd: count / (shares[index] ?? 1) }))
@@ -224,6 +242,28 @@ function shareOpenings(counts: number[], openings: number, most: number[]): numb
     shares[next.index] = (shares[next.index] ?? 0) + 1
   }
   return shares
+}
+
+type Divided = { chapters: PhotoChapter[]; runs: Opening[][] }
+
+function divided(groups: PhotoChapter[], openings: Opening[]): Divided {
+  for (let count = Math.min(groups.length, openings.length); count > 0; count--) {
+    const chapters = atMost(groups, count)
+    const counts = chapters.map(({ photos }) => photos.length)
+    const most = counts.map((photos, index) =>
+      count > 1 && chapters[index]?.name !== null
+        ? 1 + Math.ceil((photos - 1) / 2)
+        : Math.ceil(photos / 2),
+    )
+    let next = 0
+    const runs = shareOpenings(counts, openings.length, most).map((share) =>
+      openings.slice(next, (next += share)),
+    )
+    if (runs.every((own, index) => sum(own.map(mostOn)) >= (counts[index] ?? 0))) {
+      return { chapters, runs }
+    }
+  }
+  return { chapters: atMost(groups, 1), runs: [openings] }
 }
 
 function cutInto(photos: Photo[], openings: Opening[], random: () => number): Photo[][] {
@@ -252,23 +292,16 @@ function cutInto(photos: Photo[], openings: Opening[], random: () => number): Ph
 }
 
 function choosePieces(
-  { groups, density }: Prepared,
-  openings: Opening[],
+  density: Density,
+  { chapters, runs }: Divided,
   scores: Map<Id, number>,
   random: () => number,
 ): Piece[] {
   const scoreOf = ({ id }: Photo) => scores.get(id) ?? 0
   const top = (photos: Photo[]) => photos.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a))
-  const chapters = atMost(groups, Math.max(1, openings.length))
   const hasWords = (index: number) => chapters[index]?.name !== null && chapters.length > 1
-  const counts = chapters.map(({ photos }) => photos.length)
-  const most = counts.map((count, index) =>
-    Math.max(1, hasWords(index) ? 1 + Math.ceil((count - 1) / 2) : Math.ceil(count / 2)),
-  )
-  const shares = shareOpenings(counts, openings.length, most)
-  let next = 0
   const pieces = chapters.flatMap(({ photos }, chapter): Piece[] => {
-    const own = openings.slice(next, (next += shares[chapter] ?? 0))
+    const own = runs[chapter] ?? []
     const [first, ...others] = own
     if (!first) return []
     const hero = top(photos)
@@ -405,7 +438,7 @@ const isAutomatic = (title: string) => !title.trim() || title === 'Untitled book
 
 export function draftBook(book: Book, choices: DraftChoices): Draft {
   const prepared = prepare(book, choices)
-  const { kept, fixed, leftOut, photos, pages } = prepared
+  const { kept, fixed, pages } = prepared
   const random = randomFrom(choices.seed)
   const build = startBuild(book, pages, fixed, choices.theme, choices.seed)
   const { commands, nextId } = build
@@ -464,7 +497,8 @@ export function draftBook(book: Book, choices: DraftChoices): Draft {
       placed.push(photo.id)
     }
   }
-  const pieces = choosePieces({ ...prepared, groups }, openings, scores, random)
+  const division = divided(groups, openings)
+  const pieces = choosePieces(prepared.density, division, scores, random)
   const filler = new Filler(working, draftLayouts, prepared.density, random)
   for (const piece of pieces) {
     const [left, right] = [pageAt(piece.opening.left), pageAt(piece.opening.right)]
@@ -489,7 +523,7 @@ export function draftBook(book: Book, choices: DraftChoices): Draft {
   }
   run(steps)
 
-  const chapters = groups.flatMap(({ name }, index) => {
+  const chapters = division.chapters.flatMap(({ name }, index) => {
     const startPageId = chapterStarts[index]
     return name !== null && startPageId ? [{ id: nextId(), name, startPageId }] : []
   })
@@ -503,26 +537,34 @@ export function draftBook(book: Book, choices: DraftChoices): Draft {
     choices.into === 'end' && book.cover.objects.length
       ? []
       : coverCommands(working, kept, scores, random, nextId)
-  const all = withCover(book, commands)
+  const all = [...withCover(book, commands), ...cover]
+  const lost = lostBetween(book, applyCommands(book, all))
+  const isPlaced = new Set(placed)
+  const known = new Set([
+    ...kept.map(({ id }) => id),
+    ...prepared.leftOut.map(({ photoId }) => photoId),
+  ])
+  const leftOut: LeftOut[] = [
+    ...prepared.leftOut,
+    ...kept
+      .filter(({ id }) => !isPlaced.has(id))
+      .map(({ id }) => ({ photoId: id, reason: 'noRoom' as const })),
+    ...lost.photoIds
+      .filter((id) => !known.has(id))
+      .map((photoId) => ({ photoId, reason: 'notChosen' as const })),
+  ]
   const free = pages - fixed.size - used.size - (first?.right === 0 && kept.length ? 1 : 0)
   return {
-    commands: [...all, ...cover],
+    commands: all,
     placed,
     blankPages: Math.max(0, free),
     leftOut,
-    photos,
+    words: lost.words,
+    photos: placed.length,
     chapters: chapters.length,
     pages,
   }
 }
-
-const photosFrom = (pages: Page[]): Id[] =>
-  pages.flatMap((page) =>
-    page.objects.filter(isFrame).flatMap((frame) => {
-      const isSecond = isPartOf(pages, frame) && page.id !== pages[0]?.id
-      return frame.photoId && !isSecond ? [frame.photoId] : []
-    }),
-  )
 
 const keyOf = ({ parts }: Option) => parts.map(({ layout }) => layout?.id).join(' ')
 
@@ -536,7 +578,7 @@ export function redoSpread(
   const pages = (both ?? book.pages.filter(({ id }) => id === pageId)).filter(
     ({ locked, objects }) => !locked && (objects.some(isFrame) || !objects.some(isText)),
   )
-  const photos = photosFrom(pages).flatMap((id) => book.photos[id] ?? [])
+  const photos = movablePhotos(book, pages).flatMap((id) => book.photos[id] ?? [])
   const [first, second] = pages
   if (!first || !photos.length) return []
   const isRight = !second && both?.[0].id !== first.id
@@ -558,18 +600,22 @@ export function redoSpread(
     .filter((option) => keyOf(option) !== now)
   const option = different[turn % Math.max(1, different.length)]
   if (!option) return []
-  let working = book
-  const commands: Command[] = []
-  for (const { layout, photoIds, on } of option.parts) {
-    const page = on === 'right' ? (second ?? first) : first
-    const next = applyLayout(working, page.id, layout ?? blankLayout, {
-      photoIds,
-      bySlot: true,
-    }).commands
-    commands.push(...next)
-    working = applyCommands(working, next)
-  }
-  return commands
+  const targets = option.parts.map(({ layout, on }) => ({
+    pageId: (on === 'right' ? (second ?? first) : first).id,
+    layout: layout ?? blankLayout,
+  }))
+  const photoIds = option.parts.flatMap((part) => part.photoIds)
+  const captions = captionsOn(book, pages)
+  const applied = applyLayouts(book, targets, {
+    photoIds,
+    bySlot: true,
+    ...(captions && { captions }),
+  })
+  return withTray(
+    book,
+    pages.map(({ id }) => id),
+    applied,
+  )
 }
 
 export function autoflow(
@@ -591,7 +637,7 @@ export function autoflow(
   } as const
   const count = photoSlots(layout).length
   const { least, most } = pageLimits(book.spec)
-  const { kept, fixed, leftOut } = prepare(book, { ...choices, pages: most }, Infinity)
+  const { kept, fixed, leftOut, words } = prepare(book, { ...choices, pages: most }, Infinity)
   const isSpread = layout.kind === 'spread'
   if (!count || layout.kind === 'cover') throw new Error('Choose a page layout that holds photos')
   const placed: Id[] = []
@@ -623,6 +669,7 @@ export function autoflow(
     commands: withCover(book, commands),
     placed,
     leftOut: [...leftOut, ...unplaced],
+    words,
     photos: placed.length,
     chapters: 0,
     pages,

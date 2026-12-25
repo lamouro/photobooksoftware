@@ -38,7 +38,10 @@ export function defaultSpacing({ spec, theme, pageNumbers, header, styles }: Boo
       : 0
   return {
     gap: gap * scale,
-    margin: Math.max(margin * scale, profile.safeMargin + numberRoom),
+    margin: Math.min(
+      Math.min(trim.width, trim.height) / 3,
+      Math.max(margin * scale, profile.safeMargin + numberRoom),
+    ),
   }
 }
 
@@ -134,7 +137,9 @@ export function arrange(
   { kind, slots }: Layout,
   spacing: Spacing = spacingOf(book, pageId),
 ): Placement[] {
-  const gap = kind === 'cover' ? defaultSpacing(book).gap : spacing.gap
+  const { width, height } = book.spec.trim
+  const asked = kind === 'cover' ? defaultSpacing(book).gap : spacing.gap
+  const gap = Math.min(asked, Math.min(width, height) / 10)
   const rooms = new Map<LayoutArea, Room>()
   return slots.map((slot) => {
     const room = rooms.get(slot.on) ?? roomFor(book, pageId, slot.on, spacing.margin)

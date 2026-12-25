@@ -87,7 +87,7 @@ export function swapSides(book: Book, spread: Spread): Command[] {
         const x = object.x <= near - from[0] ? -to[0] : object.x
         const next = end >= width + from[1] - near ? width + to[1] : end
         const isSame = x === object.x && next === end
-        return isUpright && !isSame ? [[object.id, { x, width: next - x }]] : []
+        return isUpright && !isSame && next - x >= 1 ? [[object.id, { x, width: next - x }]] : []
       }),
     ),
   })

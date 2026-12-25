@@ -4,6 +4,7 @@ import {
   type Id,
   newId,
   type Page,
+  type PageObject,
   pageSheet,
   type ParagraphLook,
   type Story,
@@ -15,7 +16,7 @@ import {
 } from '@photobook/core'
 import { layoutBox } from '@photobook/render'
 import type { Fonts } from '@photobook/text'
-import { isText, plainText } from './objects.ts'
+import { isText, isTyped, plainText } from './objects.ts'
 
 const smallest = 6
 const narrowest = 18
@@ -103,6 +104,43 @@ const spineParts = [
   { name: 'Spine author', field: 'author', start: 0.74, length: 0.26, share: 0.7, align: 'right' },
 ] as const
 
+const isSpineText = (object: PageObject): object is TextBox =>
+  isText(object) && spineParts.some(({ name }) => name === object.name)
+
+export function fitSpine(before: Book, after: Book): Command[] {
+  const narrow = coverGeometry(after).panels.spine.width < narrowest
+  return after.cover.objects.filter(isSpineText).flatMap((box): Command[] => {
+    const old = before.cover.objects.find(({ id }) => id === box.id)
+    const [was, story] = [before.stories[box.storyId], after.stories[box.storyId]]
+    if (!old || !was || !story) return []
+    const by = Math.min(box.width / old.width, box.height / old.height) + 1e-6
+    let isSmall = narrow && by < 1
+    const paragraphs = story.paragraphs.map((paragraph, line) => ({
+      ...paragraph,
+      runs: paragraph.runs.map((run, at) => {
+        const wasIn = was.paragraphs[line]
+        const [first, now] = [
+          wasIn?.runs[at]?.look?.size ?? before.styles[wasIn?.styleId ?? '']?.text.size ?? 0,
+          run.look?.size ?? after.styles[paragraph.styleId]?.text.size ?? 0,
+        ]
+        const size = Math.min(now, Math.floor(first * by * 2) / 2)
+        isSmall ||= size < smallest
+        return size < now ? { ...run, look: { ...run.look, size: Math.max(smallest, size) } } : run
+      }),
+    }))
+    if (isSmall && !isTyped(story)) {
+      return [{ type: 'deleteObjects', pageId: after.cover.id, objectIds: [box.id] }]
+    }
+    return [{ type: 'putStories', stories: [{ ...story, paragraphs }] }]
+  })
+}
+
+export function spineLeftOff(before: Book, after: Book): SpineText['leftOff'] {
+  const [had, has] = [before, after].map(({ cover }) => cover.objects.some(isSpineText))
+  if (!had || has) return null
+  return coverGeometry(after).panels.spine.width < narrowest ? 'narrow' : 'small'
+}
+
 export function spineText(
   book: Book,
   fonts: Fonts,
@@ -110,8 +148,9 @@ export function spineText(
 ): SpineText {
   const { cover } = book
   const { panels, safe } = coverGeometry(book)
-  const names = new Set<string>(spineParts.map(({ name }) => name))
-  const objectIds = cover.objects.flatMap(({ id, name }) => (name && names.has(name) ? [id] : []))
+  const spine = cover.objects.filter(isSpineText)
+  const written = spine.filter(({ storyId }) => isTyped(book.stories[storyId]))
+  const objectIds = spine.filter((box) => !written.includes(box)).map(({ id }) => id)
   const cleared: Command[] = objectIds.length
     ? [{ type: 'deleteObjects', pageId: cover.id, objectIds }]
     : []
@@ -121,7 +160,9 @@ export function spineText(
   const values = { bookTitle: book.title, bookSubtitle: book.subtitle, author: book.author }
   const make = (size: number) =>
     spineParts
-      .filter(({ field }) => values[field].trim())
+      .filter(
+        ({ name, field }) => values[field].trim() && !written.some((box) => box.name === name),
+      )
       .map(({ name, field, start, length, share, align }) => {
         const along = whole * length
         const from = direction === 'down' ? start : 1 - start - length

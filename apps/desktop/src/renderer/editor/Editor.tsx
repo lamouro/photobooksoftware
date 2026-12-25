@@ -75,7 +75,7 @@ import { describeObjects } from './names.ts'
 import { PagePanel } from './PagePanel.tsx'
 import { BackgroundsPanel } from './design/BackgroundsPanel.tsx'
 import { CoverPanel } from './design/CoverPanel.tsx'
-import type { Desk } from './design/desk.ts'
+import { commitCover, type Desk } from './design/desk.ts'
 import { LayoutsPanel } from './design/LayoutsPanel.tsx'
 import { text as designText } from './design/text.ts'
 import { ThemesPanel } from './design/ThemesPanel.tsx'
@@ -861,7 +861,7 @@ export function Editor({
           units={settings.units}
           onClose={() => setMeasuring(false)}
           onSave={(profile) => {
-            commit(changeSpec(book, { profile }), text.measurements)
+            commitCover(desk, changeSpec(book, { profile }), text.measurements)
             setMeasuring(false)
           }}
         />

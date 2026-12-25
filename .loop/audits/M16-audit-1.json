@@ -1,0 +1,54 @@
+{
+ "findings": [
+  {
+   "title": "A draft with one large chapter leaves out all its photos and does not list them",
+   "severity": "blocker",
+   "file": "packages/layouts/src/draft.ts",
+   "line": 250,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Every photo is either placed or listed as left out with its reason.",
+   "repro_path": ".loop/repros/M16-audit-1/photos-unaccounted.ts",
+   "repro_cmd": "node .loop/repros/M16-audit-1/photos-unaccounted.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A draft made as a new book never says which photos were left out",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/Drafter.tsx",
+   "line": 74,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Every photo is either placed or listed as left out with its reason.",
+   "repro_path": ".loop/repros/M16-audit-1/new-book-left-out.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M16-audit-1/new-book-left-out.spec.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A draft with one large chapter leaves out all its photos and does not list them",
+   "severity": "blocker",
+   "file": "packages/layouts/src/draft.ts",
+   "line": 250,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Every photo is either placed or listed as left out with its reason.",
+   "repro_path": ".loop/repros/M16-audit-1/photos-unaccounted.ts",
+   "repro_cmd": "node .loop/repros/M16-audit-1/photos-unaccounted.ts",
+   "same_mistake": [],
+   "output": "{ photos: 80, placed: 24, leftOut: 0, inBook: 25 }\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: every photo is placed or listed as left out\n\n24 !== 80\n\n    at file://.loop/repros/M16-audit-1/photos-unaccounted.ts:19:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 24,\n  expected: 80,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A draft made as a new book never says which photos were left out",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/Drafter.tsx",
+   "line": 74,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Every photo is either placed or listed as left out with its reason.",
+   "repro_path": ".loop/repros/M16-audit-1/new-book-left-out.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M16-audit-1/new-book-left-out.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/new-book-left-out.spec.ts:5:1 › a draft into a new book lists the photos it left out (21.8s)\n\n\n  1) apps/desktop/tests/new-book-left-out.spec.ts:5:1 › a draft into a new book lists the photos it left out \n\n    Error: a list of the photos left out\n\n    expect(received).toBeGreaterThan(expected)\n\n    Expected: > 0\n    Received:   0\n\n      30 |     [page, copy].map((each) => each.getByRole('button', { name: 'See which' }).count()),\n      31 |   )\n    > 32 |   expect(Math.max(...lists), 'a list of the photos left out').toBeGreaterThan(0)\n         |                                                               ^\n      33 | })\n      34 |\n        at /tmp/pb-repro-hxd1V0/apps/desktop/tests/new-book-left-out.spec.ts:32:63\n\n    Error Context: test-results/new-book-left-out-a-draft--64fbc-ists-the-photos-it-left-out/error-context.md\n\n  1 failed\n    apps/desktop/tests/new-book-left-out.spec.ts:5:1 › a draft into a new book lists the photos it left out"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

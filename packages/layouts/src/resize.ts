@@ -1,6 +1,7 @@
 import {
   applyCommands,
   type Book,
+  type Border,
   type BookSpec,
   type Box,
   type Command,
@@ -10,6 +11,7 @@ import {
   makeSpec,
   profileFor,
   type ObjectValues,
+  type ParagraphLook,
   type Page,
   pageLimits,
   type PageObject,
@@ -18,12 +20,14 @@ import {
   type Story,
   type TextStyle,
 } from '@photobook/core'
-import { applyLayout } from './apply.ts'
+import { applyLayout, captionsOn } from './apply.ts'
 import { changeSpec } from './cover.ts'
 import { titlePage } from './draft.ts'
+import { fitSpine } from './fit.ts'
 import { arrange, findLayout, spacingOf } from './layout.ts'
 import { isFrame, isText, pagesFor } from './objects.ts'
 import { reflow } from './reflow.ts'
+import { withTray } from './tray.ts'
 
 export type Resized = { commands: Command[]; review: Id[] } | { problem: string; tooMany: number }
 type Stops = [from: number, to: number][]
@@ -39,8 +43,9 @@ export const isSameShape = (a: BookSpec, b: BookSpec): boolean =>
 
 function along(stops: Stops, at: number): number {
   const [first, last] = [stops[0]!, stops.at(-1)!]
-  if (at <= first[0] + near) return first[1]
-  if (at >= last[0] - near) return last[1]
+  const share = (last[1] - first[1]) / (last[0] - first[0])
+  if (at <= first[0] + near) return first[1] + Math.min(0, at + near - first[0]) * share
+  if (at >= last[0] - near) return last[1] + Math.max(0, at - near - last[0]) * share
   const index = stops.findIndex(([from]) => at < from)
   const [a, b] = [stops[index - 1]!, stops[index]!]
   return a[1] + ((at - a[0]) / (b[0] - a[0])) * (b[1] - a[1])
@@ -67,13 +72,15 @@ function moved(object: PageObject, across: Stops, down: Stops, scale: number): B
   }
 }
 
+const scaledBorder = (border: Border | null, scale: number) =>
+  border && { ...border, width: border.width * scale }
+
 function scaledObject(object: PageObject, box: Box, scale: number): ObjectValues {
   if (isText(object)) {
     return { ...box, inset: object.inset * scale, columnGap: object.columnGap * scale }
   }
   if (object.kind === 'line') return { ...box, thickness: object.thickness * scale }
-  const { border } = object
-  return { ...box, border: border && { ...border, width: border.width * scale } }
+  return { ...box, border: scaledBorder(object.border, scale) }
 }
 
 const ends = (
@@ -110,13 +117,12 @@ function coverStops(book: Book, next: Book): [Stops, Stops] {
     from.panels[name].x,
     to.panels[name].x,
   ])
-  const flaps: Stops =
-    from.hasFlaps && to.hasFlaps
-      ? [
-          [from.panels.back.x, to.panels.back.x],
-          [from.panels.frontFlap.x, to.panels.frontFlap.x],
-        ]
-      : []
+  const flaps: Stops = from.hasFlaps
+    ? [
+        [from.panels.back.x, to.panels.back.x],
+        [from.panels.frontFlap.x, to.panels.frontFlap.x],
+      ]
+    : []
   return [[...across, ...folds, ...flaps].toSorted(([a], [b]) => a - b), down]
 }
 
@@ -159,21 +165,32 @@ function scaledPage(page: Page, [across, down]: [Stops, Stops], scale: number): 
 const scaledStyle = (style: TextStyle, scale: number): TextStyle => ({
   ...style,
   text: { ...style.text, size: halves(style.text.size * scale) },
-  paragraph: {
-    ...style.paragraph,
-    spaceBefore: style.paragraph.spaceBefore * scale,
-    spaceAfter: style.paragraph.spaceAfter * scale,
-    firstLineIndent: style.paragraph.firstLineIndent * scale,
-  },
+  paragraph: { ...style.paragraph, ...scaledLook(style.paragraph, scale) },
 })
 
+const measured = ['spaceBefore', 'spaceAfter', 'firstLineIndent'] as const
+
 const hasOwnSize = ({ paragraphs }: Story) =>
-  paragraphs.some(({ runs }) => runs.some(({ look }) => look?.size !== undefined))
+  paragraphs.some(
+    ({ look, runs }) =>
+      measured.some((key) => look?.[key]) || runs.some((run) => run.look?.size !== undefined),
+  )
+
+const scaledLook = (look: Partial<ParagraphLook>, scale: number): Partial<ParagraphLook> => ({
+  ...look,
+  ...Object.fromEntries(
+    measured.flatMap((key) => {
+      const value = look[key]
+      return value === undefined ? [] : [[key, value * scale]]
+    }),
+  ),
+})
 
 const scaledStory = (story: Story, scale: number): Story => ({
   ...story,
   paragraphs: story.paragraphs.map((paragraph) => ({
     ...paragraph,
+    ...(paragraph.look && { look: scaledLook(paragraph.look, scale) }),
     runs: paragraph.runs.map((run) =>
       run.look?.size === undefined
         ? run
@@ -195,19 +212,12 @@ function layoutLeftAlone(book: Book, page: Page, layouts: Layout[]): Layout | nu
     pages.every(
       ({ objects, layoutId }) =>
         layoutId === page.layoutId &&
-        objects.every((object) => (isFrame(object) || isText(object)) && !object.locked),
+        objects.every(
+          (object) => (isFrame(object) || isText(object)) && !object.locked && !object.hidden,
+        ),
     )
   const spacing = spacingOf(book, page.id)
   return isPlain && reflow(book, page.id, layout, spacing, spacing) ? layout : null
-}
-
-function captionsOn(book: Book, pages: Page[]): 'date' | 'caption' | undefined {
-  const fields = pages
-    .flatMap(({ objects }) => objects.filter(isText))
-    .flatMap(({ storyId }) => book.stories[storyId]?.paragraphs ?? [])
-    .flatMap(({ runs }) => runs.flatMap((run) => ('field' in run ? [run.field] : [])))
-  if (fields.includes('photoCaption')) return 'caption'
-  return fields.includes('photoDate') ? 'date' : undefined
 }
 
 export function resizeBook(
@@ -217,12 +227,13 @@ export function resizeBook(
 ): Resized {
   const { most, reason } = pageLimits(choices)
   if (book.pages.length > most) return { problem: reason, tooMany: book.pages.length - most }
-  if (choices.size === book.spec.size) {
-    return {
-      commands: changeSpec(book, { cover: choices.cover, paper: choices.paper }),
-      review: [],
-    }
+  const { size, cover, paper } = book.spec
+  if (choices.cover !== cover || choices.paper !== paper) {
+    const start = changeSpec(book, { cover: choices.cover, paper: choices.paper })
+    const rest = resizeBook(applyCommands(book, start), choices, layouts)
+    return 'problem' in rest ? rest : { ...rest, commands: [...start, ...rest.commands] }
   }
+  if (choices.size === size) return { commands: [], review: [] }
   const profile = profileFor(book.spec.profile, choices, book.spec)
   const spec = makeSpec({ ...choices, profile })
   const isSame = isSameShape(book.spec, spec)
@@ -239,8 +250,14 @@ export function resizeBook(
       type: 'changeBook',
       values: {
         spec,
-        ...(theme?.styles && {
-          theme: { ...theme, styles: theme.styles.map((style) => scaledStyle(style, scale)) },
+        ...(theme && {
+          theme: {
+            ...theme,
+            frame: { ...theme.frame, border: scaledBorder(theme.frame.border, scale) },
+            ...(theme.styles && {
+              styles: theme.styles.map((style) => scaledStyle(style, scale)),
+            }),
+          },
         }),
         ...(guides && {
           guides: {
@@ -271,8 +288,9 @@ export function resizeBook(
       scaledPage(page, sheetStops(pageSheet(book, page), pageSheet(next, page)), scale),
     ),
   ]
-  if (isSame) return { commands, review: [] }
   let working = applyCommands(book, commands)
+  commands.push(...fitSpine(book, working))
+  if (isSame) return { commands, review: [] }
   const done = new Set<Id>()
   const review: Id[] = []
   for (const page of book.pages) {
@@ -284,11 +302,16 @@ export function resizeBook(
     }
     const pages = pagesFor(working, page.id, layout.kind)
     const captions = captionsOn(working, pages)
-    const applied = applyLayout(working, page.id, layout, {
-      skipEmpty: true,
-      ...(captions && { captions }),
-    }).commands
-    for (const { id } of pages) done.add(id)
+    const pageIds = pages.map(({ id }) => id)
+    const applied = withTray(
+      working,
+      pageIds,
+      applyLayout(working, page.id, layout, {
+        skipEmpty: true,
+        ...(captions && { captions }),
+      }),
+    )
+    for (const id of pageIds) done.add(id)
     commands.push(...applied)
     working = applyCommands(working, applied)
   }

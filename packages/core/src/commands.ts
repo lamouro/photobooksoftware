@@ -18,7 +18,15 @@ export type Command =
       values: Partial<
         Pick<
           Page,
-          'layoutId' | 'background' | 'locked' | 'numberHidden' | 'guides' | 'spacing' | 'tray'
+          | 'layoutId'
+          | 'background'
+          | 'locked'
+          | 'numberHidden'
+          | 'guides'
+          | 'spacing'
+          | 'tray'
+          | 'numberStyleId'
+          | 'flaps'
         >
       >
     }
@@ -142,6 +150,9 @@ function deleteStyle(book: Book, styleId: Id, replaceWith: Id): Book {
       book.pageNumbers.styleId === styleId
         ? { ...book.pageNumbers, styleId: replaceWith }
         : book.pageNumbers,
+    pages: book.pages.map((page) =>
+      page.numberStyleId === styleId ? { ...page, numberStyleId: replaceWith } : page,
+    ),
   }
 }
 

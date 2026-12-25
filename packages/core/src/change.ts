@@ -1,4 +1,5 @@
 import type { Book, Id, Page, PageObject, Photo, Story, TextStyle } from './book.ts'
+import { startingGuides } from './guides.ts'
 import { isPhoto } from './valid.ts'
 
 const valueKeys = [
@@ -21,7 +22,17 @@ const valueKeys = [
   'endpapers',
 ] as const satisfies (keyof Book)[]
 
-const nothing = { acceptedWarnings: {}, orders: [], aiTexts: {} } satisfies Partial<Book>
+const nothing = {
+  guides: startingGuides,
+  acceptedWarnings: {},
+  orders: [],
+  aiTexts: {},
+  header: null,
+  layouts: [],
+  endpapers: null,
+} satisfies Partial<Book>
+
+const plainPhoto = { enhance: 0, tags: [] } satisfies Partial<Photo>
 
 export type BookValues = Pick<Book, (typeof valueKeys)[number]>
 
@@ -41,7 +52,7 @@ const pick = <T extends object>(item: T, keys: (keyof T)[]): Partial<T> =>
   Object.fromEntries(keys.map((key) => [key, item[key]])) as Partial<T>
 
 const changedKeys = <T extends object>(from: T, to: T): (keyof T)[] =>
-  (Object.keys(to) as (keyof T)[]).filter((key) => from[key] !== to[key])
+  (Object.keys({ ...from, ...to }) as (keyof T)[]).filter((key) => from[key] !== to[key])
 
 const own = <T>(items: Record<Id, T>, id: Id): T | undefined =>
   Object.hasOwn(items, id) ? items[id] : undefined
@@ -62,6 +73,12 @@ function changedItems<T extends object, C>(
   return changed
 }
 
+const changedPhoto = (before: Photo, after: Photo): Partial<Photo> =>
+  pick(
+    after,
+    changedKeys({ ...plainPhoto, ...before }, after).filter((key) => after[key] !== undefined),
+  )
+
 const whole = <T>(_before: unknown, after: T): T => after
 
 export function difference(from: Book, to: Book): Change {
@@ -76,7 +93,7 @@ export function difference(from: Book, to: Book): Change {
     styles: changedItems(from.styles, to.styles, whole),
     stories: changedItems(from.stories, to.stories, whole),
     photos: changedItems(from.photos, to.photos, (before, after) =>
-      before ? pick(after, changedKeys(before, after)) : after,
+      before ? changedPhoto(before, { ...plainPhoto, ...after }) : after,
     ),
     pages: changedItems(byId(from.pages), byId(to.pages), (before, after) =>
       before && changedKeys(before, after).every((key) => key === 'order') ? undefined : after,
@@ -201,7 +218,10 @@ export function bookProblem(book: Book): string | null {
   const styles = Object.values(book.stories).flatMap((story) =>
     story.paragraphs.map((paragraph) => paragraph.styleId),
   )
-  const style = missing([book.pageNumbers.styleId, ...styles], book.styles)
+  const style = missing(
+    [book.pageNumbers.styleId, ...pages.flatMap((page) => page.numberStyleId ?? []), ...styles],
+    book.styles,
+  )
   if (style) return `There is no text style ${style}`
   const page = [
     ...book.chapters.map((chapter) => chapter.startPageId),

@@ -56,13 +56,26 @@ export function partCrop(photo: Size, whole: Box, part: Box, crop: Crop): Crop {
     ...crop,
     x: x + across / scale / photo.width,
     y: y + down / scale / photo.height,
-    zoom: Math.max(1, scale / least),
+    zoom: Math.min(4, Math.max(1, scale / least)),
   }
 }
 
 const settled = (photo: Size, frame: Size, crop: Crop): Crop => {
   const { x, y } = placePhoto(photo, frame, crop)
   return { ...crop, x, y }
+}
+
+export function wholeCrop(photo: Size, whole: Box, part: Box, crop: Crop): Crop {
+  const { x, y, scale } = placePhoto(photo, part, crop)
+  const least = Math.max(whole.width / photo.width, whole.height / photo.height)
+  const across = part.x + part.width / 2 - whole.x - whole.width / 2
+  const down = part.y + part.height / 2 - whole.y - whole.height / 2
+  return {
+    ...crop,
+    x: x - across / scale / photo.width,
+    y: y - down / scale / photo.height,
+    zoom: Math.min(4, Math.max(1, scale / least)),
+  }
 }
 
 export function panCrop(photo: Size, frame: Size, crop: Crop, by: Point): Crop {

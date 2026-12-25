@@ -1,7 +1,7 @@
 import { applyCommands, difference, type Editor } from '@photobook/core'
-import { type DraftChoices, type LeftOut, themes, usualChoices } from '@photobook/layouts'
+import { type DraftChoices, themes, usualChoices } from '@photobook/layouts'
 import { WandSparkles } from 'lucide-react'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useBook } from '../../book/BookContext.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
@@ -9,15 +9,20 @@ import { Message } from '../../ui/Messages.tsx'
 import { DraftDialog, type Place } from './DraftDialog.tsx'
 import { draftWith, hasPages } from './drafting.ts'
 import { text } from './draft-text.ts'
-import { lastThemeId, rememberTheme, savedThemes } from './saved.ts'
+import { spineNote } from './desk.ts'
+import {
+  type DraftResult,
+  forgetDraft,
+  handedDraft,
+  handOverDraft,
+  lastThemeId,
+  rememberTheme,
+  savedThemes,
+} from './saved.ts'
 
-type Done = {
-  choices: DraftChoices
-  from: number
-  photos: number
-  pages: number
-  blankPages: number
-  leftOut: LeftOut[]
+type Done = DraftResult & {
+  note: string[]
+  draft: { choices: DraftChoices; from: number } | null
 }
 
 const usualTheme = () => {
@@ -38,7 +43,11 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
   const [place, setPlace] = useState<Place>('book')
   const [isDrafting, setDrafting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [done, setDone] = useState<Done | null>(null)
+  const [done, setDone] = useState<Done | null>(() => {
+    const handed = handedDraft(sessionId)
+    return handed && { ...handed, note: [], draft: null }
+  })
+  useEffect(() => forgetDraft(sessionId), [sessionId])
   const [isListing, setListing] = useState(false)
 
   function open() {
@@ -58,10 +67,18 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
   async function draftHere(wanted: DraftChoices, from: number) {
     editor.jump(from)
     const base = editor.state().history.book
-    const { commands, photos, pages, blankPages, leftOut } = await draftWith(base, wanted)
+    const { commands, photos, pages, blankPages, leftOut, words } = await draftWith(base, wanted)
     if (editor.state().history.book.pages !== base.pages) return
     if (editor.edit(commands, { name: text.step })) {
-      setDone({ choices: wanted, from, photos, pages, blankPages, leftOut })
+      setDone({
+        photos,
+        pages,
+        blankPages,
+        leftOut,
+        words,
+        note: spineNote(base, commands),
+        draft: { choices: wanted, from },
+      })
     }
   }
 
@@ -71,11 +88,17 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
       pages: book.pages.map((page) => ({ ...page, locked: false })),
       cover: { ...book.cover, objects: [], layoutId: null, locked: false },
     }
-    const { commands } = await draftWith(unlocked, { ...choices, into: 'replace' })
+    const { commands, photos, pages, blankPages, leftOut } = await draftWith(unlocked, {
+      ...choices,
+      into: 'replace',
+    })
     const change = difference(book, applyCommands(unlocked, commands))
     await editor.flush()
     const reply = await window.books.copyWith(sessionId, change, text.draftOf(book.title))
-    if (reply.opened) await window.books.show(reply.sessionId)
+    if (reply.opened) {
+      handOverDraft(reply.sessionId, { photos, pages, blankPages, leftOut, words: [] })
+      await window.books.show(reply.sessionId)
+    }
     return reply.opened
   }
 
@@ -99,9 +122,11 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
     }
   }
 
-  const isFresh = done !== null && position === done.from + 1
-  const again = (seed: number) => {
-    if (done) void draftHere({ ...done.choices, seed }, done.from)
+  const isFresh = done !== null && (!done.draft || position === done.draft.from + 1)
+  const seed = done?.draft?.choices.seed ?? null
+  const out = done ? done.leftOut.length + done.words.length : 0
+  const again = (next: number) => {
+    if (done?.draft) void draftHere({ ...done.draft.choices, seed: next }, done.draft.from)
   }
 
   return {
@@ -131,19 +156,25 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
         )}
         {isFresh && (
           <Message
-            key={done.choices.seed}
+            key={seed}
             kind="good"
             onClose={() => setDone(null)}
-            message={`${text.drafted(done.photos, done.pages)}${done.blankPages ? text.blank(done.blankPages) : ''}${done.leftOut.length ? ` ${text.leftOut(done.leftOut.length)}.` : ''}`}
+            message={[
+              text.drafted(done.photos, done.pages),
+              ...(done.blankPages ? [text.blank(done.blankPages)] : []),
+              ...(done.leftOut.length ? [`${text.leftOut(done.leftOut.length)}.`] : []),
+              ...(done.words.length ? [`${text.wordsOut(done.words.length)}.`] : []),
+              ...done.note,
+            ].join(' ')}
           >
-            {done.leftOut.length > 0 && (
-              <Button onClick={() => setListing(true)}>{text.seeWhich}</Button>
+            {out > 0 && <Button onClick={() => setListing(true)}>{text.seeWhich}</Button>}
+            {seed !== null && (
+              <>
+                <span>{text.version(seed)}</span>
+                {seed > 1 && <Button onClick={() => again(seed - 1)}>{text.previous}</Button>}
+                <Button onClick={() => again(seed + 1)}>{text.another}</Button>
+              </>
             )}
-            <span>{text.version(done.choices.seed)}</span>
-            {done.choices.seed > 1 && (
-              <Button onClick={() => again(done.choices.seed - 1)}>{text.previous}</Button>
-            )}
-            <Button onClick={() => again(done.choices.seed + 1)}>{text.another}</Button>
           </Message>
         )}
         {isListing && done && (
@@ -161,6 +192,12 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
                 <li key={photoId}>
                   {book.photos[photoId]?.name}
                   <span>{text.reasons[reason]}</span>
+                </li>
+              ))}
+              {done.words.map((words, index) => (
+                <li key={index}>
+                  {words}
+                  <span>{text.textOut}</span>
                 </li>
               ))}
             </ul>

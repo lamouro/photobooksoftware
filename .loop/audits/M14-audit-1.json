@@ -1,0 +1,77 @@
+{
+ "findings": [
+  {
+   "title": "Changing the book shape deletes a typed caption without saying so",
+   "severity": "blocker",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 305,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Photos, captions and order are kept.",
+   "repro_path": ".loop/repros/M14-audit-1/caption-lost.ts",
+   "repro_cmd": "node .loop/repros/M14-audit-1/caption-lost.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Changing the book shape removes the look of a photo across the fold",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 102,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Photos, captions and order are kept.",
+   "repro_path": ".loop/repros/M14-audit-1/look-lost.ts",
+   "repro_cmd": "node .loop/repros/M14-audit-1/look-lost.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Paragraph spacing and indents set by hand do not scale with the book",
+   "severity": "minor",
+   "file": "packages/layouts/src/resize.ts",
+   "line": 172,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Same shape: everything scales, with text scaled to match and rounded to 0.5 pt.",
+   "repro_path": ".loop/repros/M14-audit-1/paragraph-spacing.ts",
+   "repro_cmd": "node .loop/repros/M14-audit-1/paragraph-spacing.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Changing the book shape deletes a typed caption without saying so",
+   "severity": "blocker",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 305,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Photos, captions and order are kept.",
+   "repro_path": ".loop/repros/M14-audit-1/caption-lost.ts",
+   "repro_cmd": "node .loop/repros/M14-audit-1/caption-lost.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the typed caption is still in the book\n    at file://.loop/repros/M14-audit-1/caption-lost.ts:8:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '',\n  expected: /Grandma at the lake/,\n  operator: 'match',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Changing the book shape removes the look of a photo across the fold",
+   "severity": "major",
+   "file": "packages/layouts/src/apply.ts",
+   "line": 102,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Photos, captions and order are kept.",
+   "repro_path": ".loop/repros/M14-audit-1/look-lost.ts",
+   "repro_cmd": "node .loop/repros/M14-audit-1/look-lost.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'none',\n+   'none'\n-   'mono',\n-   'mono'\n  ]\n\n    at file://.loop/repros/M14-audit-1/look-lost.ts:11:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [ 'none', 'none' ],\n  expected: [ 'mono', 'mono' ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Paragraph spacing and indents set by hand do not scale with the book",
+   "severity": "minor",
+   "file": "packages/layouts/src/resize.ts",
+   "line": 172,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Same shape: everything scales, with text scaled to match and rounded to 0.5 pt.",
+   "repro_path": ".loop/repros/M14-audit-1/paragraph-spacing.ts",
+   "repro_cmd": "node .loop/repros/M14-audit-1/paragraph-spacing.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the indent grows with the page: 30\n    at file://.loop/repros/M14-audit-1/paragraph-spacing.ts:14:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

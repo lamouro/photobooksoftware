@@ -1,0 +1,83 @@
+{
+ "findings": [
+  {
+   "title": "Cutting or copying and pasting text drops its blank lines",
+   "severity": "major",
+   "file": "packages/text/src/paste.ts",
+   "line": 48,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Paste keeps bold, italic and paragraphs, and takes the box’s font.",
+   "repro_path": ".loop/repros/M11-audit-1/cut-paste-blank-line.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M11-audit-1/cut-paste-blank-line.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Cutting and pasting words loses a space at either end and repeated spaces, so words run together",
+   "severity": "major",
+   "file": "packages/text/src/paste.ts",
+   "line": 86,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Paste keeps bold, italic and paragraphs, and takes the box’s font.",
+   "repro_path": ".loop/repros/M11-audit-1/cut-paste-spaces.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M11-audit-1/cut-paste-spaces.spec.ts",
+   "same_mistake": [
+    "packages/text/src/paste.ts:65",
+    "packages/text/src/paste.ts:66"
+   ]
+  },
+  {
+   "title": "Find misses accented words whose accent is stored as a separate character",
+   "severity": "minor",
+   "file": "packages/text/src/find.ts",
+   "line": 25,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Find and replace across the whole book, with matches listed by page.",
+   "repro_path": ".loop/repros/M11-audit-1/find-accent.ts",
+   "repro_cmd": "node .loop/repros/M11-audit-1/find-accent.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Cutting or copying and pasting text drops its blank lines",
+   "severity": "major",
+   "file": "packages/text/src/paste.ts",
+   "line": 48,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Paste keeps bold, italic and paragraphs, and takes the box’s font.",
+   "repro_path": ".loop/repros/M11-audit-1/cut-paste-blank-line.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M11-audit-1/cut-paste-blank-line.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/cut-paste-blank-line.spec.ts:5:1 › cutting text and pasting it back keeps the empty line between paragraphs (5.0s)\n\n\n  1) apps/desktop/tests/cut-paste-blank-line.spec.ts:5:1 › cutting text and pasting it back keeps the empty line between paragraphs \n\n    Error: expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 1\n    + Received  + 0\n\n      Array [\n        \"First\",\n    -   \"\",\n        \"Third\",\n      ]\n\n      24 |   await page.keyboard.press('Control+v')\n      25 |   await expect.poll(async () => (await written()).join('')).toBe('FirstThird')\n    > 26 |   expect(await written()).toEqual(before)\n         |                           ^\n      27 | })\n      28 |\n        at /tmp/pb-repro-m3T9uP/apps/desktop/tests/cut-paste-blank-line.spec.ts:26:27\n\n    Error Context: test-results/cut-paste-blank-line-cutti-97f3c-pty-line-between-paragraphs/error-context.md\n\n  1 failed\n    apps/desktop/tests/cut-paste-blank-line.spec.ts:5:1 › cutting text and pasting it back keeps the empty line between paragraphs \n(node:4170) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:4300) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Cutting and pasting words loses a space at either end and repeated spaces, so words run together",
+   "severity": "major",
+   "file": "packages/text/src/paste.ts",
+   "line": 86,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Paste keeps bold, italic and paragraphs, and takes the box’s font.",
+   "repro_path": ".loop/repros/M11-audit-1/cut-paste-spaces.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M11-audit-1/cut-paste-spaces.spec.ts",
+   "same_mistake": [
+    "packages/text/src/paste.ts:65",
+    "packages/text/src/paste.ts:66"
+   ],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/cut-paste-spaces.spec.ts:5:1 › a word cut with its space comes back with its space (6.5s)\n\n\n  1) apps/desktop/tests/cut-paste-spaces.spec.ts:5:1 › a word cut with its space comes back with its space \n\n    Error: expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"The big house\"\n    Received: \"The bighouse\"\n\n      26 |   await page.keyboard.press('Control+v')\n      27 |   await expect.poll(async () => (await written()).replaceAll(' ', '')).toBe('Thebighouse')\n    > 28 |   expect(await written()).toBe('The big house')\n         |                           ^\n      29 | })\n      30 |\n        at /tmp/pb-repro-IwNY7Z/apps/desktop/tests/cut-paste-spaces.spec.ts:28:27\n\n    Error Context: test-results/cut-paste-spaces-a-word-cu-52174-e-comes-back-with-its-space/error-context.md\n\n  1 failed\n    apps/desktop/tests/cut-paste-spaces.spec.ts:5:1 › a word cut with its space comes back with its space \n(node:4620) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:4834) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Find misses accented words whose accent is stored as a separate character",
+   "severity": "minor",
+   "file": "packages/text/src/find.ts",
+   "line": 25,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Find and replace across the whole book, with matches listed by page.",
+   "repro_path": ".loop/repros/M11-audit-1/find-accent.ts",
+   "repro_cmd": "node .loop/repros/M11-audit-1/find-accent.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: a word pasted with a separate accent is not found\n\n0 !== 1\n\n    at file://.loop/repros/M11-audit-1/find-accent.ts:7:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

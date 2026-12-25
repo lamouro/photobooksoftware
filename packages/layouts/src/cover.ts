@@ -8,6 +8,7 @@ import {
   type Command,
   coverGeometry,
   type CoverGeometry,
+  type Flapped,
   type Id,
   newId,
   type ObjectValues,
@@ -18,6 +19,7 @@ import {
   type Sheet,
   smartCrop,
 } from '@photobook/core'
+import { fitSpine } from './fit.ts'
 import { plainFrame } from './objects.ts'
 
 function seen({ x, y, width, height, angle }: PageObject): Box {
@@ -71,11 +73,25 @@ function moveEnds(from: Sheet, to: Sheet, [top, bottom]: Line): Line {
   ]
 }
 
-function moveObject(object: PageObject, from: CoverGeometry, to: CoverGeometry): ObjectValues {
+function reached({ x, width }: Box, last: number): Pick<Flapped, 'left' | 'right'> {
+  return { left: x <= near, right: x + width >= last - near }
+}
+
+function moveObject(
+  object: PageObject,
+  from: CoverGeometry,
+  to: CoverGeometry,
+  before: Flapped | undefined,
+): ObjectValues {
   const box = seen(object)
-  const [left, right] = moveSides(from, to, [box.x, box.x + box.width])
+  const now = reached(box, from.sheet.trim.width)
+  const moved = moveSides(from, to, [box.x, box.x + box.width])
+  const { trim, bleed } = to.sheet
+  const left = before?.left && now.left ? -bleed.left : moved[0]
+  const right = before?.right && now.right ? trim.width + bleed.right : moved[1]
   const [top, bottom] = moveEnds(from.sheet, to.sheet, [box.y, box.y + box.height])
-  const [across, down] = [right - left, bottom - top]
+  const across = right - left < 1 ? box.width : right - left
+  const down = bottom - top < 1 ? box.height : bottom - top
   const turned = box.x !== object.x || box.y !== object.y
   const [width, height] = turned ? [down, across] : [across, down]
   const x = left + (across - width) / 2
@@ -91,20 +107,44 @@ const isOnFlap = (object: PageObject, geometry: CoverGeometry) =>
 
 function refitCover(book: Book, next: Book): Command[] {
   const [from, to] = [coverGeometry(book), coverGeometry(next)]
-  const changes = next.cover.objects.flatMap((object): [Id, ObjectValues][] => {
-    const onFlap = from.hasFlaps !== to.hasFlaps && isOnFlap(object, from)
-    const values = { ...moveObject(object, from, to), ...(onFlap ? { hidden: !to.hasFlaps } : {}) }
-    return Object.keys(values).length ? [[object.id, values]] : []
+  const { cover } = next
+  const [isLeaving, isBack] = [from.hasFlaps && !to.hasFlaps, to.hasFlaps && !from.hasFlaps]
+  const flaps: Record<Id, Flapped> = {}
+  const changes = cover.objects.flatMap((object): [Id, ObjectValues][] => {
+    const { id, hidden } = object
+    const onFlap = isOnFlap(object, from)
+    const before = isBack ? cover.flaps?.[id] : undefined
+    const sides = reached(seen(object), from.sheet.trim.width)
+    const [left, right] = [!onFlap && sides.left, !onFlap && sides.right]
+    if (isLeaving && (onFlap || left || right)) flaps[id] = { hidden, left, right }
+    const values = {
+      ...moveObject(object, from, to, before),
+      ...(onFlap && isLeaving && { hidden: true }),
+      ...(onFlap && isBack && { hidden: before?.hidden ?? false }),
+    }
+    return Object.keys(values).length ? [[id, values]] : []
   })
-  return changes.length
-    ? [{ type: 'changeObjects', pageId: next.cover.id, objects: Object.fromEntries(changes) }]
-    : []
+  return [
+    ...(changes.length
+      ? [
+          {
+            type: 'changeObjects' as const,
+            pageId: cover.id,
+            objects: Object.fromEntries(changes),
+          },
+        ]
+      : []),
+    ...(isLeaving || (isBack && cover.flaps)
+      ? [{ type: 'changePage' as const, pageId: cover.id, values: { flaps } }]
+      : []),
+  ]
 }
 
-export const withCover = (book: Book, commands: Command[]): Command[] => [
-  ...commands,
-  ...refitCover(book, applyCommands(book, commands)),
-]
+export function withCover(book: Book, commands: Command[]): Command[] {
+  const refit = refitCover(book, applyCommands(book, commands))
+  const all = [...commands, ...refit]
+  return refit.length ? [...all, ...fitSpine(book, applyCommands(book, all))] : all
+}
 
 export function changeSpec(book: Book, values: Partial<BookSpec>): Command[] {
   const next = { ...book.spec, ...values }

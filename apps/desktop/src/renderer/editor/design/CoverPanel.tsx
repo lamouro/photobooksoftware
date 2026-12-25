@@ -17,7 +17,7 @@ import { Switch } from '../../ui/Switch.tsx'
 import { ColorField } from '../ColorField.tsx'
 import { Section } from '../Section.tsx'
 import { ClosedBook } from './ClosedBook.tsx'
-import { type Desk, sliding } from './desk.ts'
+import { commitCover, type Desk, sliding } from './desk.ts'
 import './design.css'
 import { ResizeButton } from './ResizeButton.tsx'
 import { text } from './text.ts'
@@ -51,7 +51,7 @@ export function CoverPanel({ desk, onMeasure }: { desk: Desk; onMeasure: () => v
   const setCover = (next: CoverType) => {
     const papers = papersFor(next)
     const paper = papers.includes(spec.paper) ? spec.paper : papers[0]!
-    commit(changeSpec(book, { cover: next, paper }), text.steps.cover)
+    commitCover(desk, changeSpec(book, { cover: next, paper }), text.steps.cover)
   }
   const setEndpapers = (endpapers: Color | null, slide?: string) =>
     commit(

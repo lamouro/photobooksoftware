@@ -34,7 +34,7 @@ export {
   redoSpread,
   usualChoices,
 } from './draft.ts'
-export { growToFit, shrinkToFit, spineText, type SpineText } from './fit.ts'
+export { growToFit, shrinkToFit, spineLeftOff, spineText, type SpineText } from './fit.ts'
 export {
   arrange,
   defaultSpacing,
@@ -46,7 +46,7 @@ export {
 } from './layout.ts'
 export { isSameShape, resizeBook, type Resized } from './resize.ts'
 export { applyTheme, contrast, hardToRead, recolorTheme, themeFromBook } from './theme.ts'
-export { fillEmpty, layOut, takeFromTray, trayOf, withTray } from './tray.ts'
+export { contentsPage, fillEmpty, layOut, takeFromTray, trayOf, withTray } from './tray.ts'
 export { themes } from './themes.ts'
 export {
   bitsApart,

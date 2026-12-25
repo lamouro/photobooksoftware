@@ -55,6 +55,7 @@ import {
 
 const name = isText(1000)
 const length = isNumber(0)
+const space = isNumber(0, 1000)
 const isMoment: Guard<string> = (value): value is string =>
   typeof value === 'string' && Date.parse(value) >= 0 && new Date(value).toISOString() === value
 const share = isNumber(0, 1)
@@ -130,7 +131,7 @@ export const isSpec: Guard<BookSpec> = isShape({
 })
 
 const isBorder: Guard<Border> = isShape({
-  width: length,
+  width: space,
   color: isColor,
   position: isOneOf('inside', 'outside'),
 })
@@ -209,8 +210,8 @@ const isGuides: Guard<Guides> = isShape({
     shown: isFlag,
     columns: isWhole(1, 100),
     rows: isWhole(1, 100),
-    gap: length,
-    margin: length,
+    gap: space,
+    margin: space,
   }),
 })
 
@@ -227,8 +228,10 @@ const isPage: Guard<Page> = isShape(
   },
   {
     guides: isListOf(isGuide, 1000),
-    spacing: isShape({ gap: length, margin: length }),
+    spacing: isShape({ gap: space, margin: space }),
     tray: isListOf(isId),
+    numberStyleId: orNull(isId),
+    flaps: isRecordOf(isShape({ hidden: isFlag, left: isFlag, right: isFlag })),
   },
 )
 
@@ -246,9 +249,9 @@ const textLook = {
 const paragraphLook = {
   align: isOneOf('left', 'center', 'right', 'justify'),
   lineSpacing: isNumber(0, 100),
-  spaceBefore: length,
-  spaceAfter: length,
-  firstLineIndent: isNumber(),
+  spaceBefore: space,
+  spaceAfter: space,
+  firstLineIndent: isNumber(-1000, 1000),
   list: isOneOf('none', 'bullet', 'number'),
 }
 const isTextLook: Guard<TextLook> = isShape(textLook)
@@ -337,10 +340,10 @@ export const isTheme: Guard<Theme> = isShape(
     colors: isListOf(isColor, 100),
     background: orNull(isBackground),
     frame: isFrameStyle,
-    gap: length,
+    gap: space,
     layoutIds: isListOf(isId),
   },
-  { margin: length, styles: isListOf(isStyle, 1000) },
+  { margin: space, styles: isListOf(isStyle, 1000) },
 )
 const isAlbum: Guard<Album> = isShape({ id: isId, name, photoIds: isListOf(isId) })
 const isChapter: Guard<Chapter> = isShape({ id: isId, name, startPageId: isId })

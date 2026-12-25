@@ -60,9 +60,13 @@ export type Page = {
   numberHidden: boolean
   spacing?: Spacing
   tray?: Id[]
+  numberStyleId?: Id | null
+  flaps?: Record<Id, Flapped>
   objects: PageObject[]
   guides?: Guide[]
 }
+
+export type Flapped = { hidden: boolean; left: boolean; right: boolean }
 
 export type Guide = { axis: 'x' | 'y'; at: number }
 export type Grid = { shown: boolean; columns: number; rows: number; gap: number; margin: number }

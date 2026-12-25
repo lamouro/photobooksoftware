@@ -3,10 +3,12 @@ import {
   type Box,
   type Color,
   type Command,
+  type Crop,
   type Id,
   type Layout,
   type LayoutKind,
   newId,
+  type ObjectValues,
   type Page,
   type PageObject,
   type Paragraph,
@@ -21,6 +23,7 @@ import {
   coverGeometry,
   facingPages,
   foldIn,
+  handCrop,
   keepFaces,
   lookFor,
   panelAt,
@@ -42,6 +45,7 @@ import {
 } from './layout.ts'
 import {
   isFrame,
+  isOtherHalf,
   isPartOf,
   isText,
   isTyped,
@@ -50,6 +54,7 @@ import {
   plainStyle,
   plainText,
   pagesFor,
+  wordsIn,
 } from './objects.ts'
 import { reflow } from './reflow.ts'
 
@@ -59,38 +64,80 @@ export type ApplyOptions = {
   more?: Id[]
   bySlot?: boolean
   skipEmpty?: boolean
-  captions?: 'date' | 'caption' | 'none'
+  captions?: Captions
+  heading?: string
   nextId?: NextId
 }
+export type Captions = 'date' | 'caption' | 'none' | undefined
 export type Applied = { commands: Command[]; extra: Id[] }
 
-type Held = { photoId: Id; frame: PhotoFrame | null; caption: TextBox | null }
+export type Target = { pageId: Id; layout: Layout }
+type Held = {
+  photoId: Id
+  pageId: Id | null
+  frame: PhotoFrame | null
+  hand: Crop | null
+  isPart: boolean
+  caption: TextBox | null
+  isFixed: boolean
+}
+type Caption = {
+  id: Id
+  box: TextBox | null
+  at: Part | null
+  slot: TextSlot | null
+  photoBox: Box | null
+}
+type IsMine = (object: PageObject) => boolean
 
 const captionGap = 4
-const panelInset = 14
 
-function isCovered(book: Book, layout: Layout, object: PageObject): boolean {
-  if (object.locked || object.hidden || !(isFrame(object) || isText(object))) return false
-  if (layout.kind !== 'cover') return true
-  if (object.name) return false
-  const before = findLayout(coverLayouts, book.cover.layoutId)
-  const areas = [layout, before].flatMap((item) => item?.slots.map(({ on }) => on) ?? [])
-  const panel = panelAt(coverGeometry(book), object.x + object.width / 2)
-  return areas.some((area) => area === panel || (area === 'cover' && isFrame(object)))
+export function captionsOn(book: Book, pages: Page[]): Captions {
+  const fields = pages
+    .flatMap(({ objects }) => objects.filter(isText))
+    .flatMap(({ storyId }) => book.stories[storyId]?.paragraphs ?? [])
+    .flatMap(({ runs }) => runs.flatMap((run) => ('field' in run ? [run.field] : [])))
+  if (fields.includes('photoCaption')) return 'caption'
+  return fields.includes('photoDate') ? 'date' : undefined
 }
 
-function heldPhotos(
-  book: Book,
-  pages: Page[],
-  isMine: (object: PageObject) => boolean = () => true,
-): Held[] {
+const panelInset = 14
+
+const isFixed = ({ locked, hidden }: PageObject) => locked || hidden
+
+function movable(book: Book, pages: Page[]): IsMine {
+  const [first] = pages
+  const around = (first && facingPages(book, first.id)) ?? pages
+  const isStuck = (frame: PhotoFrame) =>
+    around.some(({ locked, objects }) =>
+      objects.some(
+        (object) => object !== frame && isOtherHalf(object, frame) && (locked || isFixed(object)),
+      ),
+    )
+  return (object) => !isFixed(object) && (isText(object) || (isFrame(object) && !isStuck(object)))
+}
+
+function isInLayout(book: Book, layout: Layout): IsMine {
+  if (layout.kind !== 'cover') return () => true
+  const before = findLayout(coverLayouts, book.cover.layoutId)
+  const areas = [layout, before].flatMap((item) => item?.slots.map(({ on }) => on) ?? [])
+  const geometry = coverGeometry(book)
+  return (object) => {
+    const panel = panelAt(geometry, object.x + object.width / 2)
+    return (
+      !object.name && areas.some((area) => area === panel || (area === 'cover' && isFrame(object)))
+    )
+  }
+}
+
+function heldPhotos(book: Book, pages: Page[], isMine: IsMine = () => true): Held[] {
   const seen = new Set<string>()
   const [first] = pages
   const around = (first && facingPages(book, first.id)) ?? pages
-  return pages.flatMap(({ objects }) =>
+  return pages.flatMap((page) =>
     readingOrder(
-      objects
-        .filter((object) => isFrame(object))
+      page.objects
+        .filter(isFrame)
         .filter((frame) => isMine(frame) && frame.photoId)
         .map((frame) => ({ frame, box: boxOf(frame) })),
     ).flatMap(({ frame }): Held[] => {
@@ -99,12 +146,17 @@ function heldPhotos(
       const isPart = isPartOf(around, frame)
       if (isPart && seen.has(`${groupId} ${photoId}`)) return []
       seen.add(`${groupId} ${photoId}`)
-      const caption = objects.find((object) => object.id === captionId)
+      const caption = page.objects.filter(isText).find(({ id }) => id === captionId)
+      const photo = book.photos[photoId]
       return [
         {
           photoId,
-          frame: isPart ? null : frame,
-          caption: caption && isText(caption) ? caption : null,
+          pageId: page.id,
+          frame,
+          hand: photo ? handCrop(book, page, frame, photo) : null,
+          isPart,
+          caption: caption ?? null,
+          isFixed: caption !== undefined && !isMine(caption),
         },
       ]
     }),
@@ -135,33 +187,40 @@ const isBlank = (book: Book, { fields }: TextSlot) =>
   )
 
 const storyFor = (
+  { styles }: Book,
   id: Id,
   { styleId, fields, align }: Pick<TextSlot, 'styleId' | 'fields' | 'align'>,
+  words: string,
 ): Story => {
+  const known = [styleId, 'body', ...Object.keys(styles)].find((key) => Object.hasOwn(styles, key))
   const paragraph: Paragraph = {
-    styleId,
-    runs: fields.length ? fields.map((field) => ({ field })) : [{ text: '' }],
+    styleId: known ?? styleId,
+    runs: fields.length ? fields.map((field) => ({ field })) : [{ text: words }],
   }
   return { id, paragraphs: [align ? { ...paragraph, look: { align } } : paragraph] }
 }
 
 function roomBelow(
   book: Book,
-  photo: Photo | undefined,
+  { photoId, caption }: Held,
   { slot, parts: [part, second] }: Placement,
-  captions: ApplyOptions['captions'],
+  captions: Captions,
 ): { box: Box; caption: Box } | null {
+  const photo = book.photos[photoId]
+  const typed = caption && isTyped(book.stories[caption.storyId]) ? caption : null
   const words =
-    captions === 'none' ? null : captions === 'date' ? photo?.takenAt : photo?.caption.trim()
+    typed ??
+    (captions === 'date' ? photo?.takenAt : captions === 'caption' ? photo?.caption.trim() : null)
   const style = book.styles.caption
-  if (!captions || !words || !style || !part || second || slot.bleed) return null
+  if (!words || !style || !part || second || slot.bleed) return null
   const line = style.text.size * style.paragraph.lineSpacing + 1
   const { box } = part
-  const height = box.height - line - captionGap
+  const own = Math.max(line, Math.min(typed?.height ?? 0, box.height / 4))
+  const height = box.height - own - captionGap
   if (height < line * 3) return null
   return {
     box: { ...box, height },
-    caption: { ...box, y: box.y + height + captionGap, height: line },
+    caption: { ...box, y: box.y + height + captionGap, height: own },
   }
 }
 
@@ -170,6 +229,7 @@ function matchTexts(
   placements: Placement[],
   boxes: TextBox[],
   taken: Set<TextBox>,
+  heading: string | undefined,
 ): Map<Placement, TextBox> {
   const matches = new Map<Placement, TextBox>()
   const styleOf = (box: TextBox) => book.stories[box.storyId]?.paragraphs[0]?.styleId
@@ -177,11 +237,15 @@ function matchTexts(
     book.stories[box.storyId]?.paragraphs.flatMap(({ runs }) =>
       runs.flatMap((run) => ('field' in run ? [run.field] : [])),
     ) ?? []
+  const takesAny = ({ fields }: TextSlot) =>
+    !fields.includes('contents') && (heading === undefined || fields.length > 0)
   const passes = [
     ({ fields }: TextSlot, box: TextBox) =>
       fields.length > 0 && fieldsOf(box).join() === fields.join(),
-    (slot: TextSlot, box: TextBox) => styleOf(box) === slot.styleId,
-    (_slot: TextSlot, box: TextBox) => isTyped(book.stories[box.storyId]),
+    ({ fields }: TextSlot, box: TextBox) =>
+      !fields.length && heading !== undefined && wordsIn(book.stories[box.storyId]) === heading,
+    (slot: TextSlot, box: TextBox) => takesAny(slot) && styleOf(box) === slot.styleId,
+    (slot: TextSlot, box: TextBox) => takesAny(slot) && isTyped(book.stories[box.storyId]),
   ]
   for (const suits of passes) {
     for (const placement of placements) {
@@ -196,27 +260,66 @@ function matchTexts(
   return matches
 }
 
-export function applyLayout(
+export const applyLayout = (
   book: Book,
   pageId: Id,
   layout: Layout,
   options: ApplyOptions = {},
-): Applied {
-  const { nextId = newId, bySlot = false, captions } = options
+): Applied => applyLayouts(book, [{ pageId, layout }], options)
+
+function arrangeAll(book: Book, targets: Target[], spacing: Spacing | undefined): Placement[] {
+  let frames = 0
+  return targets.flatMap(({ pageId, layout }) => {
+    const before = frames
+    frames += photoSlots(layout).length
+    return arrange(book, pageId, layout, spacing).map((placement): Placement => {
+      const { slot } = placement
+      return slot.kind === 'text' && slot.captionOf !== null
+        ? { ...placement, slot: { ...slot, captionOf: slot.captionOf + before } }
+        : placement
+    })
+  })
+}
+
+export function applyLayouts(book: Book, targets: Target[], options: ApplyOptions = {}): Applied {
+  const { nextId = newId, bySlot = false, captions, heading } = options
   const { photos, stories, theme } = book
-  const spacing = options.spacing ?? spacingOf(book, pageId)
-  const pages = pagesFor(book, pageId, layout.kind)
-  const isMine = (object: PageObject) => isCovered(book, layout, object)
+  const targetOf = new Map(
+    targets.flatMap((target) =>
+      pagesFor(book, target.pageId, target.layout.kind).map(({ id }) => [id, target] as const),
+    ),
+  )
+  const pages = [book.cover, ...book.pages].filter(({ id }) => targetOf.has(id))
+  const [firstPage] = pages
+  const facing = (firstPage && facingPages(book, firstPage.id)) ?? []
+  const canMove = movable(book, pages)
+  const covers = targets.map(({ layout }) => isInLayout(book, layout))
+  const isMine = (object: PageObject) =>
+    canMove(object) && covers.some((covered) => covered(object))
   const mine = pages.flatMap(({ objects }) => objects.filter(isMine))
   const found = heldPhotos(book, pages, isMine)
-  const holding = (photoId: Id): Held =>
-    found.find((item) => item.photoId === photoId) ?? { photoId, frame: null, caption: null }
-  const held = [
-    ...(options.photoIds?.map(holding) ?? found),
-    ...(options.more ?? []).map(holding),
-  ].filter(({ photoId }) => Object.hasOwn(photos, photoId))
+  const waiting = [...found]
+  const holding = (photoId: Id): Held => {
+    const at = waiting.findIndex((item) => item.photoId === photoId)
+    const [item] = at < 0 ? [] : waiting.splice(at, 1)
+    return (
+      item ?? {
+        photoId,
+        pageId: null,
+        frame: null,
+        hand: null,
+        isPart: false,
+        caption: null,
+        isFixed: false,
+      }
+    )
+  }
+  const wanted = options.photoIds ?? found.map(({ photoId }) => photoId)
+  const held = [...wanted, ...(options.more ?? [])]
+    .filter((photoId) => Object.hasOwn(photos, photoId))
+    .map(holding)
 
-  const placements = arrange(book, pageId, layout, spacing).filter(
+  const placements = arrangeAll(book, targets, options.spacing).filter(
     ({ slot }) => !captions || slot.kind === 'photo' || slot.captionOf === null,
   )
   const frames = placements.filter(({ slot }) => slot.kind === 'photo')
@@ -230,23 +333,46 @@ export function applyLayout(
         ).map(({ placement }) => placement),
       )
   const heldBy = new Map(order.map((placement, index) => [placement, held[index]]))
-  const extra = held.slice(order.length).map(({ photoId }) => photoId)
+  const extra = [...held.slice(order.length), ...waiting].map(({ photoId }) => photoId)
 
+  const captionFor = (placement: Placement): Caption | null => {
+    const item = heldBy.get(placement)
+    const [part] = placement.parts
+    if (!part) return null
+    const old = item?.isFixed ? null : (item?.caption ?? null)
+    const isHere = item?.pageId === part.pageId
+    if (item?.isFixed && item.caption && isHere) {
+      return { id: item.caption.id, box: item.caption, at: null, slot: null, photoBox: null }
+    }
+    const own = placements.find(
+      ({ slot }) =>
+        slot.kind === 'text' && slot.captionOf !== null && frames[slot.captionOf] === placement,
+    )
+    const id = old?.id ?? nextId()
+    if (own?.slot.kind === 'text') {
+      return { id, box: old, at: own.parts[0] ?? null, slot: own.slot, photoBox: null }
+    }
+    const below = item && roomBelow(book, { ...item, caption: old }, placement, captions)
+    if (below) {
+      const at = { ...part, box: below.caption }
+      return { id, box: old, at, slot: null, photoBox: below.box }
+    }
+    if (!old || !isTyped(stories[old.storyId])) return null
+    const at = isHere ? null : { ...part, box: boxOf(old) }
+    return { id, box: old, at, slot: null, photoBox: null }
+  }
+  const captionsOf = new Map(frames.map((placement) => [placement, captionFor(placement)]))
   const boxes = readingOrder(mine.filter(isText).map((item) => ({ item, box: boxOf(item) }))).map(
     ({ item }) => item,
   )
-  const captionsOf = new Map(
-    placements.flatMap(({ slot }) => {
-      const frame = slot.kind === 'text' && slot.captionOf !== null && frames[slot.captionOf]
-      return frame ? [[frame, heldBy.get(frame)?.caption?.id ?? nextId()] as const] : []
-    }),
-  )
-  const isReused = (item: Held) =>
-    captions || [...captionsOf.keys()].some((frame) => heldBy.get(frame) === item)
   const taken = new Set(
-    held.flatMap((item) => (item.caption && isReused(item) ? item.caption : [])),
+    [...heldBy.values()].flatMap((item) => (item?.caption ? [item.caption] : [])),
   )
-  const matches = matchTexts(book, placements, boxes, taken)
+  const matches = matchTexts(book, placements, boxes, taken, heading)
+  const reused = new Set([
+    ...matches.values(),
+    ...[...captionsOf.values()].flatMap((caption) => (caption?.at && caption.box) || []),
+  ])
   const empties = mine.filter(isFrame).filter(({ photoId }) => !photoId)
 
   const newStories: Story[] = []
@@ -261,18 +387,19 @@ export function applyLayout(
     let storyId = old?.storyId
     if (storyId === undefined) {
       storyId = nextId()
-      newStories.push(storyFor(storyId, slot))
+      newStories.push(storyFor(book, storyId, slot, heading ?? ''))
     }
     added.get(onPage)?.push({ ...plainText, ...old, ...values, ...box, id, storyId, groupId: null })
   }
 
   const addWords = (placement: Placement, slot: TextSlot) => {
-    const [part] = placement.parts
-    if (!part) return
     const frame = slot.captionOf === null ? undefined : frames[slot.captionOf]
-    const old = frame ? heldBy.get(frame)?.caption : matches.get(placement)
+    const caption = frame && captionsOf.get(frame)
+    const at = frame ? caption?.at : placement.parts[0]
+    if (!at || (frame && caption?.slot !== slot)) return
+    const old = frame ? caption?.box : matches.get(placement)
     if (options.skipEmpty && !old && isBlank(book, slot)) return
-    addText(part, (frame && captionsOf.get(frame)) ?? old?.id ?? nextId(), old, slot, {
+    addText(at, caption?.id ?? old?.id ?? nextId(), old, slot, {
       angle: slot.angle,
       verticalAlign: slot.verticalAlign,
       columns: slot.columns,
@@ -285,19 +412,20 @@ export function applyLayout(
     const { parts, whole } = placement
     const item = heldBy.get(placement)
     const photo = item && photos[item.photoId]
-    const below = roomBelow(book, photo, placement, captions)
-    const captionId = captionsOf.get(placement) ?? (below ? (item?.caption?.id ?? nextId()) : null)
+    const caption = captionsOf.get(placement)
     const groupId = parts.length > 1 ? nextId() : null
+    const fold = foldIn(book, { ...whole, x: whole.x - book.spec.trim.width })
     parts.forEach((part, index) => {
-      const old = (item ? !index && item.frame : empties.shift()) || undefined
-      const from = { ...whole, x: whole.x - (index ? book.spec.trim.width : 0) }
-      const box = below?.box ?? part.box
+      const old = (item ? item.frame : empties.shift()) ?? undefined
+      const box = caption?.photoBox ?? part.box
       const cropFor = (one: Photo) => {
-        if (groupId) {
-          const fold = foldIn(book, { ...whole, x: whole.x - book.spec.trim.width })
-          return partCrop(one, from, part.box, smartCrop(one, whole, fold))
-        }
-        return old ? keepFaces(one, box, old.crop) : smartCrop(one, box)
+        const area = groupId ? whole : box
+        const kept = groupId || item?.isPart ? item?.hand : old?.crop
+        const crop = kept
+          ? keepFaces(one, area, kept, groupId ? fold : null)
+          : smartCrop(one, area, groupId ? fold : null)
+        const from = { ...whole, x: whole.x - (index ? book.spec.trim.width : 0) }
+        return groupId ? partCrop(one, from, part.box, crop) : crop
       }
       added.get(part.pageId)?.push({
         ...plainFrame,
@@ -306,19 +434,17 @@ export function applyLayout(
         ...frameStyle(theme, slot),
         ...keptStyle(book, old, slot),
         ...box,
-        id: old?.id ?? nextId(),
+        id: (!index && old?.id) || nextId(),
         photoId: item?.photoId ?? null,
         crop: photo ? cropFor(photo) : (old?.crop ?? plainCrop),
         angle: slot.angle,
         groupId,
-        captionId: index ? null : captionId,
+        captionId: index ? null : (caption?.id ?? null),
       })
     })
-    const [part] = parts
-    if (below && captionId && part) {
+    if (caption?.at && !caption.slot) {
       const fields = [captions === 'date' ? ('photoDate' as const) : ('photoCaption' as const)]
-      const slotBelow = { styleId: 'caption', fields, align: null }
-      addText({ ...part, box: below.caption }, captionId, item?.caption, slotBelow)
+      addText(caption.at, caption.id, caption.box, { styleId: 'caption', fields, align: null })
     }
   }
 
@@ -329,34 +455,44 @@ export function applyLayout(
   }
 
   const isLeft = (object: PageObject) =>
-    isText(object) && !taken.has(object) && isTyped(stories[object.storyId])
+    isText(object) && !reused.has(object) && isTyped(stories[object.storyId])
   const commands: Command[] = newStories.length ? [{ type: 'putStories', stories: newStories }] : []
   const remove = (page: Page, objects: PageObject[]) => {
     const objectIds = objects.map(({ id }) => id)
     if (objectIds.length) commands.push({ type: 'deleteObjects', pageId: page.id, objectIds })
   }
   for (const page of pages) {
-    const old = page.objects.filter((object) => isMine(object) && !isLeft(object))
-    remove(page, old)
-    const kept = page.objects.filter((object) => !old.includes(object))
+    remove(
+      page,
+      page.objects.filter((object) => isMine(object) && !isLeft(object)),
+    )
+  }
+  for (const page of pages) {
+    const kept = page.objects.filter((object) => !isMine(object) || isLeft(object))
     const firstAbove = kept.findIndex((object) => object.kind !== 'shape' && !object.name)
     const at = firstAbove < 0 ? kept.length : firstAbove
     const objects = added.get(page.id) ?? []
     if (objects.length) commands.push({ type: 'addObjects', pageId: page.id, objects, at })
+    const { pageId, layout } = targetOf.get(page.id)!
+    const spacing = options.spacing ?? spacingOf(book, pageId)
     commands.push({
       type: 'changePage',
       pageId: page.id,
-      values: { layoutId: layout.id, ...(layout.kind === 'cover' ? {} : { spacing }) },
+      values: { layoutId: layout.id, ...(page.kind === 'cover' ? {} : { spacing }) },
     })
   }
-  const other = facingPages(book, pageId)?.find((page) => !pages.includes(page))
-  const parts = mine.filter(isFrame).filter((frame) => other && isPartOf([...pages, other], frame))
+  const other = facing.find((page) => !pages.includes(page))
   if (other) {
-    const groups = new Set(parts.map(({ groupId }) => groupId))
-    remove(
-      other,
-      other.objects.filter((object) => groups.has(object.groupId)),
+    const halves = other.objects.filter((object) =>
+      mine.some((frame) => isFrame(frame) && isOtherHalf(object, frame)),
     )
+    const labels = other.objects.filter(
+      (object) =>
+        isText(object) &&
+        !isTyped(stories[object.storyId]) &&
+        halves.some((half) => isFrame(half) && half.captionId === object.id),
+    )
+    remove(other, [...halves, ...labels])
   }
   return { commands, extra }
 }
@@ -384,8 +520,12 @@ const center = ({ x, y, width, height }: Box) => [x + width / 2, y + height / 2]
 
 function photosBySlot(book: Book, pageId: Id, layout: Layout): Id[] {
   const pages = pagesFor(book, pageId, layout.kind)
+  const canMove = movable(book, pages)
   const frames = pages.flatMap((page) =>
-    page.objects.filter(isFrame).map((frame) => ({ frame, pageId: page.id })),
+    page.objects
+      .filter((object) => canMove(object))
+      .filter(isFrame)
+      .map((frame) => ({ frame, pageId: page.id })),
   )
   return arrange(book, pageId, layout)
     .filter(({ slot }) => slot.kind === 'photo')
@@ -406,7 +546,8 @@ export function mirrorPage(book: Book, pageId: Id, layouts: Layout[]): Applied {
   const layout = layoutOn(book, pageId, layouts)
   if (!layout) return noChange
   const photoIds = photosBySlot(book, pageId, layout)
-  const isWhole = photoIds.length === heldPhotos(book, pagesFor(book, pageId, layout.kind)).length
+  const isWhole =
+    photoIds.length === movablePhotos(book, pagesFor(book, pageId, layout.kind)).length
   return applyLayout(book, pageId, mirrorLayout(layout), isWhole ? { photoIds, bySlot: true } : {})
 }
 
@@ -424,18 +565,43 @@ export function shufflePhotos(
   if (!page || frames.length < 2) return []
   const order = frames.map((frame) => ({ frame, key: random() })).toSorted((a, b) => a.key - b.key)
   const cycle = order.map(({ frame }) => frame)
-  const texts = new Map(page.objects.filter(isText).map((box) => [box.id, box]))
-  const changes = cycle.flatMap((frame, index) => {
-    const from = cycle[(index + 1) % cycle.length]
-    const photo = from?.photoId ? book.photos[from.photoId] : undefined
-    if (!from) return []
-    const [caption, story] = [frame, from].map(({ captionId }) => texts.get(captionId ?? ''))
-    const crop = photo ? smartCrop(photo, frame) : from.crop
-    return [
-      [frame.id, { photoId: from.photoId, crop, look: from.look }] as const,
-      ...(caption && story ? [[caption.id, { storyId: story.storyId }] as const] : []),
-    ]
+  const boxes = new Map(page.objects.filter(isText).map((box) => [box.id, box]))
+  const captionOf = ({ captionId }: PhotoFrame) => boxes.get(captionId ?? '')
+  const typedOf = (frame: PhotoFrame) => {
+    const box = captionOf(frame)
+    return box && isTyped(book.stories[box.storyId]) ? box.storyId : undefined
+  }
+  const moves = cycle.map((frame, index) => {
+    const from = cycle[(index + 1) % cycle.length] ?? frame
+    return { frame, from, box: captionOf(frame), arriving: typedOf(from) }
   })
+  const spare = moves.flatMap(({ frame, box, arriving }) =>
+    box && arriving && !typedOf(frame) ? [box.storyId] : [],
+  )
+  const changes = new Map<Id, ObjectValues>()
+  const free: TextBox[] = []
+  for (const { frame, from, box, arriving } of moves) {
+    const photo = from.photoId ? book.photos[from.photoId] : undefined
+    const crop = photo ? smartCrop(photo, frame) : from.crop
+    const values = { photoId: from.photoId, crop, look: from.look }
+    changes.set(frame.id, values)
+    if (!box || (!arriving && !typedOf(frame))) continue
+    const storyId = arriving ?? spare.shift()
+    if (storyId) changes.set(box.id, { storyId })
+    else {
+      changes.set(frame.id, { ...values, captionId: null })
+      free.push(box)
+    }
+  }
+  const lowest = book.spec.trim.height - book.spec.profile.safeMargin
+  for (const { frame, box, arriving } of moves) {
+    if (box || !arriving) continue
+    const moved = free.shift()
+    if (!moved) break
+    const y = Math.min(frame.y + frame.height + captionGap, lowest - moved.height)
+    changes.set(moved.id, { storyId: arriving, x: frame.x, y, width: frame.width })
+    changes.set(frame.id, { ...changes.get(frame.id), captionId: moved.id })
+  }
   return [{ type: 'changeObjects', pageId, objects: Object.fromEntries(changes) }]
 }
 
@@ -444,13 +610,16 @@ export function cropLoss(photo: { width: number; height: number }, box: Box): nu
   return 1 - Math.min(ratio, 1 / ratio)
 }
 
+export const movablePhotos = (book: Book, pages: Page[]): Id[] =>
+  heldPhotos(book, pages, movable(book, pages)).map(({ photoId }) => photoId)
+
 export const photosHeld = (book: Book, pageId: Id, kind: LayoutKind): Id[] =>
   heldPhotos(book, pagesFor(book, pageId, kind)).map(({ photoId }) => photoId)
 
 export function layoutsFor(book: Book, pageId: Id, kind: LayoutKind, layouts: Layout[]): Layout[] {
   const pages = pagesFor(book, pageId, kind)
   if (!pages.length) return []
-  const photos = heldPhotos(book, pages).flatMap(({ photoId }) => book.photos[photoId] ?? [])
+  const photos = movablePhotos(book, pages).flatMap((id) => book.photos[id] ?? [])
   const preferred = new Set(book.theme?.layoutIds)
   const rank = (layout: Layout) => {
     const count = photoSlots(layout).length

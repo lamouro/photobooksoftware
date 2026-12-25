@@ -213,6 +213,9 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Every small picture is a `Scene` (book, spread, part) drawn by `drawPage` through `editor/pages/draw.ts`, only when near the visible area. `looksSame` decides whether a picture has to be drawn again.
 - New optional book fields: `Page.tray`, `Book.header`, `Book.layouts`, `Book.endpapers`, and the field name `contents`. Layout types moved from packages/layouts to core.
 - Photos that do not fit a layout wait in `Page.tray`. `layOut` and `withTray` keep it right; use them instead of `applyLayout` for the person's own changes.
+- No action may lose a typed word or a placed photo without listing it. `lostBetween(before, after)` in `packages/layouts/src/lost.ts` is that rule. `nothing-lost.test.ts` holds random runs of every layout, theme, cover, size and draft action to it, and checks that undo is exact. Add new actions there.
+- `Page.flaps` keeps what a cover type without flaps hides or narrows. `Page.numberStyleId` keeps a locked page's number as it was. `contentsPage` lays out a contents page beside typed text. `withCover`, `changeSpec` and `resizeBook` shrink spine text or turn it off, and `commitCover` in `editor/design/desk.ts` tells the person when it was turned off.
+- A layout or box that names a text style the book lacks uses Body. A page with a hidden number still shows its running header.
 - Saved layouts and themes live in the window's local storage (`editor/design/saved.ts`). A saved layout is copied into `Book.layouts` when it is used.
 - `books.copyWith(sessionId, change, name)` writes a changed copy beside the book. The name is for the file only, because the title is printed on the cover.
 - `resizeBook` maps every edge between bleed, trim and folds. Pages that still match their layout are laid out again when the shape changes; others are scaled and listed.

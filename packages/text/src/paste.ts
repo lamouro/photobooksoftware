@@ -7,7 +7,7 @@ export type PastedNode = {
   childNodes: Iterable<PastedNode>
   getAttribute?: (name: string) => string | null
 }
-type Marks = { bold: boolean; italic: boolean }
+type Marks = { bold: boolean; italic: boolean; exact: boolean }
 
 const boldWeight = 700
 const isBold = (weight: number) => weight >= 600
@@ -27,28 +27,38 @@ export const pastedText = (text: string): Run[][] =>
 
 export const withoutStyling = (html: string): string =>
   html
-    .replaceAll(/<style[\s\S]*?<\/style>/gi, '')
-    .replaceAll(/<[^>]*>/g, (tag) => tag.replaceAll(/\sstyle\s*=/gi, ' data-look='))
+    .replaceAll(/<!--(?:-?>|[^]*?(?:--!?>|$))|<style[\s>][^]*?(?:<\/style>|$)/gi, '')
+    .replaceAll(/<[^<>]*>/g, (tag) => tag.replaceAll(/\sstyle\s*=/gi, ' data-look='))
 
-function marksOf(node: PastedNode, { bold, italic }: Marks): Marks {
+function marksOf(node: PastedNode, { bold, italic, exact }: Marks): Marks {
   const style = node.getAttribute?.('data-look') ?? ''
   const weight = /font-weight\s*:\s*(\w+)/i.exec(style)?.[1]?.toLowerCase()
   const slant = /font-style\s*:\s*(\w+)/i.exec(style)?.[1]?.toLowerCase()
+  const spaces = /white-space\s*:\s*([\w-]+)/i.exec(style)?.[1]?.toLowerCase()
   const isHeavy = weight ? weight.startsWith('bold') || isBold(Number(weight)) : null
   return {
     bold: isHeavy ?? (/^(B|STRONG|TH|H[1-6])$/.test(node.nodeName) || bold),
     italic: slant ? slant !== 'normal' : /^(I|EM|CITE)$/.test(node.nodeName) || italic,
+    exact: spaces ? /^(pre|pre-wrap|break-spaces)$/.test(spaces) : node.nodeName === 'PRE' || exact,
   }
 }
 
 export function pastedPage(root: PastedNode): Run[][] {
   const paragraphs: Run[][] = [[]]
   let isFresh = true
+  let isExact = false
   const breakHere = () => {
-    if (!isFresh) paragraphs.push([])
+    if (isFresh) return
+    const runs = paragraphs.at(-1) ?? []
+    const last = runs.pop()
+    if (last && 'text' in last) {
+      const text = isExact ? last.text.replace(/\n$/, '') : last.text.trimEnd()
+      if (text) runs.push({ ...last, text })
+    }
+    paragraphs.push([])
     isFresh = true
   }
-  const write = (text: string, { bold, italic }: Marks) => {
+  const write = (text: string, { bold, italic, exact }: Marks) => {
     if (!text) return
     const look: Partial<TextLook> = {
       ...(bold && { weight: boldWeight }),
@@ -56,14 +66,15 @@ export function pastedPage(root: PastedNode): Run[][] {
     }
     paragraphs.at(-1)?.push({ text, ...((bold || italic) && { look }) })
     isFresh = false
+    isExact = exact
   }
-  const visit = (node: PastedNode, marks: Marks, isExact: boolean) => {
+  const visit = (node: PastedNode, marks: Marks) => {
     if (node.nodeType === 3) {
       const text = cleaned(node.textContent ?? '')
       const before = paragraphs.at(-1)?.at(-1)
       const follows = !before || ('text' in before && /\s$/.test(before.text))
-      const plain = isExact ? text : text.replaceAll(/[ \t\n]+/g, ' ')
-      write(!isExact && follows ? plain.replace(/^ /, '') : plain, marks)
+      const plain = marks.exact ? text : text.replaceAll(/[ \t\n]+/g, ' ')
+      write(!marks.exact && follows ? plain.replace(/^ /, '') : plain, marks)
       return
     }
     const name = node.nodeName.toUpperCase()
@@ -75,18 +86,13 @@ export function pastedPage(root: PastedNode): Run[][] {
     const isBlock = blocks.has(name)
     if (isBlock) breakHere()
     const inner = marksOf(node, marks)
-    for (const child of node.childNodes) visit(child, inner, isExact || name === 'PRE')
+    for (const child of node.childNodes) visit(child, inner)
     if (/^T[DH]$/.test(name)) write(' ', marks)
     if (isBlock) breakHere()
   }
-  visit(root, { bold: false, italic: false }, false)
-  const trimmed = paragraphs.map((runs) => {
-    const last = runs.at(-1)
-    return last && 'text' in last
-      ? [...runs.slice(0, -1), { ...last, text: last.text.replace(/\s+$/, '') }]
-      : runs
-  })
-  return trimmed.length > 1 && !trimmed.at(-1)?.length ? trimmed.slice(0, -1) : trimmed
+  visit(root, { bold: false, italic: false, exact: false })
+  breakHere()
+  return paragraphs.length > 1 ? paragraphs.slice(0, -1) : paragraphs
 }
 
 const escaped = (text: string) =>
@@ -109,7 +115,8 @@ export function writeHtml(
         const slanted = italic ? `<i>${text}</i>` : text
         return isBold(weight) ? `<b>${slanted}</b>` : slanted
       })
-      return `<p>${words.join('')}</p>`
+      const isOpen = /(^|\n)$/.test(runs.map(textOf).join(''))
+      return `<p style="white-space: pre-wrap">${words.join('')}${isOpen ? '<br>' : ''}</p>`
     })
     .join('')
 }

@@ -39,8 +39,7 @@ import { Select } from '../../ui/Select.tsx'
 import { Slider } from '../../ui/Slider.tsx'
 import { type Scene, shapeOf } from '../pages/draw.ts'
 import { ScenePicture, useStable } from '../pages/ScenePicture.tsx'
-import type { Desk } from './desk.ts'
-import { sliding } from './desk.ts'
+import { commitCover, type Desk, sliding } from './desk.ts'
 import './design.css'
 import { FileInput } from './FileInput.tsx'
 import { saveFile } from './files.ts'
@@ -162,13 +161,15 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
   const spacing = isCover ? null : spacingOf(book, page.id)
   const flow = () => {
     if (!current || !photoSlots(current).length) return
-    const { commands, photos } = autoflow(book, current, {
+    const { commands, photos, leftOut } = autoflow(book, current, {
       photoIds: null,
       order: 'date',
       into: 'end',
     })
-    if (photos) commit(commands, text.steps.flow)
-    else tell(text.nothingToFlow)
+    const over = leftOut.filter(({ reason }) => reason === 'noRoom').length
+    if (photos && !commitCover(desk, commands, text.steps.flow)) return
+    if (over) tell(text.flowedOver(over))
+    else if (!photos) tell(text.nothingToFlow)
   }
 
   return (

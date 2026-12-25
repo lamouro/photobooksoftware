@@ -13,7 +13,7 @@ import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Switch } from '../../ui/Switch.tsx'
-import type { Desk } from './desk.ts'
+import { type Desk, spineNote } from './desk.ts'
 import { withFittedText } from './drafting.ts'
 import { allLayouts } from './saved.ts'
 import { text } from './text.ts'
@@ -51,10 +51,12 @@ function ResizeDialog({ desk, onClose }: { desk: Desk; onClose: () => void }) {
       const orders = result.review.flatMap(
         (id) => book.pages.find((page) => page.id === id)?.order ?? [],
       )
-      if (orders[0] !== undefined) {
-        if (!isCopy) open(spreadIndexOf(book, result.review[0] ?? ''))
-        tell(text.review(text.pageList(orders.map((order) => order + 1))))
-      }
+      if (orders[0] !== undefined && !isCopy) open(spreadIndexOf(book, result.review[0] ?? ''))
+      const notes = [
+        ...(orders.length ? [text.review(text.pageList(orders.map((order) => order + 1)))] : []),
+        ...spineNote(book, commands),
+      ]
+      if (notes.length) tell(notes.join(' '))
       onClose()
     } catch {
       setFailed(true)

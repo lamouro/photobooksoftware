@@ -9,8 +9,9 @@ import {
   lookFor,
 } from '@photobook/core'
 import { applyLayout, type Applied, type ApplyOptions, photosHeld } from './apply.ts'
-import { photoSlots } from './layout.ts'
+import { findLayout } from './layout.ts'
 import { isFrame, isPartOf, pagesFor } from './objects.ts'
+import { pageLayouts } from './page-layouts.ts'
 import { similarPhotos, timeOf } from './quality.ts'
 
 export function trayOf(book: Book, pageIds: Id[]): Id[] {
@@ -60,9 +61,13 @@ export function layOut(
   options: ApplyOptions = {},
 ): Command[] {
   const pageIds = pagesFor(book, pageId, layout.kind).map(({ id }) => id)
-  const room = photoSlots(layout).length - photosHeld(book, pageId, layout.kind).length
-  const more = trayOf(book, pageIds).slice(0, Math.max(0, room))
+  const more = trayOf(book, pageIds)
   return withTray(book, pageIds, applyLayout(book, pageId, layout, { ...options, more }))
+}
+
+export function contentsPage(book: Book, pageId: Id, heading: string): Command[] {
+  const layout = findLayout(pageLayouts, 'contents')
+  return layout ? layOut(book, pageId, layout, { heading }) : []
 }
 
 export function fillEmpty(book: Book, pageId: Id): Command[] {

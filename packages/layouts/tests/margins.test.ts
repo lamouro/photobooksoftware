@@ -45,7 +45,7 @@ test('page numbers and the chapter name are drawn on every page', () => {
   const hidden = applyCommands(book, [
     { type: 'changePage', pageId: book.pages[3]!.id, values: { numberHidden: true } },
   ])
-  expect(wordsOn(hidden, 3)).toEqual([])
+  expect(wordsOn(hidden, 3)).toEqual(['Beach'])
 })
 
 test('the contents page follows the chapters', () => {

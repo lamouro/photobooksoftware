@@ -1,0 +1,169 @@
+{
+ "findings": [
+  {
+   "title": "Switching theme resets the hand-made crop of a photo across the fold",
+   "severity": "major",
+   "file": "packages/layouts/src/reflow.ts",
+   "line": 59,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Switching theme updates everything not changed by hand. Hand-made changes are kept, with the option to reset them.",
+   "repro_path": ".loop/repros/M13-audit-1/crop-across-fold.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/crop-across-fold.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The cover photo keeps the border of the old theme",
+   "severity": "major",
+   "file": "packages/layouts/src/theme.ts",
+   "line": 105,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Switching theme updates everything not changed by hand. Hand-made changes are kept, with the option to reset them.",
+   "repro_path": ".loop/repros/M13-audit-1/cover-frame.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/cover-frame.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "After two theme colors were equal, changing the page color no longer changes the pages",
+   "severity": "major",
+   "file": "packages/layouts/src/theme.ts",
+   "line": 31,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Colors can be changed as a set. All pages follow.",
+   "repro_path": ".loop/repros/M13-audit-1/equal-colors.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/equal-colors.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Spine text is cut off after pages are removed",
+   "severity": "major",
+   "file": "packages/layouts/src/cover.ts",
+   "line": 103,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Spine text shrinks to fit. Below 6 pt it is turned off with an explanation.",
+   "repro_path": ".loop/repros/M13-audit-1/spine-text.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/spine-text.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A flap text the person had hidden prints after switching the cover type and back",
+   "severity": "minor",
+   "file": "packages/layouts/src/cover.ts",
+   "line": 95,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Flap content is kept in the book when switching away from a dust jacket and returns when switching back.",
+   "repro_path": ".loop/repros/M13-audit-1/hidden-flap.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/hidden-flap.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A wraparound cover photo no longer reaches over the flaps after switching the cover type and back",
+   "severity": "minor",
+   "file": "packages/layouts/src/cover.ts",
+   "line": 73,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Flap content is kept in the book when switching away from a dust jacket and returns when switching back.",
+   "repro_path": ".loop/repros/M13-audit-1/wraparound-flaps.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/wraparound-flaps.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The page number on a locked page changes font and color with the theme",
+   "severity": "minor",
+   "file": "packages/layouts/src/theme.ts",
+   "line": 144,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Lock a page against drafting and theme changes.",
+   "repro_path": ".loop/repros/M13-audit-1/locked-number.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/locked-number.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Switching theme resets the hand-made crop of a photo across the fold",
+   "severity": "major",
+   "file": "packages/layouts/src/reflow.ts",
+   "line": 59,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Switching theme updates everything not changed by hand. Hand-made changes are kept, with the option to reset them.",
+   "repro_path": ".loop/repros/M13-audit-1/crop-across-fold.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/crop-across-fold.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the crop made by hand is kept\n+ actual - expected\n\n  [\n    [\n+     1.056910569105691,\n+     0.5\n-     2,\n-     0.3\n    ],\n    [\n+     1.056910569105691,\n+     0.5\n-     2,\n-     0.3\n    ]\n  ]\n\n    at file://.loop/repros/M13-audit-1/crop-across-fold.ts:10:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: [ [ 1.056910569105691, 0.5 ], [ 1.056910569105691, 0.5 ] ],\n  expected: [ [ 2, 0.3 ], [ 2, 0.3 ] ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "The cover photo keeps the border of the old theme",
+   "severity": "major",
+   "file": "packages/layouts/src/theme.ts",
+   "line": 105,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Switching theme updates everything not changed by hand. Hand-made changes are kept, with the option to reset them.",
+   "repro_path": ".loop/repros/M13-audit-1/cover-frame.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/cover-frame.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the untouched cover photo follows the new theme\n+ actual - expected\n\n  {\n    color: {\n      c: 0,\n+     k: 85,\n-     k: 0,\n      m: 0,\n      space: 'cmyk',\n      y: 0\n    },\n    position: 'inside',\n+   width: 0.75\n-   width: 5\n  }\n\n    at file://.loop/repros/M13-audit-1/cover-frame.ts:13:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: {\n    width: 0.75,\n    color: { space: 'cmyk', c: 0, m: 0, y: 0, k: 85 },\n    position: 'inside'\n  },\n  expected: {\n    width: 5,\n    color: { space: 'cmyk', c: 0, m: 0, y: 0, k: 0 },\n    position: 'inside'\n  },\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "After two theme colors were equal, changing the page color no longer changes the pages",
+   "severity": "major",
+   "file": "packages/layouts/src/theme.ts",
+   "line": 31,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Colors can be changed as a set. All pages follow.",
+   "repro_path": ".loop/repros/M13-audit-1/equal-colors.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/equal-colors.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the pages follow the changed color\n+ actual - expected\n\n  {\n    color: {\n+     c: 60,\n+     k: 88,\n+     m: 50,\n-     c: 0,\n-     k: 0,\n-     m: 90,\n      space: 'cmyk',\n+     y: 45\n-     y: 80\n    },\n    kind: 'color'\n  }\n\n    at file://.loop/repros/M13-audit-1/equal-colors.ts:14:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: {\n    kind: 'color',\n    color: { space: 'cmyk', c: 60, m: 50, y: 45, k: 88 }\n  },\n  expected: { kind: 'color', color: { space: 'cmyk', c: 0, m: 90, y: 80, k: 0 } },\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Spine text is cut off after pages are removed",
+   "severity": "major",
+   "file": "packages/layouts/src/cover.ts",
+   "line": 103,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Spine text shrinks to fit. Below 6 pt it is turned off with an explanation.",
+   "repro_path": ".loop/repros/M13-audit-1/spine-text.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/spine-text.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the spine text shrank to fit\n\n2 !== 0\n\n    at file://.loop/repros/M13-audit-1/spine-text.ts:14:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 2,\n  expected: 0,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A flap text the person had hidden prints after switching the cover type and back",
+   "severity": "minor",
+   "file": "packages/layouts/src/cover.ts",
+   "line": 95,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Flap content is kept in the book when switching away from a dust jacket and returns when switching back.",
+   "repro_path": ".loop/repros/M13-audit-1/hidden-flap.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/hidden-flap.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: what the person hid stays hidden\n\nfalse !== true\n\n    at file://.loop/repros/M13-audit-1/hidden-flap.ts:8:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A wraparound cover photo no longer reaches over the flaps after switching the cover type and back",
+   "severity": "minor",
+   "file": "packages/layouts/src/cover.ts",
+   "line": 73,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Flap content is kept in the book when switching away from a dust jacket and returns when switching back.",
+   "repro_path": ".loop/repros/M13-audit-1/wraparound-flaps.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/wraparound-flaps.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the photo covers the flaps again: 1692.36 and 1206.3600000000001\n    at file://.loop/repros/M13-audit-1/wraparound-flaps.ts:9:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "The page number on a locked page changes font and color with the theme",
+   "severity": "minor",
+   "file": "packages/layouts/src/theme.ts",
+   "line": 144,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Lock a page against drafting and theme changes.",
+   "repro_path": ".loop/repros/M13-audit-1/locked-number.ts",
+   "repro_cmd": "node .loop/repros/M13-audit-1/locked-number.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: the locked page looks the same after a theme change\n+ actual - expected\n\n  [\n    [\n      '2',\n+     'Poppins',\n-     'Lato',\n      {\n+       c: 8,\n+       k: 28,\n+       m: 6,\n-       c: 0,\n-       k: 100,\n-       m: 0,\n        space: 'cmyk',\n+       y: 8\n-       y: 0\n      }\n    ]\n  ]\n\n    at file://.loop/repros/M13-audit-1/locked-number.ts:13:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: [ [ '2', 'Poppins', { space: 'cmyk', c: 8, m: 6, y: 8, k: 28 } ] ],\n  expected: [ [ '2', 'Lato', { space: 'cmyk', c: 0, m: 0, y: 0, k: 100 } ] ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

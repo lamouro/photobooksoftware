@@ -39,8 +39,8 @@ function photosFrom(book: Book, source: Source, selection: string[]): string[] |
   return book.albums.find(({ id }) => id === source.slice(6))?.photoIds ?? []
 }
 
-function PlanLine({ plan }: { plan: DraftPlan }) {
-  const { photos, chapters, pages, leftOut } = plan
+function PlanLine({ plan, place }: { plan: DraftPlan; place: Place }) {
+  const { photos, chapters, pages, leftOut, words } = plan
   const reasons = [...Map.groupBy(leftOut, ({ reason }) => reason)]
   return (
     <div className="draft-plan" role="status">
@@ -53,6 +53,7 @@ function PlanLine({ plan }: { plan: DraftPlan }) {
             .join(', ')}
         </span>
       )}
+      {place === 'replace' && words.length > 0 && <span>{text.textsRemoved(words.length)}</span>}
     </div>
   )
 }
@@ -68,10 +69,11 @@ export function DraftDialog(props: Props) {
   const { progress } = importer
   const looking = choices.skipPoor ? analysis.progress : null
   const wanted = useDeferredValue(choices)
-  const { photos, pages, albums, spec, stories, cover, chapters } = book
+  const { photos, pages, albums, spec, stories, cover, chapters, notes } = book
   const plan = useMemo(
-    () => planDraft({ ...book, photos, pages, albums, spec, stories, cover, chapters }, wanted),
-    [book, photos, pages, albums, spec, stories, cover, chapters, wanted],
+    () =>
+      planDraft({ ...book, photos, pages, albums, spec, stories, cover, chapters, notes }, wanted),
+    [book, photos, pages, albums, spec, stories, cover, chapters, notes, wanted],
   )
   const isFull = place === 'end' && book.pages.length >= most
 
@@ -226,7 +228,7 @@ export function DraftDialog(props: Props) {
               <Progress label={working.label} done={working.done} total={working.total} />
             </div>
           )}
-          <PlanLine plan={plan} />
+          <PlanLine plan={plan} place={place} />
           {problem && <p role="alert">{problem}</p>}
         </>
       )}

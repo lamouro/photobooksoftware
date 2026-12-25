@@ -75,6 +75,12 @@
 {"at": "2026-12-25T10:33:33+00:00", "milestone": "M11", "step": "check", "changed": 73, "problems": 1, "size": 964415}
 {"at": "2026-12-25T10:46:32+00:00", "milestone": "M12", "step": "check", "changed": 334, "problems": 10, "size": 909855}
 {"at": "2026-12-25T10:55:05+00:00", "milestone": "M12", "step": "check", "changed": 334, "problems": 10, "size": 909855}
+{"at": "2026-12-25T13:03:53+00:00", "milestone": "M11", "step": "audit", "file": ".loop/audits/M11-audit-1.json", "confirmed": 3, "unproven": 0, "dropped": 0, "blocker": 0, "major": 2, "minor": 1}
+{"at": "2026-12-25T13:04:27+00:00", "milestone": "M12", "step": "audit", "file": ".loop/audits/M12-audit-1.json", "confirmed": 7, "unproven": 0, "dropped": 0, "blocker": 1, "major": 5, "minor": 1}
+{"at": "2026-12-25T13:04:31+00:00", "milestone": "M13", "step": "audit", "file": ".loop/audits/M13-audit-1.json", "confirmed": 7, "unproven": 0, "dropped": 0, "blocker": 0, "major": 4, "minor": 3}
+{"at": "2026-12-25T13:04:33+00:00", "milestone": "M14", "step": "audit", "file": ".loop/audits/M14-audit-1.json", "confirmed": 3, "unproven": 0, "dropped": 0, "blocker": 1, "major": 1, "minor": 1}
+{"at": "2026-12-25T13:05:02+00:00", "milestone": "M16", "step": "audit", "file": ".loop/audits/M16-audit-1.json", "confirmed": 2, "unproven": 0, "dropped": 0, "blocker": 1, "major": 1, "minor": 0}
+{"at": "2026-12-25T13:05:11+00:00", "milestone": "M12", "step": "redteam", "file": ".loop/audits/M12-redteam-1.json", "confirmed": 2, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 1}
 {"at": "2026-12-25T10:55:33+00:00", "milestone": "M8", "step": "start", "base": "e1fbac57035be280423ad10e4c9e11ef3482b0d0"}
 {"at": "2026-12-25T11:22:58+00:00", "milestone": "M8", "step": "check", "changed": 52, "problems": 2, "size": 73559}
 {"at": "2026-12-25T10:55:34+00:00", "milestone": "M15", "step": "start", "base": "e1fbac57035be280423ad10e4c9e11ef3482b0d0"}
@@ -110,3 +116,9 @@
 {"at": "2026-12-25T13:07:30+00:00", "milestone": "M17", "step": "fixed", "file": ".loop/audits/M17-redteam-1.json", "still_failing": 0}
 {"at": "2026-12-25T13:07:33+00:00", "milestone": "M18", "step": "fixed", "file": ".loop/audits/M18-audit-1.json", "still_failing": 0}
 {"at": "2026-12-25T13:07:34+00:00", "milestone": "M18", "step": "fixed", "file": ".loop/audits/M18-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T15:00:47+00:00", "milestone": "M12", "step": "fixed", "file": ".loop/audits/M12-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T15:00:51+00:00", "milestone": "M13", "step": "fixed", "file": ".loop/audits/M13-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T15:00:52+00:00", "milestone": "M14", "step": "fixed", "file": ".loop/audits/M14-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T15:01:18+00:00", "milestone": "M16", "step": "fixed", "file": ".loop/audits/M16-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T15:01:43+00:00", "milestone": "M11", "step": "fixed", "file": ".loop/audits/M11-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T15:02:06+00:00", "milestone": "M12", "step": "fixed", "file": ".loop/audits/M12-audit-1.json", "still_failing": 0}
