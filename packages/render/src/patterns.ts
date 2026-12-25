@@ -27,7 +27,8 @@ const marks: Record<string, (box: Box) => Path> = {
 export const patternNames: string[] = Object.keys(marks)
 
 export function patternItems(pattern: string, colors: Color[], box: Box): ShapeItem[] {
-  const paths = [rectangle(box), marks[pattern]?.(box) ?? []]
+  const mark = Object.hasOwn(marks, pattern) ? marks[pattern] : undefined
+  const paths = [rectangle(box), mark?.(box) ?? []]
   return paths.flatMap((path, index) => {
     const fill = colors[index]
     return fill && path.length

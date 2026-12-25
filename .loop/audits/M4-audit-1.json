@@ -1,0 +1,100 @@
+{
+ "findings": [
+  {
+   "title": "A letter with a separate accent (NFD, as macOS writes file names) switches to another font even when the chosen font has the accented letter",
+   "severity": "major",
+   "file": "packages/text/src/shape.ts",
+   "line": 119,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Accented Latin, Greek and Cyrillic work if the font has them.",
+   "repro_path": ".loop/repros/M4-audit-1/accents.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/accents.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Hebrew is drawn left to right with real Cardo glyphs, so it prints backwards on screen and in the PDF",
+   "severity": "major",
+   "file": "packages/text/src/shape.ts",
+   "line": 121,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Such text shows a clear notice rather than laying out wrongly.",
+   "repro_path": ".loop/repros/M4-audit-1/hebrew.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/hebrew.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "An inside border wider than the object is drawn outside it, on one side",
+   "severity": "minor",
+   "file": "packages/render/src/describe.ts",
+   "line": 76,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Border: width 0 to 36 pt, color, inside or outside.",
+   "repro_path": ".loop/repros/M4-audit-1/border.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/border.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A page number too tall for the page disappears with no overflow marker",
+   "severity": "minor",
+   "file": "packages/render/src/describe.ts",
+   "line": 199,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Text is never silently cut.",
+   "repro_path": ".loop/repros/M4-audit-1/number.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/number.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A letter with a separate accent (NFD, as macOS writes file names) switches to another font even when the chosen font has the accented letter",
+   "severity": "major",
+   "file": "packages/text/src/shape.ts",
+   "line": 119,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Accented Latin, Greek and Cyrillic work if the font has them.",
+   "repro_path": ".loop/repros/M4-audit-1/accents.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/accents.ts",
+   "same_mistake": [],
+   "output": "Poppins: Poppins + Lato\nPT Serif: PT Serif + Lato\nAbril Fatface: Abril Fatface + Lato\nCaveat Brush: Caveat Brush + Lato\nItaliana: Italiana + Lato"
+  },
+  {
+   "title": "Hebrew is drawn left to right with real Cardo glyphs, so it prints backwards on screen and in the PDF",
+   "severity": "major",
+   "file": "packages/text/src/shape.ts",
+   "line": 121,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Such text shows a clear notice rather than laying out wrongly.",
+   "repro_path": ".loop/repros/M4-audit-1/hebrew.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/hebrew.ts",
+   "same_mistake": [],
+   "output": "{ first: 0, last: 18.34228515625 }"
+  },
+  {
+   "title": "An inside border wider than the object is drawn outside it, on one side",
+   "severity": "minor",
+   "file": "packages/render/src/describe.ts",
+   "line": 76,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Border: width 0 to 36 pt, color, inside or outside.",
+   "repro_path": ".loop/repros/M4-audit-1/border.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/border.ts",
+   "same_mistake": [],
+   "output": "the inside border reaches 16 pt outside the shape"
+  },
+  {
+   "title": "A page number too tall for the page disappears with no overflow marker",
+   "severity": "minor",
+   "file": "packages/render/src/describe.ts",
+   "line": 199,
+   "spec_path": "docs/plan/06-text-layouts-themes.md",
+   "spec_quote": "Text is never silently cut.",
+   "repro_path": ".loop/repros/M4-audit-1/number.ts",
+   "repro_cmd": "node .loop/repros/M4-audit-1/number.ts",
+   "same_mistake": [],
+   "output": "[ { text: '1', fits: false } ] { lost: true }"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
