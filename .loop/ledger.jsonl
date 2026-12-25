@@ -7,3 +7,6 @@
 {"at": "2026-12-25T06:44:25+00:00", "milestone": "M1", "step": "shorten", "before": "27961", "after": "27961", "note": "no shortening pass was run, skipped to save time"}
 {"at": "2026-12-25T06:46:56+00:00", "milestone": "M1", "step": "redteam", "file": ".loop/audits/M1-redteam-1.json", "confirmed": 5, "unproven": 0, "dropped": 0, "blocker": 0, "major": 0, "minor": 5}
 {"at": "2026-12-25T06:48:04+00:00", "milestone": "M1", "step": "audit", "file": ".loop/audits/M1-audit-1.json", "confirmed": 6, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 5}
+{"at": "2026-12-25T07:20:14+00:00", "milestone": "M1", "step": "fixed", "file": ".loop/audits/M1-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T07:20:22+00:00", "milestone": "M1", "step": "fixed", "file": ".loop/audits/M1-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T07:21:10+00:00", "milestone": "M1", "step": "check", "changed": 96, "problems": 0, "size": 28031}
