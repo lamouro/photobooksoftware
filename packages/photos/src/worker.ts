@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { open, readFile, stat } from 'node:fs/promises'
 import { parentPort } from 'node:worker_threads'
@@ -166,7 +167,11 @@ async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer>
     return shrink(request).catch(() => skipped('damaged'))
   }
   if (request !== 'go' && 'preview' in request) {
-    return analysePicture(request.preview, faceFinder()).then(
+    note('look')
+    const found = faceFinder()
+    note(`finder ${Boolean(found)}`)
+    void sharp(request.preview).metadata().then(() => note('metadata'))
+    return analysePicture(request.preview, found).then(
       (measured) => ({ kind: 'analysed', ...measured }),
       () => skipped('damaged'),
     )
@@ -177,11 +182,15 @@ async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer>
   return current ? finish(current).catch(() => skipped('damaged')) : skipped('damaged')
 }
 
+const note = (words: string) => { if (process.env.PROBE) appendFileSync(process.env.PROBE, `${Date.now()} worker ${process.pid} ${parentPort ? 'thread' : 'process'} ${words}\n`) }
+note('loaded')
 sharp.concurrency(1)
 sharp.cache(false)
 port?.on('message', async (message) => {
   const request = typeof message === 'object' && 'data' in message ? message.data : message
+  note('asked')
   const reply = await answer(request)
+  note(`answered ${reply.kind}`)
   const moved = reply.kind === 'done' ? [reply.original.buffer as ArrayBuffer] : []
   port.postMessage(reply, moved)
 })

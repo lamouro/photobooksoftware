@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BrowserWindow, dialog, utilityProcess, type WebContents } from 'electron'
@@ -25,8 +25,14 @@ const isPaths: Guard<string[]> = (value): value is string[] =>
   Array.isArray(value) && value.length > 0 && value.length <= 100_000 && value.every(isPath)
 
 function startAnalyst(): Thread {
-  const child = utilityProcess.fork(worker, [], { serviceName: 'Photo analysis', stdio: 'ignore' })
-  const terminate = () => Promise.resolve(Number(child.kill()))
+  const child = utilityProcess.fork(worker, [], { serviceName: 'Photo analysis', stdio: 'inherit' })
+  const note = (words: string) => appendFileSync('/tmp-probe.txt'.replace('/tmp-probe.txt', process.env.PROBE ?? 'probe.txt'), `${Date.now()} main ${child.pid} ${words}\n`)
+  note('fork')
+  child.on('spawn', () => note('spawn'))
+  child.on('exit', (code) => note(`exit ${code}`))
+  child.on('error', (type, location) => note(`error ${type} ${location}`))
+  child.on('message', () => note('message'))
+  const terminate = () => { note('kill'); return Promise.resolve(Number(child.kill())) }
   return Object.assign(child, { terminate })
 }
 
