@@ -13,6 +13,7 @@ import {
   fitsWindow,
   makeBook,
   newWindow,
+  released,
   start,
   type Started,
   test as base,
@@ -31,9 +32,10 @@ type StandIn = { seen: Seen[]; failures: Failure[]; delay: number }
 const madeUpKey = ['sk', 'ant', 'made-up-for-tests-only-0000-wxyz'].join('-')
 const sentence = 'Teh lake was calm, and we stayed untill dark.'
 
+const args = process.platform === 'linux' ? ['--password-store=basic'] : []
+
 const test = base.extend({
   started: async ({ scale }, use, info) => {
-    const args = process.platform === 'linux' ? ['--password-store=basic'] : []
     const started = await start(info, { scale, args })
     await standIn(started.app)
     await use(started)
@@ -122,6 +124,11 @@ async function addKey(app: ElectronApplication, page: Page): Promise<void> {
   expect(await page.evaluate(() => window.ai.pasteKey())).toBe('stored')
 }
 
+async function openSettings(home: Page): Promise<void> {
+  await home.getByRole('link', { name: 'Settings' }).click()
+  await home.getByRole('button', { name: 'AI', exact: true }).click()
+}
+
 const filesIn = (folder: string): string[] =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .map((name) => join(folder, name))
@@ -183,8 +190,7 @@ test('a key is added, tested and removed, and no file or page ever holds it', as
   started,
 }, info) => {
   const { app, home } = started
-  await home.getByRole('link', { name: 'Settings' }).click()
-  await home.getByRole('button', { name: 'AI', exact: true }).click()
+  await openSettings(home)
   await expect(home.getByText('No key yet')).toBeVisible()
   await copy(app, 'some other words')
   await home.getByRole('button', { name: 'Paste key' }).click()
@@ -218,6 +224,8 @@ test('a key is added, tested and removed, and no file or page ever holds it', as
   await home.evaluate(() => window.settings.copyDiagnostics())
   expect(await app.evaluate(({ clipboard }) => clipboard.readText())).not.toContain('sk-ant')
   await makeBook(home, 'Trip')
+  await app.close()
+  await released(info.outputPath('data'))
 
   const secret = Buffer.from(madeUpKey)
   const forms = [secret, Buffer.from(madeUpKey, 'utf16le'), Buffer.from(secret.toString('base64'))]
@@ -227,8 +235,12 @@ test('a key is added, tested and removed, and no file or page ever holds it', as
     [],
   )
 
-  await home.getByRole('button', { name: 'Remove key' }).click()
-  await expect(home.getByText('No key yet')).toBeVisible()
+  const again = await start(info, { args })
+  await openSettings(again.home)
+  await expect(again.home.getByText('••••••••wxyz')).toBeVisible()
+  await again.home.getByRole('button', { name: 'Remove key' }).click()
+  await expect(again.home.getByText('No key yet')).toBeVisible()
+  await again.app.close()
   expect(
     filesIn(info.outputPath('data', 'AI')).map((file) => file.endsWith('key.json')),
   ).not.toContain(true)

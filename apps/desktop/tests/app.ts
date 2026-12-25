@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   _electron,
@@ -34,6 +34,13 @@ export async function start(info: TestInfo, options: Options = {}): Promise<Star
     colorScheme: null,
   })
   return { app, home: await app.firstWindow() }
+}
+
+export async function released(folder: string): Promise<void> {
+  await expect(() => {
+    renameSync(folder, `${folder}-moved`)
+    renameSync(`${folder}-moved`, folder)
+  }).toPass({ timeout: 30_000 })
 }
 
 export const test = base.extend<{ scale: number; started: Started }>({

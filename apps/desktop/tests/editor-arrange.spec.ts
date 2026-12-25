@@ -35,7 +35,7 @@ test('ARR-1: click, Shift-click, a selection box and Alt-click', async ({ desk }
   await click(page, -500, 450)
   await page.keyboard.up('Shift')
   expect(await chosen(page)).toHaveLength(2)
-  await drag(page, [-556, 20], [-250, 320])
+  await drag(page, [-600, 0], [-250, 320])
   expect(await chosen(page)).toHaveLength(2)
   await click(page, 300, 600)
   expect(await chosen(page)).toEqual([])
@@ -97,8 +97,8 @@ test('ARR-4 and ARR-5: snapping shows its lines and Ctrl turns it off', async ({
   await page.screenshot({ path: 'dist/screens/editor-snap-light.png' })
   await page.mouse.up()
   expect((await objects(page))[1]!.x).toBe(-476)
-  await ctrlDrag(page, 'Control', [-460, 400], [-456, 403])
-  expect((await objects(page))[1]!.x).not.toBe(-476)
+  await ctrlDrag(page, 'Control', [-400, 430], [-388, 430])
+  expect(Math.abs((await objects(page))[1]!.x + 464)).toBeLessThanOrEqual(3)
 })
 
 test('ARR-6 and ARR-7: align, distribute and match sizes', async ({ desk }) => {

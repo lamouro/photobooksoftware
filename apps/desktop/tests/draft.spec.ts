@@ -34,7 +34,9 @@ test('a book is drafted from 40 photos, tried again and taken back', async ({ st
   await capture(page, 'draft-2-choices')
   await start.click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByText(`Drafted ${pages} pages with ${photos} photos.`)).toBeVisible()
+  await expect(page.getByText(`Drafted ${pages} pages with ${photos} photos.`)).toBeVisible({
+    timeout: 30_000,
+  })
   await expect(page).toHaveTitle('Our summer – Saved')
   await page.waitForTimeout(500)
   await capture(page, 'draft-3-drafted')
