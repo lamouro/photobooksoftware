@@ -273,7 +273,14 @@ const photo = {
     }),
   ),
 }
-export const isPhoto: Guard<Photo> = isShape(photo)
+const photoExtras = {
+  addedAt: isText(100),
+  camera: name,
+  tags: isListOf(name, 1000),
+  fromRawPreview: isFlag,
+  sourceFile: isShape({ bytes: length, modified: isNumber(-1e15, 1e15) }),
+}
+export const isPhoto: Guard<Photo> = isShape(photo, photoExtras)
 
 const isTheme: Guard<Theme> = isShape({
   id: isId,
@@ -312,7 +319,7 @@ export const isChange: Guard<Change> = isShape({
   values: isPart(values),
   styles: isRecordOf(orNull(isStyle)),
   stories: isRecordOf(orNull(isStory)),
-  photos: isRecordOf(orNull(isPart(photo))),
+  photos: isRecordOf(orNull(isPart({ ...photo, ...photoExtras }))),
   pages: isRecordOf(orNull(isPage)),
   pageIds: orNull(isListOf(isId, 10_000)),
 })

@@ -5,6 +5,7 @@
   border-radius: var(--radius-control);
   font: inherit;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .button-plain {
@@ -16,6 +17,22 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+
+.button-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+}
+
+.button:hover:enabled {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+
+.button:focus-visible:enabled {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .button:disabled {

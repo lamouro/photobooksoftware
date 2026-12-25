@@ -19,7 +19,18 @@ export {
   type SaveFailure,
   type SaveReply,
 } from './editor.ts'
-export { type Guard, isFlag, isId, isOneOf, isShape, isText, isWhole } from './guards.ts'
+export {
+  type Guard,
+  isFlag,
+  isId,
+  isNumber,
+  isOneOf,
+  isPart,
+  isShape,
+  isText,
+  isWhole,
+  orNull,
+} from './guards.ts'
 export {
   changePhotosQuietly,
   edit,

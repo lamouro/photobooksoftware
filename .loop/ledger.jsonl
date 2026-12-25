@@ -10,3 +10,11 @@
 {"at": "2026-12-25T07:12:05+00:00", "milestone": "M4", "step": "check", "changed": 147, "problems": 3, "size": 860917}
 {"at": "2026-12-25T06:43:37+00:00", "milestone": "M6", "step": "start", "base": "6005a54e54bc48c886fa788fceca1bfa3b4fe476"}
 {"at": "2026-12-25T07:09:17+00:00", "milestone": "M6", "step": "check", "changed": 60, "problems": 7, "size": 48519}
+{"at": "2026-12-25T07:13:19+00:00", "milestone": "M3", "step": "start", "base": "982f0571d427dade55e43505eb440526f1166ff4"}
+{"at": "2026-12-25T08:06:00+00:00", "milestone": "M3", "step": "check", "changed": 117, "problems": 2, "size": 60097}
+{"at": "2026-12-25T08:08:45+00:00", "milestone": "M3", "step": "check", "changed": 117, "problems": 1, "size": 60097}
+{"at": "2026-12-25T08:11:53+00:00", "milestone": "M3", "step": "check", "changed": 116, "problems": 1, "size": 60097}
+{"at": "2026-12-25T08:14:43+00:00", "milestone": "M3", "step": "check", "changed": 116, "problems": 1, "size": 60097}
+{"at": "2026-12-25T08:17:17+00:00", "milestone": "M3", "step": "check", "changed": 116, "problems": 1, "size": 60097}
+{"at": "2026-12-25T08:28:40+00:00", "milestone": "M3", "step": "check", "changed": 117, "problems": 0, "size": 60097}
+{"at": "2026-12-25T08:30:58+00:00", "milestone": "M3", "step": "check", "changed": 117, "problems": 0, "size": 60097}

@@ -1,0 +1,51 @@
+.switch {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.switch input {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--target) * 1.6);
+  height: var(--target);
+  margin: 0;
+  border: 1px solid var(--control-line);
+  border-radius: var(--target);
+  appearance: none;
+  background: var(--surface-2);
+}
+
+.switch input::before {
+  position: absolute;
+  inset: var(--space-1) auto var(--space-1) var(--space-1);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--control-line);
+  content: '';
+  transition: translate var(--motion);
+}
+
+.switch input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  background: var(--on-accent);
+  translate: 100%;
+}
+
+.switch-help {
+  grid-column: 2;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--type-12);
+}
+
+@media (forced-colors: active) {
+  .switch input {
+    appearance: auto;
+  }
+}

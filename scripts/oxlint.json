@@ -7,6 +7,7 @@
   "rules": {
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
     "typescript/no-unsafe-type-assertion": "off"
   },
   "overrides": [

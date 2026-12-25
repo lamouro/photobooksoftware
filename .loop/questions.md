@@ -10,3 +10,9 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Compact clears photos that undo might need, so undo history ends there. T-03. Nothing waits.
 - A backup of an unchanged book replaces the last identical one instead of using up one of the 10. T-05. Nothing waits.
 - A complete copy holds everything in the book file. Photos never placed keep only their preview in it, as in the book itself. T-05. Nothing waits.
+- Closing a book during an import cancels the import and keeps the photos that finished. T-13. Nothing waits.
+- "Keep this one" for a photo edited outside the app cuts the link to that file. If the photo is not placed, its original then counts as missing. T-15. Nothing waits.
+- The largest good print size in the photo preview uses 200 dots per inch. T-14. Nothing waits.
+- A photo counts as blurry below a sharpness of 0.3 until T-31 measures it. T-14, T-31.
+- Albums are put in order from their menu, not by dragging. T-14. Nothing waits.
+- The temporary files limit applies to the browser engine's cache from the next start, because the app has no other cache. T-07. Nothing waits.

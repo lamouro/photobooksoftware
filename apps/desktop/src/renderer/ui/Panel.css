@@ -1,0 +1,25 @@
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--panel-width);
+  min-width: calc(var(--photo-width) * 2);
+  min-height: 0;
+  background: var(--surface);
+}
+
+.panel-edge {
+  flex: none;
+  width: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-inline: 1px solid var(--line);
+  background: var(--surface-2);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.panel-edge:hover {
+  background: var(--accent);
+}

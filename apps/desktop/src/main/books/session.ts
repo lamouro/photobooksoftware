@@ -90,6 +90,8 @@ export class BookSession {
   private isBroken = false
   private isClosed = false
   private backedUpAt = 0
+  private storing: Promise<void> = Promise.resolve()
+  private notFound = new Set<string>()
 
   constructor(attached: Attached, shelf: Shelf) {
     this.attached = attached
@@ -137,6 +139,7 @@ export class BookSession {
     attempt(() => file.trackAllPhotos(this.book, now()))
     this.backUp()
     this.tidying = this.deleteUnused(now() - unusedKeptFor).catch(() => 0)
+    void this.storeOriginals(true)
   }
 
   private upgrade(): void {
@@ -210,6 +213,7 @@ export class BookSession {
       return { saved: false, reason }
     }
     this.attached.book = next
+    void this.storeOriginals()
     if (this.shelf.now() - this.backedUpAt >= backupEvery) this.backUp()
     return { saved: true, lowSpace: this.hasLowSpace }
   }
@@ -283,6 +287,20 @@ export class BookSession {
   async storeOriginal(photoId: Id): Promise<boolean> {
     const photo = this.book.photos[photoId]
     return photo ? storeOriginal(() => this.photos, photo) : false
+  }
+
+  storeOriginals(tryAgain = false): Promise<void> {
+    if (tryAgain) this.notFound.clear()
+    this.storing = this.storing.then(async () => {
+      if (this.isClosed || this.viewing) return
+      for (const { id, fingerprint } of attempt(() => this.originalsMissing()) ?? []) {
+        if (this.notFound.has(fingerprint)) continue
+        const stored = await this.storeOriginal(id).catch(() => false)
+        if (this.isClosed) return
+        if (!stored) this.notFound.add(fingerprint)
+      }
+    })
+    return this.storing
   }
 
   async compact(): Promise<{ freed: number; kept: number }> {

@@ -1,5 +1,6 @@
 :root {
   color-scheme: light dark;
+  --canvas: light-dark(#d9d9d9, #2a2a2a);
   --surface: light-dark(#ffffff, #1f1f1f);
   --surface-2: light-dark(#f3f3f3, #292929);
   --line: light-dark(#d1d1d1, #3d3d3d);
@@ -8,14 +9,42 @@
   --text-2: light-dark(#575757, #bdbdbd);
   --accent: light-dark(#0b6b6b, #4fc3c3);
   --on-accent: light-dark(#ffffff, #0a2626);
+  --good: light-dark(#1e6b34, #7bcb92);
+  --warn: light-dark(#8a5300, #f0b45a);
+  --bad: light-dark(#b3261e, #f2938c);
+  --page: #ffffff;
+  --backdrop: rgb(0 0 0 / 0.4);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.24);
   --font: 'Segoe UI Variable', 'Segoe UI', system-ui;
   --type-12: 12px;
   --type-13: 13px;
   --type-15: 15px;
+  --type-20: 20px;
   --type-28: 28px;
+  --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
+  --space-4: 16px;
   --space-6: 24px;
   --radius-control: 6px;
+  --radius-dialog: 10px;
   --control-height: 32px;
+  --target: 24px;
+  --icon: 16px;
+  --icon-large: 32px;
+  --motion: 160ms;
+  --card-width: 196px;
+  --photo-width: 120px;
+  --photo-height: 132px;
+  --panel-width: 300px;
+  --section-list: 180px;
+  --column: 560px;
+  --dialog-width: 480px;
+  --dialog-wide: 880px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
 }

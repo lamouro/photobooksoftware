@@ -1,5 +1,6 @@
 import { basename, dirname } from 'node:path'
-import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { setTimeout } from 'node:timers/promises'
+import { BrowserWindow, dialog, type WebContents } from 'electron'
 import {
   createBook,
   type Guard,
@@ -16,38 +17,24 @@ import {
   bookChannels as channels,
   type NewBook,
   type NotOpened,
+  type OpenedBook,
   type OpenReply,
 } from '../../shared/books.ts'
-import { isLocal } from '../files.ts'
+import { handle } from '../requests.ts'
 import { saveBeforeClosing } from './closing.ts'
 import { freePath, nameOf } from './paths.ts'
 import { photoReply } from './photo-reply.ts'
 import { BookSession, createBookFile, openBook, type Settings } from './session.ts'
 
-type Guards<A extends unknown[]> = { [K in keyof A]: Guard<A[K]> }
-
 const { bookExtension } = product
 const filters = [{ name: `${product.name} book`, extensions: [bookExtension.slice(1)] }]
+const patience = 10_000
 const isTime = isWhole(0)
 const isNewBook: Guard<NewBook> = isShape({
   spec: isSpec,
   title: isText(1000),
   author: isText(1000),
 })
-
-function handle<A extends unknown[]>(
-  channel: string,
-  guards: Guards<A>,
-  work: (sender: WebContents, ...values: A) => unknown,
-): void {
-  ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...values: unknown[]) => {
-    if (!isLocal(event.senderFrame?.url ?? '')) throw new Error('Unknown sender')
-    const fits =
-      values.length === guards.length && guards.every((guard, index) => guard(values[index]))
-    if (!fits) throw new Error(`${channel} was asked with the wrong values`)
-    return work(event.sender, ...(values as A))
-  })
-}
 
 async function askWhere(sender: WebContents, { path }: BookSession): Promise<string | undefined> {
   const window = BrowserWindow.fromWebContents(sender)
@@ -58,9 +45,41 @@ async function askWhere(sender: WebContents, { path }: BookSession): Promise<str
     : freePath(dirname(filePath), basename(filePath))
 }
 
+export async function askForBook(
+  sender: WebContents,
+  defaultPath: string,
+): Promise<string | undefined> {
+  const window = BrowserWindow.fromWebContents(sender)
+  if (!window) return undefined
+  const { filePaths } = await dialog.showOpenDialog(window, {
+    defaultPath,
+    filters,
+    properties: ['openFile'],
+  })
+  return filePaths[0]
+}
+
+function describe(session: BookSession): OpenedBook {
+  const { id, path, book, viewing, hasLowSpace, crashedAt, recovered, lostPhotos } = session
+  return {
+    opened: true,
+    sessionId: id,
+    name: nameOf(path),
+    book,
+    viewing,
+    lowSpace: hasLowSpace,
+    crashedAt,
+    recovered,
+    lostPhotos,
+  }
+}
+
 export class Library {
+  onClosed: (session: BookSession) => void = () => {}
+  onMoved: (session: BookSession) => void = () => {}
   private readonly sessions = new Map<Id, { session: BookSession; owner: number }>()
   private readonly settings: () => Settings
+  private opening: Promise<unknown> = Promise.resolve()
 
   constructor(settings: () => Settings) {
     this.settings = settings
@@ -71,10 +90,35 @@ export class Library {
     return this.sessions.get(id)?.session
   }
 
-  async open(path: string, { id: owner }: WebContents): Promise<OpenReply> {
-    const open = [...this.sessions.values()].find(({ session }) => session.isAt(path))
-    if (open) return { opened: false, reason: 'alreadyOpen', sessionId: open.session.id }
-    return this.keep(await openBook(path, this.settings()), owner)
+  sessionAt(path: string): BookSession | undefined {
+    return [...this.sessions.values()].find(({ session }) => session.isAt(path))?.session
+  }
+
+  own({ id: owner }: WebContents, id: Id): BookSession {
+    const found = this.sessions.get(id)
+    if (found?.owner !== owner) throw new Error('This book is not open here')
+    return found.session
+  }
+
+  shownIn({ id: owner }: WebContents): OpenedBook | null {
+    const found = [...this.sessions.values()].find((entry) => entry.owner === owner)
+    return found ? describe(found.session) : null
+  }
+
+  move(id: Id, { id: owner }: WebContents): void {
+    const found = this.sessions.get(id)
+    if (found) found.owner = owner
+  }
+
+  open(path: string, owner?: WebContents): Promise<OpenReply> {
+    const work = async (): Promise<OpenReply> => {
+      const session = this.sessionAt(path)
+      if (session) return { opened: false, reason: 'alreadyOpen', sessionId: session.id }
+      return this.keep(await openBook(path, this.settings()), owner)
+    }
+    const reply = this.opening.then(work)
+    this.opening = reply.catch(() => {})
+    return reply
   }
 
   photo(address: string): Response | undefined {
@@ -84,74 +128,70 @@ export class Library {
   watch(window: BrowserWindow): void {
     const { id: owner } = window.webContents
     const own = () => [...this.sessions].filter(([, entry]) => entry.owner === owner)
-    saveBeforeClosing(window, () => own().length > 0)
+    saveBeforeClosing(
+      window,
+      () => own().length > 0,
+      () =>
+        Promise.race([
+          Promise.all(own().map(([, { session }]) => session.storeOriginals())),
+          setTimeout(patience),
+        ]),
+    )
     window.webContents.on('destroyed', () => {
       for (const [id] of own()) this.close(id)
     })
   }
 
-  private keep(session: BookSession | NotOpened, owner: number): OpenReply {
+  private keep(session: BookSession | NotOpened, owner?: WebContents): OpenReply {
     if (!(session instanceof BookSession)) return session
-    this.sessions.set(session.id, { session, owner })
-    const { id, path, book, viewing, hasLowSpace, crashedAt, recovered, lostPhotos } = session
-    return {
-      opened: true,
-      sessionId: id,
-      name: nameOf(path),
-      book,
-      viewing,
-      lowSpace: hasLowSpace,
-      crashedAt,
-      recovered,
-      lostPhotos,
-    }
+    this.sessions.set(session.id, { session, owner: owner?.id ?? 0 })
+    return describe(session)
   }
 
-  private close(id: Id): void {
-    this.session(id)?.close()
+  close(id: Id): void {
+    const session = this.session(id)
     this.sessions.delete(id)
+    session?.close()
+    if (session) this.onClosed(session)
   }
 
   private answerRequests(): void {
-    const own = (sender: WebContents, id: Id): BookSession => {
-      const found = this.sessions.get(id)
-      if (found?.owner !== sender.id) throw new Error('This book is not open here')
-      return found.session
+    const found = (id: Id): BookSession => {
+      const session = this.session(id)
+      if (!session) throw new Error('This book is not open')
+      return session
     }
     handle(channels.create, [isNewBook], async (sender, { spec, ...names }) =>
-      this.keep(await createBookFile(createBook(spec, names), this.settings()), sender.id),
+      this.keep(await createBookFile(createBook(spec, names), this.settings()), sender),
     )
     handle(channels.choose, [], async (sender) => {
-      const window = BrowserWindow.fromWebContents(sender)
-      const chosen =
-        window &&
-        (await dialog.showOpenDialog(window, {
-          defaultPath: this.settings().booksFolder,
-          filters,
-          properties: ['openFile'],
-        }))
-      const path = chosen?.filePaths[0]
+      const path = await askForBook(sender, this.settings().booksFolder)
       return path ? this.open(path, sender) : null
     })
-    handle(channels.save, [isId, isChange], (sender, id, change) => own(sender, id).save(change))
+    handle(channels.save, [isId, isChange], (sender, id, change) =>
+      this.own(sender, id).save(change),
+    )
     handle(channels.saveElsewhere, [isId, isChange], async (sender, id, change) => {
-      const session = own(sender, id)
+      const session = this.own(sender, id)
       const path = await askWhere(sender, session)
-      return path ? session.saveElsewhere(change, path) : null
+      if (!path) return null
+      const reply = await session.saveElsewhere(change, path)
+      if (reply.saved) this.onMoved(session)
+      return reply
     })
     handle(channels.saveCompleteCopy, [isId], async (sender, id) => {
-      const session = own(sender, id)
+      const session = this.own(sender, id)
       const path = await askWhere(sender, session)
       return path ? session.saveCompleteCopy(path) : null
     })
-    handle(channels.backups, [isId], (sender, id) => own(sender, id).backups())
-    handle(channels.backup, [isId, isTime], (sender, id, time) => own(sender, id).backup(time))
+    handle(channels.backups, [isId], (_sender, id) => found(id).backups())
+    handle(channels.backup, [isId, isTime], (_sender, id, time) => found(id).backup(time))
     handle(channels.restore, [isId, isTime], async (sender, id, time) =>
-      this.keep(await own(sender, id).restore(time), sender.id),
+      this.keep(await found(id).restore(time), sender),
     )
-    handle(channels.compact, [isId], (sender, id) => own(sender, id).compact())
+    handle(channels.compact, [isId], (sender, id) => this.own(sender, id).compact())
     handle(channels.close, [isId], (sender, id) => {
-      own(sender, id)
+      this.own(sender, id)
       this.close(id)
     })
   }

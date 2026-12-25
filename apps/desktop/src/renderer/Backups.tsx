@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react'
+import type { Book, Id } from '@photobook/core'
+import type { Backup, OpenReply } from '../shared/books.ts'
+import type { RecentBook } from '../shared/home.ts'
+import { PagePicture } from './book/PagePicture.tsx'
+import { text } from './text.ts'
+import { Button } from './ui/Button.tsx'
+import { Dialog } from './ui/Dialog.tsx'
+import { Progress } from './ui/Progress.tsx'
+import './Backups.css'
+
+type Props = {
+  book: RecentBook
+  onClose: () => void
+  onOpen: (reply: OpenReply | null) => Promise<void>
+}
+type Found = { sessionId: Id; backups: (Backup & { book: Book | null })[] }
+
+export function Backups({ book: { id, title }, onClose, onOpen }: Props) {
+  const [found, setFound] = useState<Found | null>(null)
+  const [chosen, setChosen] = useState<number | null>(null)
+
+  useEffect(() => {
+    let isGone = false
+    let close = () => {}
+    async function load() {
+      const reply = await window.home.open(id)
+      if (!reply.opened && reply.reason !== 'alreadyOpen') {
+        onClose()
+        await onOpen(reply)
+        return
+      }
+      const { sessionId } = reply
+      if (reply.opened) close = () => void window.books.close(sessionId)
+      const backups = isGone ? [] : await window.books.backups(sessionId)
+      const books = await Promise.all(
+        backups.map(async (backup) => ({
+          ...backup,
+          book: await window.books.backup(sessionId, backup.takenAt),
+        })),
+      )
+      if (isGone) return
+      setFound({ sessionId, backups: books })
+      setChosen(books[0]?.takenAt ?? null)
+    }
+    const loading = load()
+    return () => {
+      isGone = true
+      void loading.then(() => close())
+    }
+  }, [id, onClose, onOpen])
+
+  async function restore(): Promise<void> {
+    if (!found || chosen === null) return
+    const reply = await window.books.restore(found.sessionId, chosen)
+    onClose()
+    await onOpen(reply)
+  }
+
+  return (
+    <Dialog
+      wide
+      title={text.backupsTitle(title)}
+      message={found?.backups.length === 0 ? text.noBackups : text.backupsMessage}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>{text.cancel}</Button>
+          <Button kind="primary" disabled={chosen === null} onClick={() => void restore()}>
+            {text.restore}
+          </Button>
+        </>
+      }
+    >
+      {found ? (
+        <div className="backups">
+          {found.backups.map(({ takenAt, pages, book }) => (
+            <label key={takenAt} className="backup">
+              <input
+                type="radio"
+                name="backup"
+                checked={takenAt === chosen}
+                onChange={() => setChosen(takenAt)}
+              />
+              {book?.pages[0] && (
+                <PagePicture
+                  book={book}
+                  page={book.pages[0]}
+                  sessionId={found.sessionId}
+                  label={text.firstPage}
+                />
+              )}
+              <span>{text.backupTime(takenAt)}</span>
+              <span className="backup-pages">{text.pages(pages)}</span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <Progress label={text.loading} done={0} total={0} />
+      )}
+    </Dialog>
+  )
+}

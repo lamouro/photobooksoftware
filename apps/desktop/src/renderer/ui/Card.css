@@ -1,0 +1,57 @@
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  width: var(--card-width);
+}
+
+.card-open {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+
+.card-open:hover {
+  background: var(--surface-2);
+}
+
+.card-picture {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  height: calc(var(--card-width) - 2 * var(--space-2));
+}
+
+.card-dimmed {
+  opacity: 0.45;
+}
+
+.card-title {
+  overflow: hidden;
+  padding-inline-end: var(--control-height);
+  font-size: var(--type-15);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-detail {
+  color: var(--text-2);
+  font-size: var(--type-12);
+}
+
+.card-tools {
+  position: absolute;
+  inset: calc(var(--card-width) - var(--space-2)) var(--space-1) auto auto;
+  display: flex;
+}
+
+.card:has(.card-tools > .button) .card-title {
+  padding-inline-end: calc(3 * var(--control-height));
+}
