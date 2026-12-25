@@ -20,6 +20,7 @@ const editing: EditingBridge = {
     ipcRenderer.invoke(editingChannels.copyPhotos, from, to, fingerprints),
   openCalculator: () => ipcRenderer.invoke(editingChannels.openCalculator),
 }
+import { exportChannels, type ExportsBridge } from '../shared/exports.ts'
 
 const bridge: Bridge = {
   version: () => ipcRenderer.invoke(channels.version),
@@ -94,9 +95,24 @@ const settings: SettingsBridge = {
   onChange: (work) => listen(settingsChannels.changed, work),
 }
 
+const exporting: ExportsBridge = {
+  missingOriginals: (id) => ipcRenderer.invoke(exportChannels.missingOriginals, id),
+  printColors: () => ipcRenderer.invoke(exportChannels.printColors),
+  folder: (id) => ipcRenderer.invoke(exportChannels.folder, id),
+  chooseFolder: (id) => ipcRenderer.invoke(exportChannels.chooseFolder, id),
+  start: (id, choices) => ipcRenderer.invoke(exportChannels.start, id, choices),
+  cancel: (id) => ipcRenderer.invoke(exportChannels.cancel, id),
+  showFiles: (id) => ipcRenderer.invoke(exportChannels.showFiles, id),
+  openUploadPage: () => ipcRenderer.invoke(exportChannels.openUploadPage),
+  printAtHome: (id, choices) => ipcRenderer.invoke(exportChannels.printAtHome, id, choices),
+  showFullScreen: (isFull) => ipcRenderer.invoke(exportChannels.showFullScreen, isFull),
+  onProgress: (work) => listen(exportChannels.progress, work),
+}
+
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
 contextBridge.exposeInMainWorld('home', home)
 contextBridge.exposeInMainWorld('photos', photos)
 contextBridge.exposeInMainWorld('settings', settings)
 contextBridge.exposeInMainWorld('editing', editing)
+contextBridge.exposeInMainWorld('exporting', exporting)

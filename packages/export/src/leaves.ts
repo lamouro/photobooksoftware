@@ -4,11 +4,14 @@ import {
   type Color,
   type Page,
   bleedBox,
+  coverGeometry,
   printedPageSheet,
   printedCoverSheet,
 } from '@photobook/core'
 import { describePage, type PageDrawing, printedItems } from '@photobook/render'
 import type { Fonts } from '@photobook/text'
+import type { HomeLayout, PageRange } from './messages.ts'
+import { homeSheets } from './sheets.ts'
 
 export type Part = { drawing: PageDrawing; x: number; y: number; area: Box }
 export type Leaf = {
@@ -47,14 +50,23 @@ function leafOf(drawings: PageDrawing[], marks: boolean): Leaf {
   return { width, height: bleed.height + 2 * margin, trim, bleed, marks, parts }
 }
 
-export function pageLeaves(book: Book, fonts: Fonts): Leaves {
-  const { spreads, cropMarks } = book.spec.profile
-  const { pages } = book
+export function pagesIn({ pages }: Book, range: PageRange | null): Page[] {
+  return range ? pages.slice(range.from - 1, range.to) : pages
+}
+
+function inGroups(book: Book, range: PageRange | null, spreads: boolean): Page[][] {
   const groups: Page[][] = []
-  for (const [index, page] of pages.entries()) {
-    if (spreads && index % 2 === 0 && index > 0) groups.at(-1)?.push(page)
+  for (const page of pagesIn(book, range)) {
+    const previous = groups.at(-1)
+    if (spreads && previous && book.pages.indexOf(page) % 2 === 0) previous.push(page)
     else groups.push([page])
   }
+  return groups
+}
+
+export function pageLeaves(book: Book, fonts: Fonts, range: PageRange | null = null): Leaves {
+  const { spreads, cropMarks } = book.spec.profile
+  const groups = inGroups(book, range, spreads)
   const describe = (page: Page, index: number, group: Page[]): PageDrawing => {
     const sheet = printedPageSheet(book, page)
     if (group.length === 1) return describePage(book, page, fonts, sheet)
@@ -64,6 +76,64 @@ export function pageLeaves(book: Book, fonts: Fonts): Leaves {
   return {
     count: groups.length,
     at: (index) => leafOf((groups[index] ?? []).map(describe), cropMarks),
+  }
+}
+
+const uncut = { top: 0, right: 0, bottom: 0, left: 0 }
+
+function trimmedLeaf(drawings: PageDrawing[]): Leaf {
+  const leaf = leafOf(
+    drawings.map((drawing) => ({ ...drawing, bleed: uncut })),
+    false,
+  )
+  return {
+    ...leaf,
+    parts: leaf.parts.map((part, index) => ({ ...part, drawing: drawings[index] ?? part.drawing })),
+  }
+}
+
+function describeTrimmed(book: Book, page: Page | null, fonts: Fonts): PageDrawing {
+  if (page) return describePage(book, page, fonts)
+  return { pageId: '', trim: book.spec.trim, bleed: uncut, items: [] }
+}
+
+export type NamedLeaves = Leaves & { names: string[] }
+
+export function trimmedLeaves(
+  book: Book,
+  fonts: Fonts,
+  { range, spreads }: { range: PageRange | null; spreads: boolean },
+): NamedLeaves {
+  const groups = inGroups(book, range, spreads)
+  const digits = String(book.pages.length).length
+  const names = groups.map((pages) => {
+    const numbers = pages.map((page) => String(book.pages.indexOf(page) + 1).padStart(digits, '0'))
+    return `${pages.length > 1 ? 'Pages' : 'Page'} ${numbers.join('-')}`
+  })
+  const first = range ? 0 : 1
+  return {
+    names: range ? names : ['Cover', ...names],
+    count: groups.length + first,
+    at: (index) =>
+      index < first
+        ? trimmedLeaf([describePage(book, book.cover, fonts, coverGeometry(book).sheet)])
+        : trimmedLeaf(
+            (groups[index - first] ?? []).map((page) => describeTrimmed(book, page, fonts)),
+          ),
+  }
+}
+
+export function homeLeaves(
+  book: Book,
+  fonts: Fonts,
+  range: PageRange | null,
+  layout: HomeLayout,
+): Leaves {
+  const sheets = homeSheets(pagesIn(book, range), layout)
+  return {
+    count: sheets.length,
+    at: (index) =>
+      trimmedLeaf((sheets[index] ?? []).map((page) => describeTrimmed(book, page, fonts))),
   }
 }
 

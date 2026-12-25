@@ -15,7 +15,7 @@ import {
 import type { Backup, MovedReply, NotOpened, OpenedBook, Viewing } from '../../shared/books.ts'
 import { BackupFolder, newestFirst, outdated, pack, timeAfter, unpack } from './backups.ts'
 import { BookFile, NewerBook, NotABook, photosNeeded } from './book-file.ts'
-import { copyStored, hasSource, storeOriginal, writeCopy } from './copy.ts'
+import { copyStored, hasSource, storeOriginal, type Watched, writeCopy } from './copy.ts'
 import { type Lock, takeLock } from './lock.ts'
 import { fileNameFor, freePath, nameOf } from './paths.ts'
 import type { PhotoKey, PhotoStore } from './photo-store.ts'
@@ -269,9 +269,10 @@ export class BookSession {
     }
   }
 
-  async saveCompleteCopy(path: string): Promise<MovedReply> {
+  async saveCompleteCopy(path: string, watched?: Watched): Promise<MovedReply> {
     try {
-      const lostPhotos = await writeCopy(this.attached.file, this.book, path, this.shelf)
+      const { file } = this.attached
+      const lostPhotos = await writeCopy(file, this.book, path, this.shelf, watched)
       return { saved: true, lowSpace: this.hasLowSpace, name: nameOf(path), lostPhotos }
     } catch (error) {
       return { saved: false, reason: failureOf(error) }

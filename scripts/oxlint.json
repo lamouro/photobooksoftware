@@ -54,6 +54,12 @@
         "no-control-regex": "off",
         "unicorn/consistent-function-scoping": "off"
       }
+    },
+    {
+      "files": ["**/check/useCheck.ts", "**/check/worker.ts"],
+      "rules": {
+        "unicorn/require-post-message-target-origin": "off"
+      }
     }
   ]
 }

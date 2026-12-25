@@ -8,7 +8,7 @@ import {
 } from '@photobook/render'
 import type { Fonts } from '@photobook/text'
 import sharp from 'sharp'
-import { bounds, overlap } from './geometry.ts'
+import { bounds, overlap } from '@photobook/render'
 import type { Ink, Inks } from './inks.ts'
 import { preparePicture, type ReadOriginal } from './pictures.ts'
 

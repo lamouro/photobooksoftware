@@ -13,6 +13,7 @@ import type {
   Line,
   Look,
   Note,
+  Order,
   Page,
   PageNumbers,
   PageObject,
@@ -319,6 +320,7 @@ export const isTheme: Guard<Theme> = isShape(
 const isAlbum: Guard<Album> = isShape({ id: isId, name, photoIds: isListOf(isId) })
 const isChapter: Guard<Chapter> = isShape({ id: isId, name, startPageId: isId })
 const isNote: Guard<Note> = isShape({ id: isId, pageId: isId, text: isText(1_000_000) })
+const isOrder: Guard<Order> = isShape({ id: isId, number: name, placedOn: isText(100) })
 const isPageNumbers: Guard<PageNumbers> = isShape({
   shown: isFlag,
   position: isOneOf('outside', 'center'),
@@ -340,8 +342,15 @@ const values = {
   cover: isPage,
 }
 
+const extras = {
+  guides: isGuides,
+  acceptedWarnings: isRecordOf(isText(100)),
+  orders: isListOf(isOrder, 1000),
+  aiTexts: isRecordOf(isText(5_000_000)),
+}
+
 export const isChange: Guard<Change> = isShape({
-  values: isPart({ ...values, guides: isGuides }),
+  values: isPart({ ...values, ...extras }),
   styles: isRecordOf(orNull(isStyle)),
   stories: isRecordOf(orNull(isStory)),
   photos: isRecordOf(orNull(isPart({ ...photo, ...photoExtras }))),
@@ -360,5 +369,5 @@ export const isBook: Guard<Book> = isShape(
     photos: isRecordOf(isPhoto),
     pages: isListOf(isPage, 10_000),
   },
-  { guides: isGuides },
+  extras,
 )

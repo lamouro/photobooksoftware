@@ -1,7 +1,7 @@
 import { type Matrix, multiply } from '@photobook/core'
 import { create, type Font } from 'fontkit'
 import sharp from 'sharp'
-import { apply } from './geometry.ts'
+import { apply } from '@photobook/render'
 import type { Ink } from './inks.ts'
 import { coverage, paint, type Raster, stamp, unitSquare } from './raster.ts'
 import { type Dictionary, type PdfFile, readCommands, type Value } from './read-pdf.ts'

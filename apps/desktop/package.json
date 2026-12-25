@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@photobook/core": "*",
+    "@photobook/export": "*",
     "@photobook/photos": "*",
     "@photobook/render": "*",
     "@photobook/text": "*",
@@ -15,7 +16,6 @@
     "react-konva": "19.3.2"
   },
   "devDependencies": {
-    "@photobook/export": "*",
     "@photobook/layouts": "*",
     "sharp": "0.35.6"
   }

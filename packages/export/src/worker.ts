@@ -7,10 +7,19 @@ import sharp from 'sharp'
 import { writeIllustratorPackage } from './illustrator.ts'
 import { Inks } from './inks.ts'
 import { inspectPdf } from './inspect.ts'
-import { coverLeaves, type Leaves, pageLeaves } from './leaves.ts'
-import type { Failure, Job, Message, PhotoKind, Written } from './messages.ts'
+import {
+  coverLeaves,
+  homeLeaves,
+  type Leaves,
+  pageLeaves,
+  pagesIn,
+  trimmedLeaves,
+} from './leaves.ts'
+import type { Failure, Job, Message, PhotoKind, ProofJob, Task, Written } from './messages.ts'
 import type { Original } from './pictures.ts'
 import { writePrintPdf } from './print.ts'
+import { proofTable } from './proof.ts'
+import { writePictures, writeSharedPdf } from './share.ts'
 
 class Failed extends Error {
   readonly failure: Failure
@@ -22,6 +31,7 @@ class Failed extends Error {
 }
 
 const keptPhotos = 4
+const homeDensity = 200
 const port = parentPort
 const send = (message: Message) => port?.postMessage(message)
 
@@ -47,9 +57,30 @@ function photoReader({ book }: Job) {
   }
 }
 
+type Tools = {
+  job: Job
+  fonts: Fonts
+  read: (photoId: string, want: PhotoKind) => Promise<Original | null>
+  original: (photoId: string) => Promise<Original>
+}
+
+function countSteps(total: number) {
+  let done = 0
+  const report = () => send({ kind: 'progress', done: Math.min(done, total), total })
+  report()
+  return {
+    step: () => {
+      done++
+      report()
+    },
+    done: () => done,
+    goBack: (to: number) => {
+      done = to
+    },
+  }
+}
+
 async function run(job: Job): Promise<Written[]> {
-  const { book, folder, profiles } = job
-  const { profile } = book.spec
   const fonts = new Fonts()
   for (const { file, bytes } of job.fonts) {
     const face = fonts.faces.find((each) => each.file === file)
@@ -61,11 +92,84 @@ async function run(job: Job): Promise<Written[]> {
     if (!found) throw new Failed({ reason: 'missingPhoto', photoId })
     return found
   }
+  const working = join(job.folder, '.profiles')
+  mkdirSync(working)
+  const { task } = job
+  const tools = { job, fonts, read, original }
+  const written = await (task.kind === 'print' || task.kind === 'illustrator'
+    ? makePrint(tools, task, working)
+    : makeCopies(tools, task, working))
+  rmSync(working, { recursive: true })
+  return written
+}
+
+const kept = (file: string): Written => ({ file, quality: 100, lowestDensity: null })
+
+async function makeCopies(
+  { job, fonts, read, original }: Tools,
+  task: Exclude<Task, { kind: 'print' | 'illustrator' }>,
+  working: string,
+): Promise<Written[]> {
+  const { book, folder, profiles, name } = job
+  const profile = join(working, 'rgb.icc')
+  writeFileSync(profile, profiles.rgb)
+  const inks = await Inks.open('rgb', profile)
+  const small = async (photoId: string) => (await read(photoId, 'preview')) ?? original(photoId)
+  if (task.kind === 'share') {
+    const leaves = trimmedLeaves(book, fonts, task)
+    const { step } = countSteps(leaves.count)
+    const file = `${name}.pdf`
+    await writeSharedPdf({
+      path: join(folder, file),
+      leaves,
+      title: book.title,
+      author: book.author,
+      watermark: task.watermark,
+      output: { inks, fonts, original: small },
+      onLeaf: step,
+    })
+    return [kept(file)]
+  }
+  const output = { inks, fonts, original }
+  if (task.kind === 'pictures') {
+    const { names, ...leaves } = trimmedLeaves(book, fonts, task)
+    const { step } = countSteps(leaves.count)
+    const { format, density } = task
+    const files = await writePictures({
+      folder,
+      leaves,
+      names,
+      format,
+      density,
+      output,
+      onLeaf: step,
+    })
+    return files.map(kept)
+  }
+  const leaves = homeLeaves(book, fonts, task.range, task.layout)
+  const { step } = countSteps(leaves.count)
+  const names = Array.from({ length: leaves.count }, (_, index) => `sheet-${index + 1}`)
+  const files = await writePictures({
+    folder,
+    leaves,
+    names,
+    format: 'jpg',
+    density: homeDensity,
+    output,
+    onLeaf: step,
+  })
+  return files.map(kept)
+}
+
+async function makePrint(
+  { job, fonts, read, original }: Tools,
+  task: Extract<Task, { kind: 'print' | 'illustrator' }>,
+  working: string,
+): Promise<Written[]> {
+  const { book, folder, profiles } = job
+  const { profile } = book.spec
   const asOnScreen = async (photoId: string) =>
     (await read(photoId, 'preview')) ?? original(photoId)
-
-  const working = join(folder, '.profiles')
-  mkdirSync(working)
   const paths = { cmyk: join(working, 'cmyk.icc'), rgb: join(working, 'rgb.icc') }
   writeFileSync(paths.cmyk, profiles.cmyk.bytes)
   writeFileSync(paths.rgb, profiles.rgb)
@@ -73,31 +177,25 @@ async function run(job: Job): Promise<Written[]> {
     throw new Failed({ reason: 'profile', detail: profiles.cmyk.name })
   })
 
-  const pages = pageLeaves(book, fonts)
-  const cover = coverLeaves(book, fonts)
+  const range = task.kind === 'illustrator' ? task.range : null
+  const pages = pageLeaves(book, fonts, range)
+  const cover = range ? null : coverLeaves(book, fonts)
   const prints: { file: string; leaves: Leaves; limit: number }[] = [
     {
-      file: job.kind === 'print' ? 'pages.pdf' : 'book.pdf',
+      file: task.kind === 'print' ? 'pages.pdf' : 'book.pdf',
       leaves: pages,
       limit: profile.pageFileLimit,
     },
     ...(cover ? [{ file: 'cover.pdf', leaves: cover, limit: profile.coverFileLimit }] : []),
   ]
   const sheets = pages.count + (cover?.count ?? 0)
-  const extra = job.kind === 'illustrator' ? book.pages.length + (cover?.count ?? 0) : 0
-  const total = sheets * 2 + extra
-  let done = 0
-  const report = () => send({ kind: 'progress', done: Math.min(done, total), total })
-  const step = () => {
-    done++
-    report()
-  }
-  report()
+  const extra = task.kind === 'illustrator' ? pagesIn(book, range).length + (cover?.count ?? 0) : 0
+  const steps = countSteps(sheets * 2 + extra)
 
   const written: Written[] = []
   for (const { file, leaves, limit } of prints) {
     const path = join(folder, file)
-    const before = done
+    const before = steps.done()
     const quality = await writePrintPdf({
       path,
       leaves,
@@ -106,35 +204,36 @@ async function run(job: Job): Promise<Written[]> {
       limit,
       profiles: { cmyk: { ...profiles.cmyk, path: paths.cmyk }, rgb: paths.rgb },
       output: { inks, fonts, original },
-      onLeaf: step,
-      onRetry: () => {
-        done = before
-      },
+      onLeaf: steps.step,
+      onRetry: () => steps.goBack(before),
     })
     if (quality === null) throw new Failed({ reason: 'tooLarge', file })
     const { problems, lowestDensity } = await inspectPdf(
       path,
       leaves,
       { inks, fonts, original: asOnScreen },
-      step,
+      steps.step,
     )
     if (problems.length) throw new Failed({ reason: 'inspection', file, problems })
     written.push({ file, quality, lowestDensity })
   }
-  if (job.kind === 'illustrator') {
-    const { name, script, embedPhotos } = job
+  if (task.kind === 'illustrator') {
+    const { name, script } = job
     const output = { inks, fonts, original }
     await writeIllustratorPackage({
       folder,
       book,
       name,
       script,
-      embedPhotos,
+      embedPhotos: task.embedPhotos,
+      range,
       output,
-      onPage: step,
+      onPage: steps.step,
     })
   }
-  rmSync(working, { recursive: true })
+  if (task.kind === 'print' && task.notes !== null) {
+    writeFileSync(join(folder, 'order-notes.txt'), task.notes)
+  }
   return written
 }
 
@@ -149,7 +248,9 @@ function failureOf(error: unknown): Failure {
 sharp.cache(false)
 if (port) {
   try {
-    send({ kind: 'done', files: await run(workerData) })
+    const job = workerData as Job | ProofJob
+    if ('task' in job) send({ kind: 'done', files: await run(job) })
+    else send({ kind: 'table', table: await proofTable(job.profile) })
   } catch (error) {
     send({ kind: 'failed', ...failureOf(error) })
   }

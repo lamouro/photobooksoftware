@@ -7,7 +7,7 @@ import { parse } from 'acorn'
 import sharp from 'sharp'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { pageBook } from '../../../apps/desktop/tests/drawing/samples.ts'
-import { apply } from '../src/geometry.ts'
+import { apply } from '@photobook/render'
 import { scriptData } from '../src/script-data.ts'
 import { exportForIllustrator, type ExportRequest } from '../src/index.ts'
 import {

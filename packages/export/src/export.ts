@@ -4,7 +4,19 @@ import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import type { Book } from '@photobook/core'
 import { Fonts } from '@photobook/text'
-import type { Failure, Job, Message, PhotoKind, Profile, Written } from './messages.ts'
+import type {
+  Failure,
+  HomeLayout,
+  Job,
+  Message,
+  PageRange,
+  PhotoKind,
+  Profile,
+  ProofJob,
+  Task,
+  Written,
+} from './messages.ts'
+import { watermarkStyle } from './share.ts'
 
 export type ExportParts = { worker: string | URL; assets: string; fonts: string }
 export type ExportRequest = {
@@ -53,7 +65,7 @@ function fileName(title: string): string {
 function freeNames(folder: string, names: string[]): string[] {
   for (let count = 1; ; count++) {
     const numbered = names.map((name) =>
-      count === 1 ? name : name.replace(/(\.pdf)?$/, (end) => ` (${count})${end}`),
+      count === 1 ? name : name.replace(/(\.(?:pdf|txt))?$/, (end) => ` (${count})${end}`),
     )
     if (!numbered.some((name) => existsSync(join(folder, name)))) return numbered
   }
@@ -73,7 +85,7 @@ async function ask(job: Job, request: ExportRequest): Promise<Finished> {
         if (message.kind === 'done' || message.kind === 'failed') finish(message)
         else if (message.kind === 'progress') {
           onProgress?.({ done: message.done, total: message.total })
-        } else {
+        } else if (message.kind === 'photo') {
           const { fingerprint = '' } = book.photos[message.photoId] ?? {}
           void Promise.resolve()
             .then(() => readPhoto(fingerprint, message.want))
@@ -87,11 +99,7 @@ async function ask(job: Job, request: ExportRequest): Promise<Finished> {
   }
 }
 
-async function runExport(
-  kind: Job['kind'],
-  request: ExportRequest,
-  embedPhotos: boolean,
-): Promise<ExportResult> {
+async function runExport(request: ExportRequest, task: Task): Promise<ExportResult> {
   const { book, folder, parts, profile, signal } = request
   if (profile && !isPrinterProfile(profile.bytes)) {
     return { kind: 'failed', reason: 'profile', detail: profile.name }
@@ -102,7 +110,11 @@ async function runExport(
     ? { ...profile, condition: 'Custom', registry: null }
     : { ...bundled, bytes: await asset(file) }
   const fonts: Job['fonts'] = []
-  await new Fonts().load(book.styles, Object.values(book.stories), async (name) => {
+  const styles =
+    task.kind === 'share' && task.watermark
+      ? { ...book.styles, [watermarkStyle.id]: watermarkStyle }
+      : book.styles
+  await new Fonts().load(styles, Object.values(book.stories), async (name) => {
     const bytes = await readFile(join(parts.fonts, name))
     fonts.push({ file: name, bytes })
     return bytes
@@ -115,24 +127,33 @@ async function runExport(
     mkdirSync(folder, { recursive: true })
     temporary = mkdtempSync(join(folder, '.exporting-'))
     const job: Job = {
-      kind,
+      task,
       book,
       name,
       folder: temporary,
       fonts,
       profiles: { cmyk, rgb: await asset('srgb.icc') },
       script: (await asset('illustrator.js')).toString('utf8'),
-      embedPhotos,
     }
     const finished = await ask(job, request)
     if (finished.kind !== 'done') result = finished
     else if (!signal?.aborted) {
       const { files } = finished
-      const names = kind === 'print' ? files.map((each) => each.file) : [`${name} for Illustrator`]
-      const sources = kind === 'print' ? names.map((each) => join(temporary, each)) : [temporary]
+      const notes = task.kind === 'print' && task.notes !== null ? ['order-notes.txt'] : []
+      const made = [...files.map((each) => each.file), ...notes]
+      const names = {
+        print: made,
+        share: [`${name}.pdf`],
+        illustrator: [`${name} for Illustrator`],
+        pictures: [`${name} pictures`],
+        home: [`${name} sheets`],
+      }[task.kind]
+      const areFiles = task.kind === 'print' || task.kind === 'share'
+      const sources = areFiles ? made.map((each) => join(temporary, each)) : [temporary]
       const paths = freeNames(folder, names).map((each) => join(folder, each))
       sources.forEach((source, index) => renameSync(source, paths[index] ?? source))
-      const coverLeftOut = !files.some((each) => each.file === 'cover.pdf')
+      const wantsCover = task.kind === 'print' || task.kind === 'illustrator'
+      const coverLeftOut = wantsCover && !files.some((each) => each.file === 'cover.pdf')
       result = { kind: 'done', paths, files, coverLeftOut }
     }
   } catch (error) {
@@ -151,9 +172,53 @@ async function runExport(
   return result
 }
 
-export const exportPrint = (request: ExportRequest): Promise<ExportResult> =>
-  runExport('print', request, false)
+type Ranged = ExportRequest & { range?: PageRange | null }
+
+export const exportPrint = (request: ExportRequest & { notes?: string }): Promise<ExportResult> =>
+  runExport(request, { kind: 'print', notes: request.notes ?? null })
 
 export const exportForIllustrator = (
-  request: ExportRequest & { embedPhotos?: boolean },
-): Promise<ExportResult> => runExport('illustrator', request, request.embedPhotos ?? false)
+  request: Ranged & { embedPhotos?: boolean },
+): Promise<ExportResult> => {
+  const { embedPhotos = false, range = null } = request
+  return runExport(request, { kind: 'illustrator', embedPhotos, range })
+}
+
+export const exportShared = (
+  request: Ranged & { spreads: boolean; watermark: string },
+): Promise<ExportResult> => {
+  const { spreads, watermark, range = null } = request
+  return runExport(request, { kind: 'share', spreads, watermark: watermark.trim(), range })
+}
+
+export const exportPictures = (
+  request: Ranged & { spreads: boolean; format: 'jpg' | 'png'; density: number },
+): Promise<ExportResult> => {
+  const { spreads, format, density, range = null } = request
+  return runExport(request, { kind: 'pictures', spreads, format, density, range })
+}
+
+export const exportHomeSheets = (request: Ranged & { layout: HomeLayout }): Promise<ExportResult> =>
+  runExport(request, { kind: 'home', layout: request.layout, range: request.range ?? null })
+
+export async function printColors(
+  parts: ExportParts,
+  profile?: ExportRequest['profile'],
+): Promise<Uint8Array> {
+  const job: ProofJob = {
+    profile: profile?.bytes ?? (await readFile(join(parts.assets, bundledProfile.file))),
+  }
+  const worker = new Worker(parts.worker, { workerData: job })
+  try {
+    return await new Promise((finish, fail) => {
+      worker.on('error', fail)
+      worker.on('exit', () => fail(new Error('The colors could not be read')))
+      worker.on('message', (message: Message) => {
+        if (message.kind === 'table') finish(message.table)
+        else if (message.kind === 'failed') fail(new Error(message.reason))
+      })
+    })
+  } finally {
+    await worker.terminate()
+  }
+}

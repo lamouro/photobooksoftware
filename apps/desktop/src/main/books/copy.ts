@@ -8,7 +8,10 @@ import { takeLock } from './lock.ts'
 import { fingerprintOf, type PhotoKey, type PhotoStore } from './photo-store.ts'
 import { attempt } from './sqlite.ts'
 
-async function readSource({ sourcePath, fingerprint }: Photo): Promise<Uint8Array | undefined> {
+export async function readSource({
+  sourcePath,
+  fingerprint,
+}: Photo): Promise<Uint8Array | undefined> {
   if (!sourcePath) return undefined
   const original = await readFile(sourcePath).catch(() => undefined)
   return original && fingerprintOf(original) === fingerprint ? original : undefined
@@ -33,19 +36,33 @@ export function copyStored(source: BookFile, target: BookFile, keys: PhotoKey[])
   }
 }
 
-async function copyPhotos(source: BookFile | undefined, target: BookFile, book: Book) {
+export type Watched = {
+  signal?: AbortSignal
+  onProgress?: (progress: { done: number; total: number }) => void
+}
+
+async function copyPhotos(
+  source: BookFile | undefined,
+  target: BookFile,
+  book: Book,
+  { signal, onProgress }: Watched,
+) {
   const needed = photosNeeded(book)
   const stored = attempt(() => source?.photos.keys()) ?? []
   const keys = new Map<string, PhotoKey>([
     ...stored.map((key) => [`${key.fingerprint}/${key.kind}`, key] as const),
     ...needed,
   ])
+  let done = 0
   for (const { fingerprint, kind } of keys.values()) {
+    signal?.throwIfAborted()
+    onProgress?.({ done: done++, total: keys.size })
     if (source) copyStored(source, target, [{ fingerprint, kind }])
     await setImmediate()
   }
   const lost = new Set<string>()
   for (const photo of Object.values(book.photos)) {
+    signal?.throwIfAborted()
     const { fingerprint, name } = photo
     const isFound = needed.has(`${fingerprint}/original`)
       ? target.photos.has(fingerprint, 'original') ||
@@ -68,6 +85,7 @@ export async function writeCopy(
   book: Book,
   path: string,
   { format, version }: { format: number; version: string },
+  watched: Watched = {},
 ): Promise<string[]> {
   const lock = takeLock(path)
   if (typeof lock === 'string') throw new Error(`The new book cannot be written: ${lock}`)
@@ -79,7 +97,7 @@ export async function writeCopy(
     const newest = Math.max(0, ...backups.map((backup) => backup.changedAt))
     const changedAt = newest > Date.parse(book.changedAt) ? timeAfter(newest) : book.changedAt
     target = BookFile.create(partial, { ...book, id: newId(), changedAt }, format, version)
-    const lost = await copyPhotos(source, target, book)
+    const lost = await copyPhotos(source, target, book, watched)
     copyBackups(source, target)
     target.close()
     const handle = openSync(partial, 'r+')

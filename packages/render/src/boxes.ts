@@ -1,5 +1,5 @@
 import type { Box, Matrix } from '@photobook/core'
-import type { Path } from '@photobook/render'
+import type { Path } from './geometry.ts'
 
 export const apply = ([a, b, c, d, e, f]: Matrix, x: number, y: number): [number, number] => [
   a * x + c * y + e,

@@ -120,6 +120,7 @@ export {
   type Step,
   undo,
 } from './history.ts'
+export { orderChecklist, orderNotes } from './order.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'
 export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'
 export { readMeasure, writeMeasure } from './measure.ts'

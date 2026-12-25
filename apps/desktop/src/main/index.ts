@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, Menu, net, protocol } from 'electron'
@@ -5,6 +6,7 @@ import { product } from '@photobook/core'
 import { channels } from '../shared/bridge.ts'
 import { Library } from './books/library.ts'
 import { answerEditing } from './editing.ts'
+import { answerExports } from './exports.ts'
 import { fileFor } from './files.ts'
 import { answerHome } from './home.ts'
 import { Log } from './log.ts'
@@ -76,7 +78,12 @@ function start(): void {
   answerHome(library, recent, windows)
   answerPhotos(library, settings)
   answerEditing(library)
-  answerSettings(settings, log, { booksFolder, profileFile: join(data, 'print-profile.icc') })
+  const profileFile = join(data, 'print-profile.icc')
+  answerSettings(settings, log, { booksFolder, profileFile })
+  answerExports(library, () => {
+    const name = settings.current.colorProfile
+    return name === null ? null : { bytes: readFileSync(profileFile), name }
+  })
 
   const open = (path: string | undefined) => {
     if (path) void windows.openFile(path)

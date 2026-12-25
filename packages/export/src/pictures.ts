@@ -2,7 +2,7 @@ import { type Box, invert, multiply } from '@photobook/core'
 import { applyLook, changesPixels, type PhotoItem } from '@photobook/render'
 import { openPicture } from '@photobook/photos/picture'
 import sharp, { type Sharp } from 'sharp'
-import { bounds, overlap } from './geometry.ts'
+import { bounds, overlap } from '@photobook/render'
 
 export type Original = { bytes: Buffer; width: number; height: number }
 export type ReadOriginal = (photoId: string) => Promise<Original>

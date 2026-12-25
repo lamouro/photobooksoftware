@@ -59,6 +59,9 @@ const valueNames: Record<Exclude<keyof BookValues, 'cover'>, string> = {
   notes: 'Change notes',
   pageNumbers: 'Change page numbers',
   guides: 'Change guides',
+  acceptedWarnings: 'Accept a warning',
+  orders: 'Note an order',
+  aiTexts: 'Accept AI text',
 }
 
 export function commandName(command: Command | undefined): string {

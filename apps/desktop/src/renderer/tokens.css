@@ -22,6 +22,7 @@
   --guide-label: #ffffff;
   --snap: #d6248a;
   --binding: rgb(0 0 0 / 0.28);
+  --fold: rgb(0 0 0 / 0.18);
   --backdrop: rgb(0 0 0 / 0.4);
   --shadow: 0 8px 24px rgb(0 0 0 / 0.24);
   --font: 'Segoe UI Variable', 'Segoe UI', system-ui;
