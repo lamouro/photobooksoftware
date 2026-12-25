@@ -5,8 +5,8 @@ import { basename } from 'node:path'
 import type { Id, Photo, PhotoSource } from '@photobook/core'
 import { gather } from './gather.ts'
 import { Helper } from './helper.ts'
-import { Memory } from './memory.ts'
-import type { Answer, ImportProgress, Prepared, SkipReason } from './messages.ts'
+import { Memory, memoryLimit } from './memory.ts'
+import type { ImportProgress, Prepared, SkipReason } from './messages.ts'
 
 export type ImportedPhoto = Pick<
   Prepared,
@@ -35,12 +35,13 @@ export type ImportOptions = {
 export type ImportResult = { outcomes: Outcome[]; counts: Record<Outcome['kind'], number> }
 
 const mostWorkers = 4
-const memoryLimit = 1024 ** 3
+const usualRoom = 192 * 1024 ** 2
 const freshWorkerAbove = memoryLimit / 4
 const shortestPrintSide = 200
 const smallestCloudFile = 4096
 const twoMinutes = 120_000
 const outOfTurn = 'The worker answered out of turn'
+const cloudPatience = 10
 
 async function isOnlyInCloud(path: string): Promise<boolean> {
   const about = await stat(path).catch(() => undefined)
@@ -49,17 +50,17 @@ async function isOnlyInCloud(path: string): Promise<boolean> {
 
 export async function importPhotos(paths: string[], options: ImportOptions): Promise<ImportResult> {
   const { sourceKind = 'file', keepDuplicates = false, timeLimit = twoMinutes } = options
-  const { files, unreadable, sidecars } = await gather(paths)
+  const { files, unreadable, linked, sidecars } = await gather(paths)
   const failure = new AbortController()
   const stop = AbortSignal.any([failure.signal, ...(options.signal ? [options.signal] : [])])
   const memory = new Memory(memoryLimit)
   const queue = files.values()
   const waiting = new Map<string, boolean>()
   const claims = new Map<string, Promise<Ending>>()
-  const endings = new Map<string, Ending>(
-    unreadable.map((path) => [path, { kind: 'skipped', reason: 'unreadable' }]),
-  )
-  const all = [...unreadable, ...files]
+  const skip = (reason: SkipReason) => (path: string) =>
+    [path, { kind: 'skipped', reason }] as [string, Ending]
+  const endings = new Map([...unreadable.map(skip('unreadable')), ...linked.map(skip('link'))])
+  const all = [...unreadable, ...linked, ...files]
 
   function report(): void {
     const [oldest] = waiting
@@ -73,7 +74,8 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
 
   async function add(helper: Helper, path: string, fingerprint: string): Promise<Ending> {
     const answer = await helper.ask('go', timeLimit)
-    if (answer.kind === 'found' || answer.kind === 'analysed') throw new Error(outOfTurn)
+    if (answer.kind === 'found' || answer.kind === 'needs' || answer.kind === 'analysed')
+      throw new Error(outOfTurn)
     if (answer.kind !== 'done') return answer
     const { kind: _done, original, preview, thumbnail, fromRawPreview, ...facts } = answer
     const photo: Photo = {
@@ -92,40 +94,45 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
     return { kind: 'added', photoId: photo.id, fingerprint }
   }
 
-  async function settle(
-    helper: Helper,
-    path: string,
-    { fingerprint, memory: needed }: Extract<Answer, { kind: 'found' }>,
-  ): Promise<Ending> {
-    if (!keepDuplicates && (await options.has(fingerprint)))
-      return { kind: 'duplicate', fingerprint }
-    const release = await memory.take(needed)
-    try {
-      return await add(helper, path, fingerprint)
-    } finally {
-      if (needed > freshWorkerAbove) await helper.close()
-      release()
+  async function handle(helper: Helper, path: string): Promise<Ending> {
+    const inCloud = await isOnlyInCloud(path)
+    waiting.set(path, inCloud)
+    report()
+    const readLimit = inCloud ? timeLimit * cloudPatience : timeLimit
+    let needed = usualRoom
+    for (;;) {
+      const room = needed
+      const release = await memory.take(room)
+      try {
+        const job = { path, name: basename(path), sidecar: sidecars.get(path), room }
+        const answer = await helper.ask(job, readLimit)
+        if (answer.kind === 'done' || answer.kind === 'analysed') throw new Error(outOfTurn)
+        if (answer.kind === 'found') return await settle(helper, path, answer.fingerprint)
+        if (answer.kind !== 'needs') return answer
+        needed = answer.memory
+      } finally {
+        if (room > freshWorkerAbove) await helper.close()
+        release()
+      }
     }
   }
 
-  async function handle(helper: Helper, path: string): Promise<Ending> {
-    waiting.set(path, await isOnlyInCloud(path))
-    report()
-    const job = { path, name: basename(path), sidecar: sidecars.get(path) }
-    const answer = await helper.ask(job)
-    if (answer.kind === 'done' || answer.kind === 'analysed') throw new Error(outOfTurn)
-    if (answer.kind !== 'found') return answer
+  async function settle(helper: Helper, path: string, fingerprint: string): Promise<Ending> {
     waiting.set(path, false)
-    const { fingerprint } = answer
-    if (keepDuplicates) return settle(helper, path, answer)
+    if (keepDuplicates) return add(helper, path, fingerprint)
     const claim = claims.get(fingerprint)
     if (claim) {
       const twin = await claim
       return twin.kind === 'added' ? { kind: 'duplicate', fingerprint } : twin
     }
-    const ending = settle(helper, path, answer)
+    const ending = store(helper, path, fingerprint)
     claims.set(fingerprint, ending)
     return ending
+  }
+
+  async function store(helper: Helper, path: string, fingerprint: string): Promise<Ending> {
+    if (await options.has(fingerprint)) return { kind: 'duplicate', fingerprint }
+    return add(helper, path, fingerprint)
   }
 
   async function lane(helper: Helper): Promise<void> {

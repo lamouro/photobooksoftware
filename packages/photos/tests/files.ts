@@ -40,6 +40,30 @@ export function box(name: string, ...content: Buffer[]): Buffer {
   return Buffer.concat([head, body])
 }
 
+export const degreesOf = (degrees: number, minutes: number): Buffer =>
+  Buffer.from(Uint32Array.of(degrees, 1, minutes, 1, 0, 1).buffer)
+
+export function tiffBlock(entries: [tag: number, type: number, value: Buffer][]): Buffer {
+  const head = Buffer.alloc(8 + 2 + entries.length * 12 + 4)
+  head.write('49492a0008000000', 'hex')
+  head.writeUInt16LE(entries.length, 8)
+  const values: Buffer[] = []
+  let end = head.length
+  entries.forEach(([tag, type, value], index) => {
+    const at = 10 + index * 12
+    head.writeUInt16LE(tag, at)
+    head.writeUInt16LE(type, at + 2)
+    head.writeUInt32LE(value.length / (type === 5 ? 8 : 1), at + 4)
+    if (value.length <= 4) value.copy(head, at + 8)
+    else {
+      head.writeUInt32LE(end, at + 8)
+      values.push(value)
+      end += value.length
+    }
+  })
+  return Buffer.concat([head, ...values])
+}
+
 export const movie = Buffer.concat([
   box('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')),
   box('mdat', Buffer.alloc(2000, 7)),

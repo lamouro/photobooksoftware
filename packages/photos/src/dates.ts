@@ -1,13 +1,13 @@
 const wall = /^(\d{4})[-:](\d\d)[-:](\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?/
 const zoneOf = /(?:Z|[+-]\d\d:\d\d)$/
 const inName =
-  /(?<!\d)((?:19|20)\d\d)([-_.]?)(\d\d)\2(\d\d)(?!\d)(?:(?:[-_ .T]|at)*(\d\d)[-_.:h]?(\d\d)[-_.:m]?(\d\d))?/
+  /(?<!\d)((?:19|20)\d\d)([-_.]?)(\d\d)\2(\d\d)(?!\d(?!\d{5}(?:\d{3})?(?!\d)))(?:(?:[-_ .T]|at)*(\d\d|\d(?=[.:]))[-_.:h]?(\d\d)[-_.:m]?(\d\d)(?:\s*([ap])m(?![a-z]))?)?/i
 
 function moment(parts: (string | undefined)[], zone = ''): string | null {
   const [year, month, day, hour = '00', minute = '00', second = '00'] = parts
   const text = `${year}-${month}-${day}T${hour}:${minute}:${second}`
   const time = Date.parse(`${text}Z`)
-  return time && new Date(time).toISOString().startsWith(text) ? text + zone : null
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text) ? text + zone : null
 }
 
 export function dateInPhoto(value: unknown, offset: unknown): string | null {
@@ -17,11 +17,19 @@ export function dateInPhoto(value: unknown, offset: unknown): string | null {
   return parts && moment(parts.slice(1), zone?.[0])
 }
 
+function hourOf(hour: string | undefined, half: string | undefined): string | undefined {
+  if (!hour) return undefined
+  const twelve = half && Number(hour) <= 12
+  const value = twelve ? (Number(hour) % 12) + (/p/i.test(half) ? 12 : 0) : hour
+  return `${value}`.padStart(2, '0')
+}
+
 export function dateInName(name: string, now = Date.now()): string | null {
   const parts = inName.exec(name)
   if (!parts) return null
-  const [, year, , month, day, ...time] = parts
-  const found = moment([year, month, day, ...time]) ?? moment([year, month, day])
+  const [, year, , month, day, hour, minute, second, half] = parts
+  const found =
+    moment([year, month, day, hourOf(hour, half), minute, second]) ?? moment([year, month, day])
   return found && Date.parse(`${found}Z`) <= now + 24 * 60 * 60 * 1000 ? found : null
 }
 

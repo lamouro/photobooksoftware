@@ -38,6 +38,7 @@ const skipReasons: Record<SkipReason, string> = {
   document: 'Documents aren’t accepted as photos',
   'raw-preview': 'The picture inside this camera file is too small',
   'too-large': 'The photo is too large to open',
+  link: 'It’s a link to a file somewhere else',
 }
 
 const notSaved: Record<SaveFailure, string> = {

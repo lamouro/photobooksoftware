@@ -9,10 +9,11 @@ export type SkipReason =
   | 'document'
   | 'raw-preview'
   | 'too-large'
+  | 'link'
 
 export type ImportProgress = { done: number; total: number; name: string; waiting: boolean }
 
-export type Job = { path: string; name: string; sidecar: string | undefined }
+export type Job = { path: string; name: string; sidecar: string | undefined; room: number }
 
 export type Prepared = Pick<
   Photo,
@@ -36,7 +37,8 @@ type Measured = Omit<PhotoAnalysis, 'faces'>
 
 export type Answer =
   | { kind: 'skipped'; reason: SkipReason }
-  | { kind: 'found'; fingerprint: string; memory: number }
+  | { kind: 'needs'; memory: number }
+  | { kind: 'found'; fingerprint: string }
   | ({ kind: 'done' } & Prepared)
   | ({ kind: 'analysed' } & Measured)
 

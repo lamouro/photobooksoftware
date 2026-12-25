@@ -1,0 +1,81 @@
+{
+ "findings": [
+  {
+   "title": "A 20 MB hostile raw file holds the import for hours: the search for its largest JPG is quadratic and that step has no time limit",
+   "severity": "major",
+   "file": "packages/photos/src/import.ts",
+   "line": 114,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "One bad file never stops the rest.",
+   "repro_path": ".loop/repros/M6-redteam-1/raw-hang.ts",
+   "repro_cmd": "node .loop/repros/M6-redteam-1/raw-hang.ts",
+   "same_mistake": [
+    "packages/photos/src/raw.ts:26"
+   ]
+  },
+  {
+   "title": "File size is not counted against the memory limit: three padded HEIC files use about 7.5 GB",
+   "severity": "major",
+   "file": "packages/photos/src/worker.ts",
+   "line": 51,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Decoding runs off the main window in up to 4 workers, limited so memory stays under 1.5 GB.",
+   "repro_path": ".loop/repros/M6-redteam-1/memory.ts",
+   "repro_cmd": "node .loop/repros/M6-redteam-1/memory.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A 45 KB, 200-megapixel HEIC uses about 2 GB, because its need is cut to the limit and it is decoded anyway",
+   "severity": "major",
+   "file": "packages/photos/src/memory.ts",
+   "line": 12,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Decoding runs off the main window in up to 4 workers, limited so memory stays under 1.5 GB.",
+   "repro_path": ".loop/repros/M6-redteam-1/large-heic.ts",
+   "repro_cmd": "node .loop/repros/M6-redteam-1/large-heic.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A 20 MB hostile raw file holds the import for hours: the search for its largest JPG is quadratic and that step has no time limit",
+   "severity": "major",
+   "file": "packages/photos/src/import.ts",
+   "line": 114,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "One bad file never stops the rest.",
+   "repro_path": ".loop/repros/M6-redteam-1/raw-hang.ts",
+   "repro_cmd": "node .loop/repros/M6-redteam-1/raw-hang.ts",
+   "same_mistake": [
+    "packages/photos/src/raw.ts:26"
+   ],
+   "output": "{ added: 1, duplicate: 0, skipped: 0, cancelled: 1 } 90096 ms\nOne 20 MB file held the import for 90 seconds although timeLimit was 5 seconds"
+  },
+  {
+   "title": "File size is not counted against the memory limit: three padded HEIC files use about 7.5 GB",
+   "severity": "major",
+   "file": "packages/photos/src/worker.ts",
+   "line": 51,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Decoding runs off the main window in up to 4 workers, limited so memory stays under 1.5 GB.",
+   "repro_path": ".loop/repros/M6-redteam-1/memory.ts",
+   "repro_cmd": "node .loop/repros/M6-redteam-1/memory.ts",
+   "same_mistake": [],
+   "output": "{ added: 3, duplicate: 0, skipped: 0, cancelled: 0 } 7962 MB at most"
+  },
+  {
+   "title": "A 45 KB, 200-megapixel HEIC uses about 2 GB, because its need is cut to the limit and it is decoded anyway",
+   "severity": "major",
+   "file": "packages/photos/src/memory.ts",
+   "line": 12,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Decoding runs off the main window in up to 4 workers, limited so memory stays under 1.5 GB.",
+   "repro_path": ".loop/repros/M6-redteam-1/large-heic.ts",
+   "repro_cmd": "node .loop/repros/M6-redteam-1/large-heic.ts",
+   "same_mistake": [],
+   "output": "{ added: 1, duplicate: 0, skipped: 0, cancelled: 0 } 2027 MB at most"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

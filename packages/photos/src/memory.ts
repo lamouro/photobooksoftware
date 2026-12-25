@@ -1,3 +1,5 @@
+export const memoryLimit = 1024 ** 3
+
 export class Memory {
   #limit: number
   #free: number

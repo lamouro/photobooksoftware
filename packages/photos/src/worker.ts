@@ -6,13 +6,13 @@ import { analysePicture } from './analysis.ts'
 import { dateInName, dateInPhoto } from './dates.ts'
 import { details } from './details.ts'
 import { identify } from './kind.ts'
+import { memoryLimit } from './memory.ts'
 import { measure, photoKind, type Source, upright } from './picture.ts'
 import type { Answer, Job, Prepared, Request, SkipReason } from './messages.ts'
 
 const previewSize = 1600
 const thumbnailSize = 320
 const smallestRawPreview = 1600
-const largestPicture = 2 ** 28
 const largestSidecar = 1024 * 1024
 const headSize = 4096
 
@@ -33,32 +33,42 @@ async function readHead(path: string): Promise<Buffer> {
   }
 }
 
+function tooMuch(memory: number, room: number): Answer | undefined {
+  if (memory > memoryLimit) return skipped('too-large')
+  return memory > room ? { kind: 'needs', memory } : undefined
+}
+
 async function prepare(job: Job): Promise<Answer> {
+  held = undefined
   const head = await readHead(job.path).catch(() => undefined)
   if (!head) return skipped('unreadable')
   if (head.length === 0) return skipped('empty')
   const first = identify(head)
   if (!first) return skipped('not-a-photo')
   if (first === 'video' || first === 'document') return skipped(first)
+  const { size } = await stat(job.path)
+  const copies = first === 'heic' || first === 'avif' ? 4 : 2
+  const tooBig = tooMuch(size * copies, job.room)
+  if (tooBig) return tooBig
   const bytes = await readFile(job.path).catch(() => undefined)
   if (!bytes) return skipped('unreadable')
   const kind = photoKind(bytes)
   if (!kind || kind === 'video' || kind === 'document') return skipped('not-a-photo')
   const source = await measure(bytes, kind).catch(() => undefined)
+  const tooWide = source && tooMuch(bytes.length * copies + source.decoded, job.room)
+  if (tooWide) return tooWide
   held = { job, bytes, source }
-  return {
-    kind: 'found',
-    fingerprint: createHash('sha256').update(bytes).digest('hex'),
-    memory: source ? source.width * source.height * (kind === 'heic' ? 14 : 4) : 0,
-  }
+  return { kind: 'found', fingerprint: createHash('sha256').update(bytes).digest('hex') }
 }
 
 async function dateBeside(path: string | undefined): Promise<string | null> {
   if (!path) return null
   const { size } = await stat(path)
   if (size > largestSidecar) return null
-  const seconds = Number(JSON.parse(await readFile(path, 'utf8'))?.photoTakenTime?.timestamp)
-  return seconds ? dateInPhoto(new Date(seconds * 1000).toISOString(), 'Z') : null
+  const seconds = `${JSON.parse(await readFile(path, 'utf8'))?.photoTakenTime?.timestamp}`
+  return /^-?\d+$/.test(seconds)
+    ? dateInPhoto(new Date(Number(seconds) * 1000).toISOString(), 'Z')
+    : null
 }
 
 async function dated(
@@ -78,7 +88,6 @@ async function finish({ job, bytes, source }: Held): Promise<Answer> {
   if (!source) return skipped('damaged')
   const { kind, width, height } = source
   if (kind === 'raw' && Math.max(width, height) < smallestRawPreview) return skipped('raw-preview')
-  if (width * height > largestPicture) return skipped('too-large')
   const picture = (await upright(source)).resize(previewSize, previewSize, {
     fit: 'inside',
     withoutEnlargement: true,
@@ -116,7 +125,7 @@ async function answer(request: Request): Promise<Answer> {
       () => skipped('damaged'),
     )
   }
-  if (request !== 'go') return prepare(request)
+  if (request !== 'go') return prepare(request).catch(() => skipped('unreadable'))
   const current = held
   held = undefined
   return current ? finish(current).catch(() => skipped('damaged')) : skipped('damaged')
@@ -124,4 +133,8 @@ async function answer(request: Request): Promise<Answer> {
 
 sharp.concurrency(1)
 sharp.cache(false)
-port?.on('message', async (request: Request) => port.postMessage(await answer(request)))
+port?.on('message', async (request: Request) => {
+  const reply = await answer(request)
+  const moved = reply.kind === 'done' ? [reply.original.buffer as ArrayBuffer] : []
+  port.postMessage(reply, moved)
+})
