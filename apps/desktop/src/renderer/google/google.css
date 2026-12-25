@@ -10,14 +10,12 @@
 }
 
 .google-settings h3,
-.google-settings h4,
 .google-settings p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.google-settings h3,
-.google-settings h4 {
+.google-settings h3 {
   font-size: var(--type-13);
   font-weight: 600;
 }
@@ -36,72 +34,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.google-steps {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  counter-reset: step;
-  list-style: none;
-}
-
-.google-steps li {
-  display: grid;
-  grid-template-columns: var(--target) 1fr var(--card-width);
-  gap: var(--space-3);
-  align-items: start;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
-  counter-increment: step;
-}
-
-.google-steps li::before {
-  content: counter(step);
-  color: var(--text-2);
-  font-size: var(--type-20);
-  line-height: 1;
-}
-
-.google-step {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-}
-
-.google-picture {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: var(--type-12);
-}
-
-.google-picture b {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.google-picture span {
-  box-sizing: border-box;
-  width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-}
-
-.google-picture i {
-  justify-self: end;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-control);
-  color: var(--text);
-  font-style: normal;
-  font-weight: 600;
 }

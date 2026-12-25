@@ -27,6 +27,7 @@ export type Settings = {
   colorProfile: string | null
   cacheLimit: number
   offline: boolean
+  tourDone?: boolean
 }
 
 export const settingGuards: { [K in keyof Settings]-?: Guard<Exclude<Settings[K], undefined>> } = {
@@ -47,6 +48,7 @@ export const settingGuards: { [K in keyof Settings]-?: Guard<Exclude<Settings[K]
   colorProfile: orNull(isText(1000)),
   cacheLimit: isWhole(1, 100),
   offline: isFlag,
+  tourDone: isFlag,
 }
 
 export const defaultSettings: Settings = {

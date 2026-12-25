@@ -33,3 +33,8 @@
 - E-books as EPUB files whose pages look like the book.
 - Check a finished PDF against the book’s printer, and place its pages in a book as pictures.
 - An ISBN barcode for the back cover.
+- A finished sample book with 31 free photos, a first-run tour of four tips, a Help window that works offline, and a list of keyboard shortcuts on F1.
+- Everything works from the keyboard and with Windows contrast themes.
+- A book of 440 pages and 1,000 photos turns pages without waiting and uses less memory.
+- A book moved while it is open can be found again and keeps saving.
+- Print files of finely detailed photos are no longer refused by the check after writing.

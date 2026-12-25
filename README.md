@@ -35,6 +35,8 @@ The first run downloads Electron, and the first setup file downloads the install
 
 The sample photos in `packages/photos/samples` are drawn by `packages/photos/tests/make-heic-samples.ts`, which needs `heif-enc` from libheif.
 
+The photos in the sample book are free to use (CC0). [apps/desktop/sample/photos.json](apps/desktop/sample/photos.json) lists where each one comes from, who took it and its license. `apps/desktop/sample/write-sample-book.ts` makes the book.
+
 ## Help and ideas
 
 Issues and suggestions are welcome. Nobody is paid to work on this, so there is no promise of an answer or a fix. Issues are public, so please leave out private photos and keys. See [CONTRIBUTING.md](CONTRIBUTING.md) to change the code, [SECURITY.md](SECURITY.md) to report a security problem, and [PRIVACY.md](PRIVACY.md) for what leaves your PC.

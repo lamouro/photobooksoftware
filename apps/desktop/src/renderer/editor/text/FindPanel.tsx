@@ -68,87 +68,91 @@ export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
     ...insidesOf(book).map((page): [Id, string] => [page.id, pageName(page)]),
   ])
   return (
-    <Section title={words.find}>
-      <Field
-        label={words.findWhat}
-        value={wanted}
-        ref={focusNow}
-        onKeyDown={press}
-        onChange={(event) => {
-          setWanted(event.target.value)
-          setAt(null)
-        }}
-      />
-      <Field
-        label={words.replaceWith}
-        value={replacement}
-        onKeyDown={press}
-        onChange={(event) => setReplacement(event.target.value)}
-      />
-      <Switch
-        label={words.matchCase}
-        checked={options.matchCase}
-        onChange={(matchCase) => setOptions({ ...options, matchCase })}
-      />
-      <Switch
-        label={words.wholeWords}
-        checked={options.wholeWords}
-        onChange={(wholeWords) => setOptions({ ...options, wholeWords })}
-      />
-      <div className="buttons">
-        <IconButton
-          icon={ChevronUp}
-          label={words.previous}
-          disabled={!matches.length}
-          onClick={() => step(-1)}
-        />
-        <IconButton
-          icon={ChevronDown}
-          label={words.next}
-          disabled={!matches.length}
-          onClick={() => step(1)}
-        />
-        <output>
-          {wanted && (matches.length ? words.matches(matches.length, index) : words.noMatches)}
-        </output>
-        <span className="space" />
-        <IconButton icon={X} label={words.closeFind} onClick={onClose} />
-      </div>
-      <div className="buttons">
-        <Button disabled={!free.length || current?.locked === true} onClick={replaceOne}>
-          {words.replace}
-        </Button>
-        <Button
-          disabled={!free.length}
-          onClick={() => {
-            onReplace(replaceMatches(book, matches, replacement), words.steps.replaceAll)
+    <search>
+      <Section title={words.find}>
+        <Field
+          label={words.findWhat}
+          value={wanted}
+          ref={focusNow}
+          onKeyDown={press}
+          onChange={(event) => {
+            setWanted(event.target.value)
             setAt(null)
           }}
-        >
-          {words.replaceAll}
-        </Button>
-      </div>
-      {free.length < matches.length && <p className="hint">{words.lockedMatches}</p>}
-      <ul className="match-list">
-        {matches.slice(0, most).map((match, each) => (
-          <li key={each}>
-            {match.pageId !== matches[each - 1]?.pageId && <h3>{pageNames.get(match.pageId)}</h3>}
-            <button
-              type="button"
-              ref={each === index ? scrollNear : undefined}
-              aria-current={each === index || undefined}
-              onClick={() => show(each)}
-            >
-              <span>
-                {withoutFields(match.before)}
-                <strong>{match.found}</strong>
-                {withoutFields(match.after)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {matches.length > most && <p className="hint">{words.moreMatches(matches.length - most)}</p>}
-    </Section>
+        />
+        <Field
+          label={words.replaceWith}
+          value={replacement}
+          onKeyDown={press}
+          onChange={(event) => setReplacement(event.target.value)}
+        />
+        <Switch
+          label={words.matchCase}
+          checked={options.matchCase}
+          onChange={(matchCase) => setOptions({ ...options, matchCase })}
+        />
+        <Switch
+          label={words.wholeWords}
+          checked={options.wholeWords}
+          onChange={(wholeWords) => setOptions({ ...options, wholeWords })}
+        />
+        <div className="buttons">
+          <IconButton
+            icon={ChevronUp}
+            label={words.previous}
+            disabled={!matches.length}
+            onClick={() => step(-1)}
+          />
+          <IconButton
+            icon={ChevronDown}
+            label={words.next}
+            disabled={!matches.length}
+            onClick={() => step(1)}
+          />
+          <output>
+            {wanted && (matches.length ? words.matches(matches.length, index) : words.noMatches)}
+          </output>
+          <span className="space" />
+          <IconButton icon={X} label={words.closeFind} onClick={onClose} />
+        </div>
+        <div className="buttons">
+          <Button disabled={!free.length || current?.locked === true} onClick={replaceOne}>
+            {words.replace}
+          </Button>
+          <Button
+            disabled={!free.length}
+            onClick={() => {
+              onReplace(replaceMatches(book, matches, replacement), words.steps.replaceAll)
+              setAt(null)
+            }}
+          >
+            {words.replaceAll}
+          </Button>
+        </div>
+        {free.length < matches.length && <p className="hint">{words.lockedMatches}</p>}
+        <ul className="match-list">
+          {matches.slice(0, most).map((match, each) => (
+            <li key={each}>
+              {match.pageId !== matches[each - 1]?.pageId && <h3>{pageNames.get(match.pageId)}</h3>}
+              <button
+                type="button"
+                ref={each === index ? scrollNear : undefined}
+                aria-current={each === index || undefined}
+                onClick={() => show(each)}
+              >
+                <span>
+                  {withoutFields(match.before)}
+                  <strong>{match.found}</strong>
+                  {withoutFields(match.after)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {matches.length > most && (
+          <p className="hint">{words.moreMatches(matches.length - most)}</p>
+        )}
+      </Section>
+    </search>
   )
 }

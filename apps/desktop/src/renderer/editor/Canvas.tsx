@@ -26,6 +26,7 @@ import {
   type Spread,
   spreadAt,
   spreadIndexOf,
+  sheetOf,
   spreadPages,
   straightenCrop,
   swapPhotos,
@@ -36,6 +37,7 @@ import {
   zoomAt,
   zoomCrop,
 } from '@photobook/core'
+import { describePage } from '@photobook/render'
 import {
   type DragEvent,
   type PointerEvent,
@@ -130,6 +132,7 @@ type Active = {
 }
 
 const startAfter = 3
+const restBeforeReading = 100
 const reach = 12
 const lineReach = 4
 
@@ -187,6 +190,21 @@ export function Canvas(props: Props) {
   const shownSpread = shown && spreadAt(shown, spreadIndex)
   const draftSpread = spreadAt(draft, spreadIndex) ?? spread
   const drawn = { book: draft, spread: draftSpread }
+
+  useEffect(() => {
+    if (drawable !== book) return undefined
+    const wait = setTimeout(() => {
+      for (const next of [spreadAt(book, spreadIndex + 1), spreadAt(book, spreadIndex - 1)]) {
+        for (const page of next ? spreadPages(next) : []) {
+          for (const item of describePage(book, page, fonts, sheetOf(book, page)).items) {
+            const photo = item.kind === 'photo' && book.photos[item.photoId]
+            if (photo) findPicture(photo, item, view.scale * ratio, false)
+          }
+        }
+      }
+    }, restBeforeReading)
+    return () => clearTimeout(wait)
+  }, [book, drawable, spreadIndex, view.scale, ratio, findPicture])
 
   useEffect(() => {
     const element = wrapper.current

@@ -43,9 +43,3 @@
   color: var(--text-2);
   font-size: var(--type-12);
 }
-
-@media (forced-colors: active) {
-  .switch input {
-    appearance: auto;
-  }
-}

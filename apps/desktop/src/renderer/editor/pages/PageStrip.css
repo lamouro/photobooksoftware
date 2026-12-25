@@ -34,7 +34,7 @@
   justify-items: center;
   min-width: calc(var(--target) * 2);
   padding: var(--space-1);
-  border: 1px solid transparent;
+  border: 1px solid var(--unmarked);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);

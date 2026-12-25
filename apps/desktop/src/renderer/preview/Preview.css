@@ -19,8 +19,8 @@
   outline: none;
 }
 
-.preview header,
-.preview footer {
+.preview-top,
+.preview-bottom {
   display: flex;
   gap: var(--space-3);
   align-items: center;
@@ -38,7 +38,7 @@
   white-space: nowrap;
 }
 
-.preview main {
+.preview-middle {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-3);
@@ -86,12 +86,12 @@
   transform-origin: left;
 }
 
-.preview footer p {
+.preview-bottom p {
   flex: 1;
   margin: 0;
 }
 
-.preview footer input {
+.preview-bottom input {
   flex: 2;
   height: var(--target);
   accent-color: var(--accent);

@@ -80,7 +80,7 @@
   align-items: center;
   padding: 0 var(--space-2);
   border: 0;
-  border-inline-start: 2px solid transparent;
+  border-inline-start: 2px solid var(--unmarked);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -125,7 +125,7 @@
   box-sizing: border-box;
 }
 
-.photo-grid:focus-visible {
+.photo-grid:focus-visible:has(.photo-active) {
   outline: none;
 }
 
@@ -135,7 +135,7 @@
   place-items: center;
   box-sizing: border-box;
   padding: var(--space-1);
-  border: 2px solid transparent;
+  border: 2px solid var(--unmarked);
   background: var(--surface-2);
 }
 
@@ -196,6 +196,7 @@
   height: var(--target);
   background: var(--accent);
   color: var(--on-accent);
+  forced-color-adjust: none;
   font-weight: 600;
 }
 

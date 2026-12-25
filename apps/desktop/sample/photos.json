@@ -1,0 +1,281 @@
+[
+  {
+    "name": "Mountain pasture",
+    "caption": "Herds below the Tian Shan",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Tian_Shan_in_Kyrgyzstan_02.jpg",
+    "author": "Bgag",
+    "license": "CC0 1.0",
+    "sha256": "5772ec41e68545c1f7686463cd47a636d35aa308e3293eb3e0f208daa48fa7be"
+  },
+  {
+    "name": "Trail sign",
+    "caption": "A sign, a track and weather coming in",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Scuol-Motta_Naluns,_15-09-2023._(actm.)_15.jpg",
+    "author": "Agnes Monkelbaan",
+    "license": "CC0 1.0",
+    "sha256": "57a910826ef223d79d787456d197adb6925d82012c030633cad8954dbd495c94"
+  },
+  {
+    "name": "Clouds in the valley",
+    "caption": "Clouds lifting off the valley",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Scuol-Motta_Naluns,_15-09-2023._(actm.)_01.jpg",
+    "author": "Agnes Monkelbaan",
+    "license": "CC0 1.0",
+    "sha256": "701b157e03abb35553f3d068540808149ba0ef3fab63d5f5c624ce1f1a8ae84e"
+  },
+  {
+    "name": "Gravel road",
+    "caption": "The long way over the pass",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Scuol-Motta_Naluns,_15-09-2023._(actm.)_17.jpg",
+    "author": "Agnes Monkelbaan",
+    "license": "CC0 1.0",
+    "sha256": "edbbb3b983aea462a7046adc17e2c71ebdc0c556cfcc3d98df7297e1d82c5e98"
+  },
+  {
+    "name": "Green hills",
+    "caption": "Late light on the hills",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Muemliswil_Wechten_01.jpg",
+    "author": "Gestumblindi",
+    "license": "CC0 1.0",
+    "sha256": "4cb2b5bfc3066ed345c4a344e20b4381c24e8157fb10322078de55138472fef5"
+  },
+  {
+    "name": "Old linden",
+    "caption": "The old linden, still bare",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Gro%C3%9Fe_Linde_Teuchatz.jpg",
+    "author": "Rainer Lippert",
+    "license": "CC0 1.0",
+    "sha256": "b3c40cbaedd664bf5533b89605076de46d9410dd88a8a5e383abf7da97ee5fc6"
+  },
+  {
+    "name": "Horse race",
+    "caption": "Riders crossing the plain",
+    "chapter": "High ground",
+    "source": "https://commons.wikimedia.org/wiki/File:Naadam_2023_-_Horse_racing_12.jpg",
+    "author": "Bernard Gagnon",
+    "license": "CC0 1.0",
+    "sha256": "ddadfab68c137e0afbbf874f0c1b32493ae0b0b185a697316d8cd7f42431df66"
+  },
+  {
+    "name": "White lighthouse",
+    "caption": "The white lighthouse",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:HolburnHead.jpg",
+    "author": "Gestumblindi",
+    "license": "CC0 1.0",
+    "sha256": "c078071886d73eec6e3fbf35bbeb7efe6138cd041b8c40110fbc02186a3ca77d"
+  },
+  {
+    "name": "Red granite",
+    "caption": "Red granite, worn round",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:St%C3%A5ngehuvud_red_granite_cliffs_12.jpg",
+    "author": "W.carter",
+    "license": "CC0 1.0",
+    "sha256": "9efa3cac9b26d9a99e2db7aa829fa20ac994a13b6d0c80e88757508171524b24"
+  },
+  {
+    "name": "River cliffs",
+    "caption": "Where the two rivers meet",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:Confluence_of_the_rivers_Veldor-Kyrtayol_and_Shchugor.jpg",
+    "author": "Vsatinet",
+    "license": "CC0 1.0",
+    "sha256": "a239d203476d1c0534bdabe0d28a525bc381ed9a7d7f5e737bc2b13cba4fd0ec"
+  },
+  {
+    "name": "Dry coast",
+    "caption": "Cactus right down to the sea",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:El_Coco,_Coche_Island.JPG",
+    "author": "Wilfredor",
+    "license": "CC0 1.0",
+    "sha256": "16284786906a2918ae37f11e62938dfe91febc379eada8dcf849ca5e9b407706"
+  },
+  {
+    "name": "Headland",
+    "caption": "The headland from the path",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:Kullens_fyr.jpg",
+    "author": "David Castor",
+    "license": "CC0 1.0",
+    "sha256": "188e5a0cfe7e7d0c59a099f5de954e05865ad54a72caa29832a26236f03c5028"
+  },
+  {
+    "name": "Lighthouse close up",
+    "caption": "Up close",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:Kullens_fyr_2.jpg",
+    "author": "David Castor",
+    "license": "CC0 1.0",
+    "sha256": "ed983d93ecbf49f4734a8b926eae3e948e65902580f3c7ec983198737497e4e5"
+  },
+  {
+    "name": "Harbor light",
+    "caption": "Harbor light at low water",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:Rivinletto_Light_Haukipudas_Oulu_20140406.JPG",
+    "author": "Estormiz",
+    "license": "CC0 1.0",
+    "sha256": "e467e3ac3df60971e37d49c2f4fc79d9dc6e98994c583910b03ab7c8fcc13889"
+  },
+  {
+    "name": "Lake at dusk",
+    "caption": "The lake after rain",
+    "chapter": "By the water",
+    "source": "https://commons.wikimedia.org/wiki/File:Khao_Sok_National_Park_View.JPG",
+    "author": "Velatrix",
+    "license": "CC0 1.0",
+    "sha256": "70d115150742e0af7d651dea90ee146b7b87a7fc70d6b76613eb0845e263fcda"
+  },
+  {
+    "name": "Red squirrel",
+    "caption": "Lunch",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Sciurus_vulgaris_%D0%91%D0%B5%D0%BB%D0%BA%D0%B0_%D0%B2_%D0%A6%D0%9F%D0%9A%D0%B8%D0%9E_%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3_2026_02.jpg",
+    "author": "Tsyganov Sergey",
+    "license": "CC0 1.0",
+    "sha256": "0897400e534a2c3c9a96c6affad55668a674bdcce9fa8f403de686286106d309"
+  },
+  {
+    "name": "Siberian jay",
+    "caption": "A jay with no fear at all",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Perisoreus_infaustus_Kittil%C3%A4_20180418_01.jpg",
+    "author": "Estormiz",
+    "license": "CC0 1.0",
+    "sha256": "c5dfbb4adb8b78f3f43572353487d0d0a59140bdd6e0adcf107459db0ecc1fae"
+  },
+  {
+    "name": "Heron",
+    "caption": "Heron, leaving",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Ardea_cinerea_in_flight.jpg",
+    "author": "Dinkum",
+    "license": "CC0 1.0",
+    "sha256": "a4f39216e6b4561b1c44965ab55afd7062ec43b00931733697e8271086fab70e"
+  },
+  {
+    "name": "Butterfly",
+    "caption": "Wings closed, resting",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Close_wing_basking_position_of_Issoria_issaea_(Doherty,_1886)_-_Himalayan_Queen_Fritillary_WLB_IMG_9205.jpg",
+    "author": "Thamblyok",
+    "license": "CC0 1.0",
+    "sha256": "4fbbe55ee0bf229a0de2d6d067fc72cc86c745fd4eea1ef45ca686cb4b2a8056"
+  },
+  {
+    "name": "Eagle owl",
+    "caption": "An owl who had seen enough",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Eurasian_eagle-owl,_Almaty_02.jpg",
+    "author": "Bgag",
+    "license": "CC0 1.0",
+    "sha256": "4c85becc379bf0d7dfdcbe7a4c3205db04fc0a66940a70943a4074b5f42feba5"
+  },
+  {
+    "name": "Two swans",
+    "caption": "Two swans heading north",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Cygnus_cygnus_Oulu_20170417_02.jpg",
+    "author": "Estormiz",
+    "license": "CC0 1.0",
+    "sha256": "5befc926e1a3ee56ca043604e0e6d98d2b165c4d1297fc73a91d11b5353ac545"
+  },
+  {
+    "name": "Bee on hawthorn",
+    "caption": "First bee of the year",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Bee_on_whitehorn.JPG",
+    "author": "Lesekreis",
+    "license": "CC0 1.0",
+    "sha256": "2dfdc4235fd83383031b6a95aa4002dd2aee2097a750b28fe705e5cc86baa234"
+  },
+  {
+    "name": "Mantis",
+    "caption": "On the garden fence",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Tenodera_sinensis_on_a_fence.jpg",
+    "author": "Kaldari",
+    "license": "CC0 1.0",
+    "sha256": "eb48ccfd6aba63e98a7d47919670dadebd811052b40117405a64b6594a71e077"
+  },
+  {
+    "name": "Geese",
+    "caption": "Everyone facing the same way",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:%CE%A7%CE%AE%CE%BD%CE%B5%CF%82_2775.JPG",
+    "author": "C messier",
+    "license": "CC0 1.0",
+    "sha256": "ae28dd865f7e22a673b5cea6e323533c253e8a57f7ee0daf78f7a0245da80c80"
+  },
+  {
+    "name": "Beech and ferns",
+    "caption": "The green part of June",
+    "chapter": "Wild neighbors",
+    "source": "https://commons.wikimedia.org/wiki/File:Beech_and_ferns_in_Gullmarsskogen.jpg",
+    "author": "W.carter",
+    "license": "CC0 1.0",
+    "sha256": "2cf72ef254195465bd0682366b8a7c901104f283e9dac088192b481976a3454d"
+  },
+  {
+    "name": "Dovecote",
+    "caption": "The dovecote in January",
+    "chapter": "Snow",
+    "source": "https://commons.wikimedia.org/wiki/File:Taubenturm-mit-Schnee.jpg",
+    "author": "Dktue",
+    "license": "CC0 1.0",
+    "sha256": "f4796c680c3c05ca353d58ea79f8e4f9faed3cd9f3e099a6d9f71933532f83f1"
+  },
+  {
+    "name": "Snowy rooftops",
+    "caption": "Above the rooftops",
+    "chapter": "Snow",
+    "source": "https://commons.wikimedia.org/wiki/File:Schulberg_in_T%C3%BCbingen_mit_Schnee_2018.jpg",
+    "author": "Dktue",
+    "license": "CC0 1.0",
+    "sha256": "9bd656e461e78c6357c3fa7b6a8fb1d8a760e878657e69f43f206ef7c2d18bde"
+  },
+  {
+    "name": "Winter river",
+    "caption": "River between the hills",
+    "chapter": "Snow",
+    "source": "https://commons.wikimedia.org/wiki/File:Mt_Hiei_Winter.JPG",
+    "author": "Hahifuheho",
+    "license": "CC0 1.0",
+    "sha256": "4019b8cb9241c9a76e88e2f12eea5b4b473733bfe3da5095a4decc302127c1fc"
+  },
+  {
+    "name": "Snowfield",
+    "caption": "Wind on the ridge",
+    "chapter": "Snow",
+    "source": "https://commons.wikimedia.org/wiki/File:Main_Range_Track,_Kosciuszko_National_Park_12.jpg",
+    "author": "Dhx1",
+    "license": "CC0 1.0",
+    "sha256": "86cf7e1cd10b50a4e587a1c0ab9c1ba5840b5885e674b23826ee9075a4bf0b33"
+  },
+  {
+    "name": "Winter plateau",
+    "caption": "Nobody else up here",
+    "chapter": "Snow",
+    "source": "https://commons.wikimedia.org/wiki/File:Main_Range_Track,_Kosciuszko_National_Park_13.jpg",
+    "author": "Dhx1",
+    "license": "CC0 1.0",
+    "sha256": "8d7cd51db1faa63baae430dc2901d8b63f04ec47ca7efeac6a79df4e9568e509"
+  },
+  {
+    "name": "Forest church",
+    "caption": "The church in the forest",
+    "chapter": "Snow",
+    "source": "https://commons.wikimedia.org/wiki/File:Sankt_Antonius_Herrenwies-Forbach_2020-03-15_01.jpg",
+    "author": "Leonhard Lenz",
+    "license": "CC0 1.0",
+    "sha256": "e40d7fb4ce980e051f6cfd21b37dbd55abb71d0974b2be87c6a38e2e709f977e"
+  }
+]

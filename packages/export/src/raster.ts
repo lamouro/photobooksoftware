@@ -10,7 +10,7 @@ import type { Fonts } from '@photobook/text'
 import sharp, { type Sharp } from 'sharp'
 import { bounds, overlap } from '@photobook/render'
 import type { Ink, Inks } from './inks.ts'
-import { preparePicture, type ReadOriginal } from './pictures.ts'
+import { preparePicture, printDensity, type ReadOriginal } from './pictures.ts'
 
 export type Output = { inks: Inks; fonts: Fonts; original: ReadOriginal }
 type Pixels = { width: number; height: number; channels: number; data: Uint8Array }
@@ -197,26 +197,58 @@ function shadowBounds(item: PrintedItem & { kind: 'shadow' }): Box {
   }
 }
 
+type Size = { width: number; height: number }
+
+const fit = (x: number, y: number, most: number) =>
+  Math.min(most, Math.max(1, Math.round(Math.hypot(x, y))))
+
+export function pixelsIn([a, b, c, d]: Matrix, most: Size): Size {
+  return { width: fit(a, b, most.width), height: fit(c, d, most.height) }
+}
+
+export function resizeInks(bytes: Buffer, size: Size, channels: number): Promise<Buffer> {
+  const picture = sharp(bytes, { limitInputPixels: false }).resize({ ...size, fit: 'fill' })
+  return (channels === 4 ? picture.pipelineColourspace('cmyk').toColourspace('cmyk') : picture)
+    .raw()
+    .toBuffer()
+}
+
 async function drawPhoto(raster: Raster, item: PhotoItem, output: Output): Promise<void> {
   const { inks, original } = output
-  const picture = await preparePicture(await original(item.photoId), item, raster.density)
-  if (!picture) return
-  const { part, width, height, image, alpha } = picture
-  const data = await inks.apply(image).raw().toBuffer()
   const { matrix, picture: placed, clip, opacity } = item
+  const isRough = raster.channels === 4 && raster.density < printDensity
+  const density = isRough ? printDensity : raster.density
+  const picture = await preparePicture(await original(item.photoId), item, density)
+  if (!picture) return
+  const { part, image, alpha } = picture
+  const fine = { width: picture.width, height: picture.height }
+  const cut: Matrix = [part.width, 0, 0, part.height, part.x, part.y]
+  const upright = [matrix, placed, cut].reduce(multiply)
+  const size = isRough ? pixelsIn(multiply(raster.matrix, upright), fine) : fine
+  const inked = inks.apply(image)
+  const data = isRough
+    ? await resizeInks(await inked.jpeg({ quality: 100 }).toBuffer(), size, raster.channels)
+    : await inked.raw().toBuffer()
+  const seeThrough =
+    alpha && isRough
+      ? await sharp(alpha, { raw: { ...fine, channels: 1 } })
+          .resize({ ...size, fit: 'fill' })
+          .extractChannel(0)
+          .raw()
+          .toBuffer()
+      : alpha
   const edge = `<clipPath id="picture"><path transform="matrix(${placed.join(' ')})" d="${unitSquare}"/></clipPath>`
   const shape = `<path clip-path="url(#picture)" d="${outline(clip)}"/>`
   const mask = await coverage(
     raster,
     `${edge}<g transform="matrix(${matrix.join(' ')})">${shape}</g>`,
   )
-  const cut: Matrix = [part.width, 0, 0, part.height, part.x, part.y]
   stamp(
     raster,
     mask,
-    [matrix, placed, cut].reduce(multiply),
-    { width, height, channels: raster.channels, data },
-    { alpha, opacity },
+    upright,
+    { ...size, channels: raster.channels, data },
+    { alpha: seeThrough, opacity },
   )
 }
 

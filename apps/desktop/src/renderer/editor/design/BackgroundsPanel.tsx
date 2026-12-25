@@ -148,7 +148,7 @@ export function BackgroundsPanel({ desk }: { desk: Desk }) {
       )}
       {!targets.length && <p className="hint">{text.locked}</p>}
       <section aria-label={text.colors}>
-        <h3>{text.colors}</h3>
+        <h2>{text.colors}</h2>
         <div className="design-cards swatches">
           <Swatch
             book={book}
@@ -184,7 +184,7 @@ export function BackgroundsPanel({ desk }: { desk: Desk }) {
       </section>
       {(!isCover || part === 'sheet') && (
         <section aria-label={text.patterns}>
-          <h3>{text.patterns}</h3>
+          <h2>{text.patterns}</h2>
           <div className="design-cards swatches">
             {patternNames.map((pattern) => (
               <Swatch
@@ -201,7 +201,7 @@ export function BackgroundsPanel({ desk }: { desk: Desk }) {
         </section>
       )}
       <section aria-label={text.photo}>
-        <h3>{text.photo}</h3>
+        <h2>{text.photo}</h2>
         {wanted === 'both' && !isCover && (
           <Switch label={text.across} checked={isAcross} onChange={setAcross} />
         )}

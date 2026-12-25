@@ -1,0 +1,47 @@
+type Shortcut = { keys: string; does: string }
+
+export const shortcuts: Record<string, Shortcut[]> = {
+  Books: [
+    { keys: 'Ctrl+N', does: 'New book' },
+    { keys: 'Ctrl+O', does: 'Open book' },
+    { keys: 'F5', does: 'Preview' },
+    { keys: 'Ctrl+E', does: 'Export' },
+    { keys: 'F1', does: 'This list' },
+  ],
+  Editing: [
+    { keys: 'Ctrl+Z', does: 'Undo' },
+    { keys: 'Ctrl+Y', does: 'Redo' },
+    { keys: 'Ctrl+C', does: 'Copy' },
+    { keys: 'Ctrl+X', does: 'Cut' },
+    { keys: 'Ctrl+V', does: 'Paste' },
+    { keys: 'Ctrl+Shift+V', does: 'Paste in place' },
+    { keys: 'Ctrl+D', does: 'Duplicate' },
+    { keys: 'Delete', does: 'Delete what is selected' },
+    { keys: 'Ctrl+A', does: 'Select everything on the page' },
+    { keys: 'Ctrl+F', does: 'Find and replace' },
+    { keys: 'Esc', does: 'Leave a crop, words or a group' },
+  ],
+  Arranging: [
+    { keys: 'Arrows', does: 'Move one step' },
+    { keys: 'Shift+Arrows', does: 'Move ten steps' },
+    { keys: 'Enter', does: 'Crop a photo or edit words' },
+    { keys: 'Ctrl+G', does: 'Group' },
+    { keys: 'Ctrl+Shift+G', does: 'Ungroup' },
+    { keys: 'Ctrl+]', does: 'Bring forward' },
+    { keys: 'Ctrl+[', does: 'Send backward' },
+    { keys: 'Ctrl+L', does: 'Lock or unlock' },
+    { keys: 'T', does: 'Add text' },
+    { keys: 'P', does: 'Add a photo frame' },
+  ],
+  Looking: [
+    { keys: 'Page Up', does: 'Previous pages' },
+    { keys: 'Page Down', does: 'Next pages' },
+    { keys: 'Ctrl+0', does: 'Fit the spread' },
+    { keys: 'Ctrl+1', does: 'Zoom to 100%' },
+    { keys: 'Ctrl+wheel', does: 'Zoom at the pointer' },
+    { keys: 'Space+drag', does: 'Move the view' },
+    { keys: 'W', does: 'Trimmed view' },
+    { keys: 'Ctrl+;', does: 'Guides on or off' },
+    { keys: 'Ctrl+\\', does: 'Left panel on or off' },
+  ],
+}

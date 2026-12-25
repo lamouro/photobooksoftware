@@ -1,0 +1,85 @@
+.help-page {
+  font-size: var(--type-15);
+  line-height: 1.5;
+}
+
+.help-page strong {
+  font-weight: 600;
+}
+
+.help-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.shortcuts {
+  columns: 2;
+  column-gap: var(--space-6);
+  font-size: var(--type-13);
+}
+
+.shortcuts section {
+  margin-bottom: var(--space-4);
+  break-inside: avoid;
+}
+
+.shortcuts h3 {
+  margin: 0;
+  font-size: var(--type-13);
+  font-weight: 600;
+}
+
+.shortcuts dl {
+  margin: 0;
+}
+
+.shortcuts dl div {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.shortcuts dd {
+  margin: 0;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.shortcuts kbd {
+  font: inherit;
+}
+
+.tip {
+  box-sizing: border-box;
+  width: var(--panel-width);
+  margin: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-dialog);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline;
+}
+
+.tip p {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-15);
+}
+
+.tip div {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tip span {
+  flex: 1;
+  color: var(--text-2);
+  font-size: var(--type-12);
+}

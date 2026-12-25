@@ -267,6 +267,16 @@ export class BookSession {
     this.checking = this.checkOriginals()
   }
 
+  findAgain(change: Change, path: string): SaveReply {
+    const { path: before } = this.attached
+    if (!isBookAt(path, this.book.id)) return { saved: false, reason: 'moved' }
+    this.attached.path = realpathSync.native(path)
+    const reply = this.save(change)
+    if (reply.saved) attempt(() => this.shelf.backups.claim(this.book.id, this.path))
+    else this.attached.path = before
+    return reply
+  }
+
   async saveElsewhere(change: Change, path: string): Promise<MovedReply> {
     const next = this.changed(change)
     const { stored } = this.photos

@@ -99,7 +99,7 @@ export function ThemesPanel({ desk }: { desk: Desk }) {
           }}
         />
         <section aria-label={text.themeColors}>
-          <h3>{text.themeColors}</h3>
+          <h2>{text.themeColors}</h2>
           {theme ? (
             <>
               <div className="theme-colors">
@@ -117,7 +117,7 @@ export function ThemesPanel({ desk }: { desk: Desk }) {
                   {text.hardToRead(hard.join(', '))}
                 </p>
               )}
-              <h3>{text.colorSets}</h3>
+              <h2>{text.colorSets}</h2>
               <div className="color-sets">
                 {known
                   .filter(({ colors }) => colors.length === theme.colors.length)

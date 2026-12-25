@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { GooglePasted, GoogleProblem } from '../../shared/google.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
+import { Steps } from '../ui/Steps.tsx'
 import { text } from '../text.ts'
 import './google.css'
 import { useGoogleState } from './useGoogleState.ts'
@@ -12,30 +13,16 @@ type Note =
   | { about: 'test'; problem: GoogleProblem | null }
   | { about: 'signOut'; isRevoked: boolean }
 
-function Guide() {
-  return (
-    <ol className="google-steps">
-      {words.steps.map(({ title, help, open, picture }) => (
-        <li key={title}>
-          <div className="google-step">
-            <h4>{title}</h4>
-            <p>{help}</p>
-            {open && (
-              <Button onClick={() => void window.google.openPage(open.page)}>{open.name}</Button>
-            )}
-          </div>
-          <div className="google-picture" aria-hidden>
-            <b>{picture.title}</b>
-            {picture.lines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            {picture.button && <i>{picture.button}</i>}
-          </div>
-        </li>
-      ))}
-    </ol>
-  )
-}
+const Guide = () => (
+  <Steps
+    steps={words.steps.map(({ open, ...step }) => ({
+      ...step,
+      ...(open && {
+        action: <Button onClick={() => void window.google.openPage(open.page)}>{open.name}</Button>,
+      }),
+    }))}
+  />
+)
 
 function NoteBar({ note }: { note: Note }) {
   if (note.about === 'paste') {

@@ -1,9 +1,8 @@
 import { type Matrix, multiply } from '@photobook/core'
 import { create, type Font } from 'fontkit'
-import sharp from 'sharp'
 import { apply } from '@photobook/render'
 import type { Ink } from './inks.ts'
-import { coverage, paint, type Raster, stamp, unitSquare } from './raster.ts'
+import { coverage, paint, pixelsIn, type Raster, resizeInks, stamp, unitSquare } from './raster.ts'
 import { type Dictionary, type PdfFile, readCommands, type Value } from './read-pdf.ts'
 
 type State = { matrix: Matrix; clips: string[]; fill: Ink; stroke: Ink; line: number }
@@ -11,9 +10,6 @@ export type Findings = { problems: Set<PdfProblem>; density: number }
 export type PdfProblem = 'font' | 'color' | 'transparency' | 'resolution' | 'content'
 
 const highestDensity = 303
-
-const fit = (x: number, y: number, most: number) =>
-  Math.min(most, Math.max(1, Math.round(Math.hypot(x, y))))
 
 export class Replay {
   readonly #file: PdfFile
@@ -60,20 +56,11 @@ export class Replay {
     )
     findings.density = Math.min(findings.density, ...densities)
     if (Math.max(...densities) > highestDensity) problems.add('resolution')
-    const inPixels = multiply(raster.matrix, state.matrix)
-    const size = {
-      width: fit(inPixels[0], inPixels[1], Number(Width)),
-      height: fit(inPixels[2], inPixels[3], Number(Height)),
-    }
-    const picture = sharp(this.#file.stream(reference), { limitInputPixels: false }).resize({
-      ...size,
-      fit: 'fill',
+    const size = pixelsIn(multiply(raster.matrix, state.matrix), {
+      width: Number(Width),
+      height: Number(Height),
     })
-    const data = await (
-      this.#channels === 4 ? picture.pipelineColourspace('cmyk').toColourspace('cmyk') : picture
-    )
-      .raw()
-      .toBuffer()
+    const data = await resizeInks(this.#file.stream(reference), size, this.#channels)
     const mask = await coverage(raster, clipped(state, square(state.matrix)))
     const upright = multiply(state.matrix, [1, 0, 0, -1, 0, 1])
     stamp(raster, mask, upright, { ...size, channels: this.#channels, data })

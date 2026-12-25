@@ -6,3 +6,4 @@
 *.wasm binary
 .loop/ledger.jsonl merge=union
 *.gz binary
+*.pbook binary

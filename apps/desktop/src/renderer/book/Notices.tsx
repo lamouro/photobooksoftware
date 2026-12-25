@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
-import type { Editor } from '@photobook/core'
+import type { Change, Editor } from '@photobook/core'
 import type { OpenedBook } from '../../shared/books.ts'
 import { text } from '../text.ts'
 import { Button } from '../ui/Button.tsx'
@@ -30,6 +30,8 @@ export function Notices({ opened, editor, readOnly, onSavedElsewhere }: Props) {
     if (isSaved) onSavedElsewhere()
   }
 
+  const findAgain = (change: Change) => window.books.findAgain(sessionId, change)
+
   return (
     <>
       {viewing && readOnly && (
@@ -57,8 +59,14 @@ export function Notices({ opened, editor, readOnly, onSavedElsewhere }: Props) {
       )}
       {failure && !readOnly && (
         <Message kind="bad" message={text.notSaved(failure)}>
-          <Button onClick={() => void editor.retry()}>{text.tryAgain}</Button>
-          <Button onClick={() => void saveElsewhere()}>{text.saveElsewhere}</Button>
+          {failure === 'moved' ? (
+            <Button onClick={() => void editor.retry(findAgain)}>{text.findBook}</Button>
+          ) : (
+            <Button onClick={() => void editor.retry()}>{text.tryAgain}</Button>
+          )}
+          <Button onClick={() => void saveElsewhere()}>
+            {failure === 'moved' ? text.saveNewCopy : text.saveElsewhere}
+          </Button>
         </Message>
       )}
       {showing && (

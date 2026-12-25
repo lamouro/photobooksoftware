@@ -57,6 +57,7 @@
     "@types/yazl": "3.3.1",
     "@vitejs/plugin-react": "6.4.0",
     "acorn": "8.19.2",
+    "axe-core": "4.14.1",
     "electron": "45.8.2",
     "knip": "6.58.0",
     "oxlint": "1.99.0",
@@ -95,10 +96,12 @@
           "tests/books/hold-book.ts",
           "tests/books/save-often.ts",
           "tests/try-installed.ts",
-          "tests/*/harness.{ts,tsx}"
+          "tests/*/harness.{ts,tsx}",
+          "sample/*.ts"
         ],
         "project": [
           "src/**/*.{ts,tsx}!",
+          "sample/*.ts",
           "tests/**/*.ts"
         ],
         "ignoreDependencies": [
