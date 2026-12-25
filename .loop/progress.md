@@ -30,3 +30,18 @@ Nothing has run on Windows yet. The GitHub Windows job is where that happens.
 ## Finished items
 
 None yet.
+
+## Shared shapes
+
+`packages/core/src/book.ts` holds the shapes every part builds against. It was written first so that several milestones can be built at once.
+
+- Measurements are points from the top left of the trimmed page. A spread's right page has its own origin.
+- `Book.pages` holds inside pages in order: index 0 is page 1, a right-hand page. Side comes from the order and is never stored on its own.
+- `Book.cover` is one flat sheet, `kind: 'cover'`. Objects on it are measured from the top left of the trimmed sheet.
+- An object is drawn in list order, first at the back. `angle` is in degrees, clockwise, about the center of the box.
+- `Crop.x` and `Crop.y` are the photo point shown at the frame center, from 0 to 1 of the upright photo. `zoom` 1 just covers the frame, up to 4. `quarterTurns` comes before the free `angle`.
+- RGB channels are 0 to 255. CMYK channels are 0 to 100. Fades, opacities and look strengths are 0 to 1, and brightness, contrast, warmth and saturation run from -1 to 1 with 0 unchanged.
+- `cornerRadius` is a percentage, 0 to 50, of the shorter side.
+- `lineSpacing` is a multiple of the text size. `letterSpacing` is in thousandths of the text size.
+- Pixels never travel with a `Book`. They are read by photo ID or fingerprint.
+- Dates are ISO strings. `takenAt` has no time zone unless the photo states one.
