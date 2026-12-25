@@ -40,6 +40,7 @@ type Props = {
   onCommit: (commands: Command[], name: string) => boolean
   onCrop: (cropping: Cropping | null) => void
   onAcceptCrop: () => void
+  onMove: () => void
   onField: (field: FieldName) => void
 }
 
@@ -71,6 +72,7 @@ export function SelectionPanel(props: Props) {
           }
           onCrop={props.onCrop}
           onAcceptCrop={props.onAcceptCrop}
+          onMove={props.onMove}
           onFill={(area) => {
             const [frame] = frames
             if (frame) onCommit(fillWith(book, spread, frame.id, area), text.steps.fill)

@@ -53,6 +53,7 @@ type Props = {
   onCrop: (cropping: Cropping | null) => void
   onAcceptCrop: () => void
   onFill: (area: 'page' | 'spread') => void
+  onMove: () => void
 }
 
 const icons = { good: CircleCheck, fair: TriangleAlert, poor: CircleAlert }
@@ -73,6 +74,7 @@ export function FramePanel({
   onCrop,
   onAcceptCrop,
   onFill,
+  onMove,
 }: Props) {
   const [frame] = frames
   if (!frame) return null
@@ -205,6 +207,11 @@ export function FramePanel({
               color={frame.background ?? white}
               onChange={(background) => onChange(() => ({ background }), 'frame', 'background')}
             />
+          )}
+          {!book.wall && (
+            <Button kind="quiet" disabled={frames.length > 1} onClick={onMove}>
+              {text.movePhoto}
+            </Button>
           )}
           <Button
             kind="quiet"

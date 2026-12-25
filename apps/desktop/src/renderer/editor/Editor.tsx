@@ -55,6 +55,8 @@ import {
   changeSpec,
   continueOnNextPage,
   growToFit,
+  movePhoto,
+  placeOnPage,
   shrinkToFit,
 } from '@photobook/layouts'
 import { replaceText, setStyle, type TextMatch, wholeRange } from '@photobook/text'
@@ -76,6 +78,7 @@ import { clipType, readClip } from './clip.ts'
 import './Editor.css'
 import { movable, objectsOn } from './gestures.ts'
 import { LayersPanel } from './LayersPanel.tsx'
+import { MoveDialog } from './MoveDialog.tsx'
 import { describeObjects } from './names.ts'
 import { PagePanel } from './PagePanel.tsx'
 import { PageTools } from './PageTools.tsx'
@@ -85,6 +88,7 @@ import { BackgroundsPanel } from './design/BackgroundsPanel.tsx'
 import { commitCover, type Desk } from './design/desk.ts'
 import { LayoutsPanel } from './design/LayoutsPanel.tsx'
 import { text as designText } from './design/text.ts'
+import { allLayouts } from './design/saved.ts'
 import { ThemesPanel } from './design/ThemesPanel.tsx'
 import { Tray } from './design/Tray.tsx'
 import { PageStrip } from './pages/PageStrip.tsx'
@@ -103,6 +107,7 @@ import { useTyping } from './text/useTyping.ts'
 import { words } from './text/words.ts'
 import { MoreMenu, TopBar } from './TopBar.tsx'
 import { dropUse } from '../library/dragging.ts'
+import { text as shared } from '../text.ts'
 import { Message, Messages } from '../ui/Messages.tsx'
 import type { MenuItem } from '../ui/Menu.tsx'
 
@@ -188,6 +193,8 @@ export function Editor({
   const [isMeasuring, setMeasuring] = useState(false)
   const [isPastingInPlace, setPastingInPlace] = useState(false)
   const [isFinding, setFinding] = useState(false)
+  const [aimedId, setAimedId] = useState<Id | null>(null)
+  const [movingId, setMovingId] = useState<Id | null>(null)
   const drawable = useFonts(book)
   const live = useLive()
   const [lastPlaced, setLastPlaced] = useState('')
@@ -322,6 +329,18 @@ export function Editor({
   function drop(photoIds: Id[], at: Point) {
     const { commands, ids } = dropPhotos(book, spread, photoIds, at)
     commit(commands, 'place', { ids })
+  }
+  function putOnPage(commands: Command[], name: StepName) {
+    if (readOnly) setRefusal(shared.notSaved('viewing'))
+    else if (commands.length) commit(commands, name)
+    else setRefusal(designText.locked)
+  }
+  function moveTo(frameId: Id, pageId: Id) {
+    const page = [book.cover, ...spreadsOf(book).flatMap(spreadPages)].find(
+      ({ id }) => id === pageId,
+    )
+    if (page?.objects.some(({ id }) => id === frameId)) return
+    putOnPage(movePhoto(book, frameId, pageId, allLayouts(book)), 'movePhoto')
   }
   async function dropFiles(files: FileList, at: Point) {
     if (readOnly) return
@@ -757,6 +776,8 @@ export function Editor({
                 onAcceptCrop={acceptCrop}
                 onCommit={(commands, name, ids) => commit(commands, name, ids ? { ids } : {})}
                 onDrop={drop}
+                onAim={setAimedId}
+                onMove={moveTo}
                 onUse={(at) => dropUse(pageUnder(spread, at.x).id, at)}
                 onDropFiles={(files, at) => void dropFiles(files, at)}
               >
@@ -846,6 +867,7 @@ export function Editor({
                         onCrop={setCropping}
                         onAcceptCrop={acceptCrop}
                         onField={addField}
+                        onMove={() => setMovingId(selection[0] ?? null)}
                       />
                     ) : (
                       areSettingsOpen && (
@@ -875,7 +897,14 @@ export function Editor({
             )}
           </div>
         </div>
-        <PageStrip desk={desk} />
+        <PageStrip
+          desk={desk}
+          aimedId={aimedId}
+          onAim={setAimedId}
+          onPhotos={(photoIds, pageId) =>
+            putOnPage(placeOnPage(book, pageId, photoIds, allLayouts(book)), 'place')
+          }
+        />
       </div>
       <StatusBar
         book={book}
@@ -894,6 +923,13 @@ export function Editor({
           kind="warn"
           message={text.lostPhotos(lostPhotos)}
           onClose={() => setLostPhotos(0)}
+        />
+      )}
+      {movingId && (
+        <MoveDialog
+          book={book}
+          onMove={(pageId) => moveTo(movingId, pageId)}
+          onClose={() => setMovingId(null)}
         />
       )}
       {isMeasuring && (

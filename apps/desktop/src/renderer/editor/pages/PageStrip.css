@@ -109,9 +109,35 @@
   box-shadow: 0 var(--space-1) 0 var(--accent);
 }
 
+.strip-page > * {
+  pointer-events: none;
+}
+
+.strip-page[data-aimed] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
 .strip-picture {
   display: grid;
+  position: relative;
   border: 1px solid var(--line);
+}
+
+.strip-page[data-aimed] .strip-picture::after {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  outline: var(--space-1) solid var(--accent);
+  content: '';
+}
+
+.strip-page[data-aimed='right'] .strip-picture::after {
+  inset-inline-end: 0;
+}
+
+.strip-page:not(.strip-both) .strip-picture::after {
+  width: 100%;
 }
 
 .strip-name {

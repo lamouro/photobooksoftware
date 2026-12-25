@@ -17,7 +17,7 @@ export {
   respace,
   shufflePhotos,
 } from './apply.ts'
-export { changePhotoCount, photoCount, tryAnother } from './one-page.ts'
+export { changePhotoCount, movePhoto, photoCount, placeOnPage, tryAnother } from './one-page.ts'
 export {
   type Pick,
   pickPhotos,

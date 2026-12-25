@@ -1,18 +1,28 @@
 import {
   allPages,
+  applyCommands,
   type Book,
+  center,
   type Command,
+  dropPhotos,
   facingPages,
   type Id,
   type Layout,
+  newId,
   type Page,
+  type PageObject,
   type Photo,
+  plainCrop,
+  spreadAt,
+  spreadIndexOf,
+  swapPhotos,
+  trimBox,
 } from '@photobook/core'
 import { applyLayout, captionsOn, hasWords, movablePhotos, photosHeld } from './apply.ts'
 import { inOrder } from './chapters.ts'
 import { Filler, isWordless } from './fill.ts'
 import { photoSlots } from './layout.ts'
-import { isFrame, isText, pagesFor } from './objects.ts'
+import { isFrame, isOtherHalf, isPartOf, isText, pagesFor } from './objects.ts'
 import { poorPhotos, scorePhotos } from './quality.ts'
 import { trayOf, unusedNear, withTray } from './tray.ts'
 
@@ -71,6 +81,8 @@ function arrangeIn(book: Book, page: Page, { layout, photoIds }: Way): Command[]
 
 const framesOn = (page: Page) => page.objects.filter(isFrame)
 const isEmpty = ({ photoId }: { photoId: Id | null }) => !photoId
+const spacesOn = (page: Page) =>
+  framesOn(page).filter((frame) => isEmpty(frame) && !frame.locked && !frame.hidden)
 
 export const photoCount = (book: Book, page: Page): number =>
   photosHeld(book, page.id, 'page').length + framesOn(page).filter(isEmpty).length
@@ -120,9 +132,129 @@ export function tryAnother(book: Book, pageId: Id, layouts: Layout[]): Command[]
   const [page] = pagesFor(book, pageId, 'page')
   if (!page || page.locked || page.kind === 'cover') return []
   const own = inOrder(photosOf(book, movablePhotos(book, [page])), 'date')
-  const spaces = framesOn(page).filter((frame) => isEmpty(frame) && !frame.locked).length
+  const spaces = spacesOn(page).length
   const ways = waysToHold(book, page, layouts, own.length + spaces, own)
   const now = ways.findIndex(({ layout }) => layout.id === page.layoutId)
   const way = ways[(now + 1) % Math.max(1, ways.length)]
   return way && way.layout.id !== page.layoutId ? arrangeIn(book, page, way) : []
+}
+
+type Step = (book: Book) => Command[]
+
+function inTurn(book: Book, steps: Step[]): Command[] {
+  let now = book
+  return steps.flatMap((step) => {
+    const commands = step(now)
+    now = applyCommands(now, commands)
+    return commands
+  })
+}
+
+const spreadOf = (book: Book, pageId: Id) => spreadAt(book, spreadIndexOf(book, pageId))!
+
+function rearrange(book: Book, pageId: Id, layouts: Layout[], more: Id[] = []): Command[] {
+  const [page] = pagesFor(book, pageId, 'page')
+  if (!page || page.kind === 'cover') return []
+  const photos = photosOf(book, [...movablePhotos(book, [page]), ...more])
+  const wanted = photos.length + spacesOn(page).length
+  if (!wanted) return []
+  const counts = layouts
+    .filter(({ kind }) => kind === 'page')
+    .map((layout) => photoSlots(layout).length)
+    .filter((count) => count >= wanted)
+  const [way] = waysToHold(book, page, layouts, Math.min(...counts), photos)
+  const middle = center(trimBox(book, page))
+  return way
+    ? arrangeIn(book, page, way)
+    : dropPhotos(book, spreadOf(book, pageId), more, middle, null).commands
+}
+
+const freeSpaces = (book: Book, page: Page) =>
+  spacesOn(page).filter((frame) => !isPartOf(facingPages(book, page.id) ?? [page], frame))
+
+export function placeOnPage(book: Book, pageId: Id, photoIds: Id[], layouts: Layout[]): Command[] {
+  const [page] = pagesFor(book, pageId, 'page')
+  if (!page || page.locked) return []
+  const spaces = freeSpaces(book, page)
+  const more = photoIds.slice(spaces.length)
+  const middle = center(trimBox(book, page))
+  return inTurn(book, [
+    () =>
+      allPages(book).flatMap(({ id, tray }): Command[] =>
+        tray?.some((photoId) => photoIds.includes(photoId))
+          ? [
+              {
+                type: 'changePage',
+                pageId: id,
+                values: { tray: tray.filter((photoId) => !photoIds.includes(photoId)) },
+              },
+            ]
+          : [],
+      ),
+    ...spaces.map(
+      ({ id }, index): Step =>
+        (now) =>
+          dropPhotos(now, spreadOf(now, pageId), photoIds.slice(index, index + 1), middle, id)
+            .commands,
+    ),
+    (now) => (more.length ? rearrange(now, pageId, layouts, more) : []),
+  ])
+}
+
+export function movePhoto(book: Book, frameId: Id, pageId: Id, layouts: Layout[]): Command[] {
+  const from = allPages(book).find(({ objects }) => objects.some(({ id }) => id === frameId))
+  if (!from) return []
+  const frame = framesOn(from).find(({ id }) => id === frameId)
+  const [to] = pagesFor(book, pageId, 'page')
+  if (!frame?.photoId || frame.locked || !to || to.locked || to === from) return []
+  const { photoId } = frame
+  const facing = facingPages(book, from.id) ?? [from]
+  const isAcross = isPartOf(facing, frame)
+  const isPiece = (object: PageObject) =>
+    object === frame || (isAcross && isOtherHalf(object, frame))
+  const left = facing.filter(({ objects }) => objects.some(isPiece))
+  if (left.some(({ locked, objects }) => locked || objects.some((o) => isPiece(o) && o.locked))) {
+    return []
+  }
+  const moved = { ...frame, id: newId(), groupId: null, captionId: null }
+  const [space] = freeSpaces(book, to)
+  const arrive: Step[] = isAcross
+    ? [(now) => placeOnPage(now, pageId, [photoId], layouts)]
+    : [
+        () => [{ type: 'addObjects', pageId, objects: [moved] }],
+        (now) =>
+          space
+            ? [
+                ...swapPhotos(now, spreadOf(now, pageId), moved.id, space.id),
+                { type: 'deleteObjects', pageId, objectIds: [moved.id] },
+              ]
+            : rearrange(now, pageId, layouts),
+      ]
+  return inTurn(book, [
+    () =>
+      left.map(({ id, kind, objects }): Command => {
+        if (kind === 'cover') {
+          const emptied = { photoId: null, crop: plainCrop }
+          return { type: 'changeObjects', pageId: id, objects: { [frameId]: emptied } }
+        }
+        const pieces = objects.filter(isPiece)
+        const captions = objects.filter(
+          (object) =>
+            isText(object) &&
+            !hasWords(book, object) &&
+            pieces.some((piece) => isFrame(piece) && piece.captionId === object.id),
+        )
+        return {
+          type: 'deleteObjects',
+          pageId: id,
+          objectIds: [...pieces, ...captions].map((object) => object.id),
+        }
+      }),
+    ...left.map(
+      ({ id }): Step =>
+        (now) =>
+          rearrange(now, id, layouts),
+    ),
+    ...arrive,
+  ])
 }

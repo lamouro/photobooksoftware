@@ -9,6 +9,7 @@ import {
   moveSpread,
   pageLimits,
   type Spread,
+  spreadIndexOf,
   spreadPages,
   spreadsOf,
   swapSides,
@@ -23,17 +24,20 @@ import {
   Plus,
   StickyNote,
 } from 'lucide-react'
-import { type DragEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type DragEvent, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { draggedPhotos, hasPhotos } from '../../library/dragging.ts'
 import { Button } from '../../ui/Button.tsx'
 import { IconButton } from '../../ui/IconButton.tsx'
 import { Menu } from '../../ui/Menu.tsx'
 import { commitCover, type Desk } from '../design/desk.ts'
 import { text as shared } from '../text.ts'
+import { pageAt } from './aim.ts'
 import { type Scene, shapeOf } from './draw.ts'
 import './PageStrip.css'
 import { ScenePicture, useStable } from './ScenePicture.tsx'
 import { text } from './text.ts'
 
+const holdToOpen = 700
 const dragType = 'application/x-photobook-spread'
 type Mark = 'before' | 'after'
 
@@ -44,9 +48,12 @@ type SpreadProps = {
   isCurrent: boolean
   isTall: boolean
   mark: Mark | undefined
+  aimed: 'left' | 'right' | undefined
   onOpen: () => void
   onMark: (mark: Mark | null) => void
   onDrop: (from: number, mark: Mark) => void
+  onAim: (pageId: Id | null) => void
+  onPhotos: (photoIds: Id[], pageId: Id) => void
 }
 
 function sideAt({ clientY, currentTarget }: DragEvent): Mark {
@@ -55,7 +62,8 @@ function sideAt({ clientY, currentTarget }: DragEvent): Mark {
 }
 
 function SpreadButton(props: SpreadProps) {
-  const { index, sessionId, isCurrent, isTall, mark, onOpen, onMark, onDrop } = props
+  const { index, sessionId, isCurrent, isTall, mark, aimed } = props
+  const { onOpen, onMark, onDrop, onAim, onPhotos } = props
   const scene = useStable(props.scene)
   const make = useCallback(() => scene, [scene])
   const { book } = props.scene
@@ -81,15 +89,33 @@ function SpreadButton(props: SpreadProps) {
       aria-current={isCurrent ? 'page' : undefined}
       title={details || undefined}
       data-drop={mark}
+      data-aimed={aimed}
+      data-page-ids={pages.map(({ id }) => id).join(' ')}
       draggable={isWholeSpread(props.scene.spread)}
       onDragStart={(event) => event.dataTransfer.setData(dragType, String(index))}
       onDragOver={(event) => {
+        if (hasPhotos(event)) {
+          event.preventDefault()
+          event.dataTransfer.dropEffect = 'copy'
+          onAim(pageAt(event))
+          return
+        }
         if (!event.dataTransfer.types.includes(dragType)) return
         event.preventDefault()
         onMark(sideAt(event))
       }}
-      onDragLeave={() => onMark(null)}
+      onDragLeave={() => {
+        onMark(null)
+        onAim(null)
+      }}
       onDrop={(event) => {
+        const pageId = pageAt(event)
+        if (hasPhotos(event) && pageId) {
+          event.preventDefault()
+          onAim(null)
+          onPhotos(draggedPhotos(event), pageId)
+          return
+        }
         if (!event.dataTransfer.types.includes(dragType)) return
         event.preventDefault()
         onDrop(Number(event.dataTransfer.getData(dragType)), sideAt(event))
@@ -111,9 +137,14 @@ function SpreadButton(props: SpreadProps) {
   )
 }
 
-type Props = { desk: Desk }
+type Props = {
+  desk: Desk
+  aimedId: Id | null
+  onAim: (pageId: Id | null) => void
+  onPhotos: (photoIds: Id[], pageId: Id) => void
+}
 
-export function PageStrip({ desk }: Props) {
+export function PageStrip({ desk, aimedId, onAim, onPhotos }: Props) {
   const { book, spread, spreadIndex, sessionId, readOnly, commit, open, tell } = desk
   const [isTall, setTall] = useState(true)
   const [mark, setMark] = useState<{ index: number; side: Mark } | null>(null)
@@ -129,6 +160,16 @@ export function PageStrip({ desk }: Props) {
     if (nav.current) watcher.observe(nav.current)
     return () => watcher.disconnect()
   }, [spreadIndex])
+
+  const aimedIndex = aimedId === null ? null : spreadIndexOf(book, aimedId)
+  const openAimed = useEffectEvent(() => {
+    if (aimedIndex !== null && aimedIndex !== spreadIndex) open(aimedIndex)
+  })
+  useEffect(() => {
+    if (aimedIndex === null) return undefined
+    const wait = setTimeout(() => openAimed(), holdToOpen)
+    return () => clearTimeout(wait)
+  }, [aimedIndex])
 
   const change = (commands: Command[], name: string, next: number) => {
     if (!commands.length) return
@@ -155,6 +196,9 @@ export function PageStrip({ desk }: Props) {
       isCurrent={index === spreadIndex}
       isTall={isTall}
       mark={mark?.index === index ? mark.side : undefined}
+      aimed={index === aimedIndex ? (shown.left?.id === aimedId ? 'left' : 'right') : undefined}
+      onAim={onAim}
+      onPhotos={onPhotos}
       onOpen={() => open(index)}
       onMark={(side) => setMark(side && { index, side })}
       onDrop={(from, side) => {

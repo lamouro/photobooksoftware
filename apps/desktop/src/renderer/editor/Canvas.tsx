@@ -18,6 +18,7 @@ import {
   type Id,
   type Page,
   type PageObject,
+  pageUnder,
   panCrop,
   type PhotoFrame,
   type PlacedGuide,
@@ -78,6 +79,7 @@ import {
   turnHandle,
 } from './Overlay.tsx'
 import { PageShape } from './PageShape.tsx'
+import { pageAt } from './pages/aim.ts'
 import { type PhotoAddress, usePictures } from './pictures.ts'
 import { type Live, type Preview, previewOn, usePreview } from './preview.ts'
 import { useColors, usePixelRatio } from './resources.ts'
@@ -119,6 +121,8 @@ type Props = {
   onAcceptCrop: () => void
   onCommit: (commands: Command[], name: StepName | (string & {}), selection?: Id[]) => void
   onDrop: (photoIds: Id[], at: Point) => void
+  onAim: (pageId: Id | null) => void
+  onMove: (frameId: Id, pageId: Id) => void
   onUse: (at: Point) => void
   onDropFiles: (files: FileList, at: Point) => void
 }
@@ -130,6 +134,7 @@ type Active = {
   gesture: Gesture | null
   pan: View | null
   isMoving: boolean
+  photo?: Id | null
   isInText?: boolean
   release: (() => void) | null
 }
@@ -432,6 +437,12 @@ export function Canvas(props: Props) {
     return 'default'
   }
 
+  const hasTurned = (photo: Id) => !objectsOn(scene, [photo]).length
+  const pageBelow = (event: PointerEvent) =>
+    wrapper.current?.contains(document.elementFromPoint(event.clientX, event.clientY))
+      ? pageUnder(spread, toSpread(view, screenPoint(event)).x).id
+      : null
+
   function drag(event: PointerEvent<HTMLDivElement>) {
     const point = screenPoint(event)
     const now = active.current
@@ -440,7 +451,19 @@ export function Canvas(props: Props) {
       return
     }
     if (!now.isMoving && near(point, now.from, startAfter)) return
+    if (!now.isMoving && (now.name === 'move' || now.name === 'swap')) {
+      now.photo = only?.kind === 'photo' && only.photoId ? only.id : null
+    }
     now.isMoving = true
+    if (now.photo) {
+      const aimed = pageAt(event)
+      props.onAim(aimed)
+      if (aimed || hasTurned(now.photo)) {
+        const carried = toSpread(view, point)
+        live.set({ commands: [], carried, madeOn: spreadPages(spread) })
+        return
+      }
+    }
     if (now.pan) {
       onView({
         ...now.pan,
@@ -458,17 +481,23 @@ export function Canvas(props: Props) {
     const result = previewOn(live, spread)
     active.current = null
     live.set(null)
+    props.onAim(null)
     if (!now || event.type === 'pointercancel') return
     if (!now.isMoving) {
       now.release?.()
       return
     }
+    if (now.photo) {
+      const isElsewhere = hasTurned(now.photo)
+      const pageId = pageAt(event) ?? (isElsewhere ? pageBelow(event) : null)
+      if (pageId) props.onMove(now.photo, pageId)
+      if (pageId || isElsewhere) return
+    }
     if (!result) return
     if (result.marquee) props.onSelect(result.selection ?? [], null)
     else if (now.name === 'swap') {
-      const from = selection[0]
-      if (from && result.target) {
-        props.onCommit(swapPhotos(book, spread, from, result.target), 'swap', [result.target])
+      if (now.photo && result.target) {
+        props.onCommit(swapPhotos(book, spread, now.photo, result.target), 'swap', [result.target])
       }
     } else if (now.name === 'guide') {
       const removed = result.commands.length ? applyCommands(book, result.commands) : book
