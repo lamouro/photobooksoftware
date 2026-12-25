@@ -4,6 +4,7 @@ import {
   type Book,
   type Box,
   corners,
+  coverGeometry,
   crisp,
   fromPoints,
   gridBoxes,
@@ -11,11 +12,11 @@ import {
   handlePoint,
   handles,
   pageLeft,
-  pageSheet,
   type PageObject,
   points,
   type Point,
   rulerMarks,
+  sheetOf,
   safeBox,
   type SnapMark,
   type Spread,
@@ -113,6 +114,99 @@ function straight(axis: Axis, at: number, from: number, to: number, look: Look):
   return [start.x, start.y, end.x, end.y]
 }
 
+function CoverGuides({ book, look }: { book: Book; look: Look }) {
+  const { colors, view } = look
+  const { sheet, panels, safe, shown, hinge, barcode } = coverGeometry(book)
+  const { trim } = sheet
+  const outer = bleedBox(sheet)
+  const top = toScreen(view, outer)
+  const bottom = toScreen(view, { x: outer.x, y: outer.y + outer.height })
+  const isWide = panels.front.width * view.scale > 160
+  const chip = (x: number, y: number, words: string, color: keyof Colors) => (
+    <Chip key={`${words} ${x}`} x={x} y={y} words={words} fill={colors[color]} colors={colors} />
+  )
+  const hinges = hinge ? [panels.spine.x - hinge, panels.front.x + hinge] : []
+  const isTight = panels.spine.width * view.scale < 40
+  return (
+    <Group>
+      <GuideBox name="bleed" box={outer} color={colors['guide-bleed']} look={look} />
+      <GuideBox
+        name="trim"
+        box={{ x: 0, y: 0, ...trim }}
+        color={colors['guide-trim']}
+        look={look}
+      />
+      {shown.map((name) => (
+        <GuideBox
+          key={name}
+          name="safe"
+          box={safe[name]}
+          color={colors['guide-safe']}
+          look={look}
+        />
+      ))}
+      {shown.slice(1).map((name) => (
+        <Line
+          key={name}
+          name="fold"
+          points={straight('x', panels[name].x, 0, trim.height, look)}
+          stroke={colors['guide-fold']}
+          strokeWidth={1}
+        />
+      ))}
+      {hinges.map((at) => (
+        <Line
+          key={at}
+          name="hinge"
+          points={straight('x', at, 0, trim.height, look)}
+          stroke={colors['guide-fold']}
+          strokeWidth={1}
+          dash={[4, 3]}
+        />
+      ))}
+      <GuideBox name="barcode" box={barcode} color={colors['guide-fold']} look={look} />
+      {isWide && (
+        <>
+          {shown.map((name) => {
+            const { x, width } = panels[name]
+            const middle = toScreen(view, { x: x + width / 2, y: 0 }).x
+            return chip(middle - 18, top.y - 22, text.panels[name], 'guide-trim')
+          })}
+          {chip(top.x, bottom.y + 4, text.marks.bleed, 'guide-bleed')}
+          {chip(
+            toScreen(view, panels.front).x + (isTight ? 4 : -14),
+            bottom.y + 4,
+            text.marks.fold,
+            'guide-fold',
+          )}
+          {hinges
+            .slice(0, 1)
+            .map((at) =>
+              chip(
+                toScreen(view, { x: at, y: 0 }).x - 42,
+                bottom.y + 4,
+                text.marks.hinge,
+                'guide-fold',
+              ),
+            )}
+          {chip(
+            toScreen(view, safe.front).x,
+            toScreen(view, { x: 0, y: safe.front.y + safe.front.height }).y - 19,
+            text.marks.safe,
+            'guide-safe',
+          )}
+          {chip(
+            toScreen(view, barcode).x,
+            toScreen(view, barcode).y,
+            text.marks.barcode,
+            'guide-fold',
+          )}
+        </>
+      )}
+    </Group>
+  )
+}
+
 type GuidesProps = { book: Book; spread: Spread; look: Look; size: Area; precise: boolean }
 
 export function Guides({ book, spread, look, size, precise }: GuidesProps) {
@@ -121,9 +215,10 @@ export function Guides({ book, spread, look, size, precise }: GuidesProps) {
   const grid = precise && book.guides?.grid.shown ? book.guides.grid : null
   const [first] = pages
   if (!first) return null
+  if (first.kind === 'cover') return <CoverGuides book={book} look={look} />
   const isPair = pages.length === 2
   const outer = pages.map((page) => {
-    const sheet = pageSheet(book, page)
+    const sheet = sheetOf(book, page)
     const box = bleedBox(sheet)
     const left = pageLeft(book, page)
     const start = isPair && left === 0 ? 0 : box.x + left

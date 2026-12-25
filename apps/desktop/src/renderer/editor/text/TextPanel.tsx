@@ -48,7 +48,9 @@ const verticals: [TextBox['verticalAlign'], LucideIcon][] = [
   ['middle', AlignVerticalJustifyCenter],
   ['bottom', AlignVerticalJustifyEnd],
 ]
-const fieldNames = Object.entries(words.fields) as [FieldName, string][]
+const fieldNames = (Object.entries(words.fields) as [FieldName, string][]).filter(
+  ([field]) => field !== 'contents',
+)
 
 export function TextPanel(props: Props) {
   const { book, boxes, typing, formatting, fields, units, precise, onBox } = props
@@ -63,7 +65,9 @@ export function TextPanel(props: Props) {
     <>
       <Section title={words.text}>
         {!typing.isOn && boxes.length === 1 && (
-          <Button onClick={props.onEdit}>{words.typeHere}</Button>
+          <Button disabled={typing.isAutomatic} onClick={props.onEdit}>
+            {words.typeHere}
+          </Button>
         )}
         {noticesFor(typing.layout).map(({ isBad, message }) => (
           <p key={message} className="text-notice">

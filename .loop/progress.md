@@ -186,6 +186,19 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Sorting: `blurryPhotos`, `photoStacks`, `scorePhotos` and `similarPhotos` read the analysis. Blur limits follow the usual sharpness of photos with the same pixel size.
 - Drafting: `planDraft` for the numbers before drafting, then `draftBook`, `redoSpread`, `autoflow`. The caller keeps the choices and the seed.
 
+## Panels: draft, pages, layouts, themes, cover and size (T-24 to T-27, T-30, T-34)
+
+- `Editor` hands every panel one `Desk` (`editor/design/desk.ts`): the book, the spread, the page last clicked, and `commit`, `open`, `tell` and `flush`. `commit` returns false and shows the reason when a command is refused, such as a page limit.
+- Spread index -1 is the cover. `spreadAt`, `spreadIndexOf`, `coverSpread` and `sheetOf` in core work for pages and cover alike.
+- Every small picture is a `Scene` (book, spread, part) drawn by `drawPage` through `editor/pages/draw.ts`, only when near the visible area. `looksSame` decides whether a picture has to be drawn again.
+- New optional book fields: `Page.tray`, `Book.header`, `Book.layouts`, `Book.endpapers`, and the field name `contents`. Layout types moved from packages/layouts to core.
+- Photos that do not fit a layout wait in `Page.tray`. `layOut` and `withTray` keep it right; use them instead of `applyLayout` for the person's own changes.
+- Saved layouts and themes live in the window's local storage (`editor/design/saved.ts`). A saved layout is copied into `Book.layouts` when it is used.
+- `books.copyWith(sessionId, change, name)` writes a changed copy beside the book. The name is for the file only, because the title is printed on the cover.
+- `resizeBook` maps every edge between bleed, trim and folds. Pages that still match their layout are laid out again when the shape changes; others are scaled and listed.
+- The last analysis message can arrive after the reply to `photos:analyse`, so the window ends its progress on whichever comes first.
+- Measured: a strip of 200 pages scrolls at 17 ms a frame, 19 ms at the 95th percentile. Applying a layout in that book takes 32 ms.
+
 ## Tests and tools
 
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.

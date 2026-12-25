@@ -1,8 +1,9 @@
+import type { Layout } from '@photobook/core'
 import { coverLayouts } from './cover-layouts.ts'
-import type { Layout } from './layout.ts'
 import { pageLayouts } from './page-layouts.ts'
 import { spreadLayouts } from './spread-layouts.ts'
 
+export type { Layout } from '@photobook/core'
 export const layouts: Layout[] = [...pageLayouts, ...spreadLayouts, ...coverLayouts]
 
 export {
@@ -16,8 +17,6 @@ export {
 } from './apply.ts'
 export { changeSpec, paintPanel, withCover } from './cover.ts'
 export {
-  type CustomLayout,
-  isCustomLayout,
   layoutFromPage,
   readLayoutFile,
   readThemeFile,
@@ -40,15 +39,15 @@ export {
   arrange,
   defaultSpacing,
   findLayout,
-  type Layout,
-  type LayoutKind,
   mirrorLayout,
   photoSlots,
   type Placement,
   spacingOf,
 } from './layout.ts'
 export { firstCrop, partCrop } from './objects.ts'
+export { isSameShape, resizeBook, type Resized } from './resize.ts'
 export { applyTheme, contrast, hardToRead, recolorTheme, themeFromBook } from './theme.ts'
+export { fillEmpty, layOut, takeFromTray, trayOf, withTray } from './tray.ts'
 export { themes } from './themes.ts'
 export {
   bitsApart,

@@ -3,10 +3,11 @@ import {
   type DragEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
-import { createEditor, type Id } from '@photobook/core'
+import { createEditor, type Editor as BookEditor, type Id } from '@photobook/core'
 import { acceptWarning } from '@photobook/render/check'
 import type { OpenedBook } from '../../shared/books.ts'
 import { AiTools } from '../ai/AiTools.tsx'
@@ -14,6 +15,7 @@ import { words } from '../ai/words.ts'
 import { CheckPanel } from '../check/CheckPanel.tsx'
 import { useCheck } from '../check/useCheck.ts'
 import { WarningCount } from '../check/WarningCount.tsx'
+import { useDrafter } from '../editor/design/Drafter.tsx'
 import { Editor } from '../editor/Editor.tsx'
 import { useTextSelection } from '../editor/text/selection.ts'
 import { isHeld } from '../export/hold.ts'
@@ -23,22 +25,100 @@ import { useSettings } from '../settings.ts'
 import { text } from '../text.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
-import { BookContext, type BookParts } from './BookContext.ts'
+import { BookContext, type BookParts, useBook } from './BookContext.ts'
 import { BookTools, type Screen } from './BookTools.tsx'
 import './BookWindow.css'
 import type { Compacted } from './Compact.tsx'
 import { ImportBar } from './ImportBar.tsx'
 import { Notices } from './Notices.tsx'
+import { useAnalysis } from './useAnalysis.ts'
 import { useCover } from './useCover.ts'
 import { useImport } from './useImport.ts'
 import { useSources } from './useSources.ts'
 
 type Shown = { opened: OpenedBook; compacted: Compacted | null }
-type Props = Shown & { onCompacted: (opened: OpenedBook, result: Compacted) => void }
+type OnCompacted = (opened: OpenedBook, result: Compacted) => void
+type Props = Shown & { onCompacted: OnCompacted }
 
 const WritingHelp = (props: Omit<ComponentProps<typeof AiTools>, 'selection'>) => (
   <AiTools {...props} selection={useTextSelection()} />
 )
+
+function Desk({ editor, onCompacted }: { editor: BookEditor; onCompacted: OnCompacted }) {
+  const { sessionId, readOnly, importer, sources } = useBook()
+  const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
+  const settings = useSettings()
+  const [screen, setScreen] = useState<Screen | null>(null)
+  const [suggested, setSuggested] = useState<{ ids: ReadonlySet<Id>; run: number } | null>(null)
+  const check = useCheck(book, sessionId, screen === 'check' || screen === 'export')
+  const drafter = useDrafter(editor, location.hash === '#draft')
+  return (
+    <>
+      <Editor
+        editor={editor}
+        sessionId={sessionId}
+        settings={settings}
+        readOnly={readOnly}
+        renderLibrary={({ place, showPage }) => (
+          <Library
+            editor={editor}
+            suggested={suggested?.ids ?? null}
+            onPlace={place}
+            onShowPage={showPage}
+          />
+        )}
+        tabsKey={suggested?.run ?? 0}
+        renderTabs={({ pageIds }) => [
+          {
+            name: words.title,
+            content: (
+              <WritingHelp
+                book={book}
+                sessionId={sessionId}
+                pageIds={pageIds}
+                readOnly={readOnly}
+                onEdit={(commands, name) => editor.edit(commands, { name })}
+                onShowPhotos={(ids) =>
+                  setSuggested((old) => ({ ids: new Set(ids), run: (old?.run ?? 0) + 1 }))
+                }
+              />
+            ),
+          },
+        ]}
+        renderActions={({ pageIds }) => (
+          <>
+            {drafter.button}
+            <BookTools
+              editor={editor}
+              pageId={pageIds[0]}
+              check={check}
+              screen={screen}
+              onScreen={setScreen}
+              onCompacted={onCompacted}
+            />
+          </>
+        )}
+        renderSide={({ showPage, enterSize }) =>
+          screen === 'check' && (
+            <CheckPanel
+              {...check}
+              readOnly={readOnly}
+              onShow={({ pageId, objectId }) => pageId && showPage(pageId, objectId)}
+              onFix={({ name, commands }) => editor.edit(commands, { name })}
+              onAccept={(warning) => editor.edit([acceptWarning(book, warning)])}
+              onHelp={(help) => (help === 'enterSize' ? enterSize() : void sources.find())}
+              onClose={() => setScreen(null)}
+            />
+          )
+        }
+        status={<WarningCount {...check} onOpen={() => setScreen('check')} />}
+        onFiles={importer.drop}
+        onHome={() => void window.books.showHome()}
+      />
+      {drafter.screens}
+    </>
+  )
+}
 
 export function BookWindow({ opened }: { opened: OpenedBook }) {
   const [shown, setShown] = useState<Shown & { run: number }>({ opened, compacted: null, run: 0 })
@@ -65,16 +145,13 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   const [readOnly, setReadOnly] = useState(opened.viewing !== null)
   const [dropping, setDropping] = useState(false)
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
-  const settings = useSettings()
   const importer = useImport(editor, sessionId)
   const sources = useSources(editor, sessionId, Object.keys(history.book.photos).length)
+  const analysis = useAnalysis(editor, sessionId, readOnly || importer.progress !== null)
+  const selection = useRef<ReadonlySet<Id>>(new Set())
   useCover(editor, sessionId)
 
-  const [screen, setScreen] = useState<Screen | null>(null)
   const [isTold, setTold] = useState(false)
-  const [suggested, setSuggested] = useState<{ ids: ReadonlySet<Id>; run: number } | null>(null)
-  const isFull = screen === 'check' || screen === 'export'
-  const check = useCheck(history.book, sessionId, isFull)
   const { title } = history.book
   useEffect(() => {
     document.title = readOnly ? title : `${title} – ${text.savedStatus[status]}`
@@ -82,8 +159,8 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   useEffect(() => window.books.onClosing(async () => !isHeld() && editor.flush()), [editor])
 
   const parts = useMemo<BookParts>(
-    () => ({ sessionId, readOnly, importer, sources }),
-    [sessionId, readOnly, importer, sources],
+    () => ({ sessionId, readOnly, importer, sources, analysis, selection }),
+    [sessionId, readOnly, importer, sources, analysis, selection],
   )
 
   function dragOver(event: DragEvent): void {
@@ -109,64 +186,7 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
         }}
       >
         <div className="book-editor">
-          <Editor
-            editor={editor}
-            sessionId={sessionId}
-            settings={settings}
-            readOnly={readOnly}
-            renderLibrary={({ place, showPage }) => (
-              <Library
-                editor={editor}
-                suggested={suggested?.ids ?? null}
-                onPlace={place}
-                onShowPage={showPage}
-              />
-            )}
-            tabsKey={suggested?.run ?? 0}
-            renderTabs={({ pageIds }) => [
-              {
-                name: words.title,
-                content: (
-                  <WritingHelp
-                    book={history.book}
-                    sessionId={sessionId}
-                    pageIds={pageIds}
-                    readOnly={readOnly}
-                    onEdit={(commands, name) => editor.edit(commands, { name })}
-                    onShowPhotos={(ids) =>
-                      setSuggested((old) => ({ ids: new Set(ids), run: (old?.run ?? 0) + 1 }))
-                    }
-                  />
-                ),
-              },
-            ]}
-            renderActions={({ pageIds }) => (
-              <BookTools
-                editor={editor}
-                pageId={pageIds[0]}
-                check={check}
-                screen={screen}
-                onScreen={setScreen}
-                onCompacted={onCompacted}
-              />
-            )}
-            renderSide={({ showPage, enterSize }) =>
-              screen === 'check' && (
-                <CheckPanel
-                  {...check}
-                  readOnly={readOnly}
-                  onShow={({ pageId, objectId }) => pageId && showPage(pageId, objectId)}
-                  onFix={({ name, commands }) => editor.edit(commands, { name })}
-                  onAccept={(warning) => editor.edit([acceptWarning(history.book, warning)])}
-                  onHelp={(help) => (help === 'enterSize' ? enterSize() : void sources.find())}
-                  onClose={() => setScreen(null)}
-                />
-              )
-            }
-            status={<WarningCount {...check} onOpen={() => setScreen('check')} />}
-            onFiles={importer.drop}
-            onHome={() => void window.books.showHome()}
-          />
+          <Desk editor={editor} onCompacted={onCompacted} />
         </div>
         {dropping && <p className="book-drop">{text.dropPhotos}</p>}
         <ImportBar importer={importer} />

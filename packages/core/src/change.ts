@@ -16,6 +16,9 @@ const valueKeys = [
   'acceptedWarnings',
   'orders',
   'aiTexts',
+  'header',
+  'layouts',
+  'endpapers',
 ] as const satisfies (keyof Book)[]
 
 const nothing = { acceptedWarnings: {}, orders: [], aiTexts: {} } satisfies Partial<Book>

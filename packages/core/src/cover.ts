@@ -1,6 +1,6 @@
-import type { Book, Box } from './book.ts'
+import type { Book, Box, Page } from './book.ts'
 import { sizeOf, spineEstimate } from './setup.ts'
-import type { Sheet } from './sheet.ts'
+import { pageSheet, type Sheet } from './sheet.ts'
 import { points } from './units.ts'
 
 export type PanelName = 'backFlap' | 'back' | 'spine' | 'front' | 'frontFlap'
@@ -8,12 +8,14 @@ export type CoverGeometry = {
   sheet: Sheet
   panels: Record<PanelName, Box>
   safe: Record<PanelName, Box>
+  shown: PanelName[]
   hasFlaps: boolean
   hinge: number
   barcode: Box
   measurements: 'entered' | 'estimate' | 'outOfDate' | 'impossible'
 }
 
+const panelNames: PanelName[] = ['backFlap', 'back', 'spine', 'front', 'frontFlap']
 const { in: inch } = points
 const estimated = { flap: 3.25 * inch, hinge: 0.375 * inch, wrap: 0.75 * inch }
 const smallestPanel = 2 * inch
@@ -90,6 +92,7 @@ export function coverGeometry(book: Book): CoverGeometry {
     sheet: { trim: { width: 2 * width + spine + 2 * start, height }, bleed: edges },
     panels,
     safe,
+    shown: hasFlaps ? panelNames : panelNames.slice(1, 4),
     hasFlaps,
     hinge,
     barcode,
@@ -107,6 +110,9 @@ export function coverGeometry(book: Book): CoverGeometry {
 
 export const coverSheet = (book: Book): Sheet => coverGeometry(book).sheet
 
+export const sheetOf = (book: Book, page: Page): Sheet =>
+  page.kind === 'cover' ? coverSheet(book) : pageSheet(book, page)
+
 export function printedCoverSheet(book: Book): Sheet | null {
   if (!book.spec.profile.exportedCover) return null
   const { sheet, measurements } = coverGeometry(book)
@@ -114,8 +120,6 @@ export function printedCoverSheet(book: Book): Sheet | null {
     throw new Error('The exported cover is too small for its parts')
   return sheet
 }
-
-const panelNames: PanelName[] = ['backFlap', 'back', 'spine', 'front', 'frontFlap']
 
 export function panelAt({ panels }: CoverGeometry, x: number): PanelName {
   return panelNames.find((name) => x < panels[name].x + panels[name].width) ?? 'frontFlap'

@@ -855,7 +855,9 @@
    ],
    "depends_on": [],
    "strict": false,
-   "replaces_tests": [],
+   "replaces_tests": [
+    "apps/desktop/tests/editor.spec.ts"
+   ],
    "status": "todo"
   },
   {

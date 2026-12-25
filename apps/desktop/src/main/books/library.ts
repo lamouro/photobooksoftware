@@ -184,6 +184,9 @@ export class Library {
       const path = await askWhere(sender, session)
       return path ? session.saveCompleteCopy(path) : null
     })
+    handle(channels.copyWith, [isId, isChange, isText(400)], async (sender, id, change, name) =>
+      this.keep(await this.own(sender, id).copyWith(change, name), sender),
+    )
     handle(channels.backups, [isId], (_sender, id) => found(id).backups())
     handle(channels.backup, [isId, isTime], (_sender, id, time) => found(id).backup(time))
     handle(channels.restore, [isId, isTime], async (sender, id, time) =>

@@ -10,7 +10,7 @@ const words = makeLayouts('page', {
   contents: [
     'Contents',
     text('heading', [0, 0, 1, 0.1]),
-    text('body', [0, 0.18, 1, 0.82], { columns: 2 }),
+    field('contents', 'body', [0, 0.18, 1, 0.82], { columns: 2 }),
   ],
   letter: ['Letter', text('body', [0.13, 0.1, 0.74, 0.8])],
   colophon: ['Colophon', text('caption', [0, 0.72, 0.5, 0.28], { verticalAlign: 'bottom' })],

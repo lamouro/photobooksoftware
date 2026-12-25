@@ -1,9 +1,17 @@
-import { createContext, useContext } from 'react'
+import { createContext, type RefObject, useContext } from 'react'
 import type { Id } from '@photobook/core'
+import type { Analysis } from './useAnalysis.ts'
 import type { Importer } from './useImport.ts'
 import type { Sources } from './useSources.ts'
 
-export type BookParts = { sessionId: Id; readOnly: boolean; importer: Importer; sources: Sources }
+export type BookParts = {
+  sessionId: Id
+  readOnly: boolean
+  importer: Importer
+  sources: Sources
+  analysis: Analysis
+  selection: RefObject<ReadonlySet<Id>>
+}
 
 export const BookContext = createContext<BookParts | null>(null)
 

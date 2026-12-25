@@ -44,6 +44,14 @@
   --icon-large: 32px;
   --motion: 160ms;
   --card-width: 196px;
+  --layout-card: 84px;
+  --theme-card: 124px;
+  --theme-shelf: 220px;
+  --strip-height: 64px;
+  --cover-height: 164px;
+  --cover-shape: 1;
+  --cover-spine: 0;
+  --cover-inside: var(--page);
   --photo-width: 120px;
   --photo-height: 132px;
   --panel-width: 300px;

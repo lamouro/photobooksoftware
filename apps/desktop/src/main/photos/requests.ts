@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, dialog, type WebContents } from 'electron'
-import { type Guard, type Id, isId, isOneOf, isText, type Photo } from '@photobook/core'
+import { type Guard, type Id, isFlag, isId, isOneOf, isText, type Photo } from '@photobook/core'
 import {
   type ImportProgress,
   type ImportSummary,
@@ -9,6 +9,7 @@ import {
 import type { Library } from '../books/library.ts'
 import { handle } from '../requests.ts'
 import type { SettingsStore } from '../settings.ts'
+import { analyseBook } from './analysing.ts'
 import { importInto } from './importing.ts'
 import { checkSources, findSources, readNewVersion } from './sources.ts'
 
@@ -84,6 +85,41 @@ export function answerPhotos(library: Library, settings: SettingsStore): void {
     library.own(sender, id)
     runs.get(id)?.controller.abort()
     runs.delete(id)
+  })
+  const held = new Map<Id, { waiting: Promise<void>; release: () => void }>()
+  const analysing = new Set<Id>()
+  handle(channels.hold, [isId, isFlag], (sender, id, isHeld) => {
+    library.own(sender, id)
+    held.get(id)?.release()
+    held.delete(id)
+    if (isHeld && analysing.has(id)) {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      held.set(id, { waiting: promise, release: resolve })
+    }
+  })
+  handle(channels.analyse, [isId], async (sender, id) => {
+    const session = library.own(sender, id)
+    const controller = new AbortController()
+    const stop = () => {
+      controller.abort()
+      held.get(id)?.release()
+      held.delete(id)
+    }
+    sender.once('destroyed', stop)
+    analysing.add(id)
+    try {
+      return await analyseBook(session, {
+        worker,
+        signal: controller.signal,
+        ready: () => held.get(id)?.waiting,
+        onAnalysed: (changes, progress) => {
+          if (!sender.isDestroyed()) sender.send(channels.analysed, { changes, progress })
+        },
+      })
+    } finally {
+      analysing.delete(id)
+      if (!sender.isDestroyed()) sender.off('destroyed', stop)
+    }
   })
   handle(channels.check, [isId], (sender, id) => {
     const session = library.own(sender, id)

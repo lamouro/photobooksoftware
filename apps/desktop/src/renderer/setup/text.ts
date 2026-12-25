@@ -29,6 +29,7 @@ export const text = {
   } satisfies Record<Paper, string>,
   limits: (least: number, most: number) => `Holds ${least} to ${most} pages, added in pairs.`,
   start: 'Start',
+  theme: 'Theme',
   starts: {
     draft: ['Draft it from my photos', 'Add photos and get a first version to change.'],
     theme: ['Pick a theme', 'Begin with colors, fonts and layouts that go together.'],

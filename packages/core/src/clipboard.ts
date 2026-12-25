@@ -10,7 +10,7 @@ import {
   spreadIndexOf,
   spreadObjects,
   spreadPages,
-  spreadsOf,
+  spreadAt,
 } from './spread.ts'
 import { isPageObject, isPhoto, isStory, isStyle } from './valid.ts'
 
@@ -121,7 +121,7 @@ export function pasteObjects(book: Book, spread: Spread, clip: Clip, by: Point):
   ]
   const [first] = spreadPages(spread)
   const placed = applyCommands(book, commands)
-  const target = first && spreadsOf(placed)[spreadIndexOf(book, first.id)]
+  const target = first && spreadAt(placed, spreadIndexOf(book, first.id))
   if (!target) return { ids, commands }
   const objects = spreadObjects(placed, target).map(({ object }) => object)
   const moves = moveObjects(

@@ -52,7 +52,7 @@ type Props = {
 const none: ReadonlySet<Id> = new Set()
 
 export function Library({ editor, suggested = null, onShowPage, onPlace }: Props) {
-  const { readOnly, importer, sources } = useBook()
+  const { readOnly, importer, sources, selection } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const { photos, albums, pages, cover } = book
   const [filters, setFilters] = useState(everything)
@@ -90,6 +90,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const changedPhoto = changedId && photos[changedId]
   const latest = useRef({ shown, selected, active, uses })
   latest.current = { shown, selected, active, uses }
+  selection.current = selected
 
   const pageName = (pageId: Id) => {
     const index = pages.findIndex(({ id }) => id === pageId)

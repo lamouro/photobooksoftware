@@ -16,7 +16,9 @@ import type { Command } from './commands.ts'
 import { newId } from './create.ts'
 import { photoPart, plainCrop } from './crop.ts'
 import { apply, placeBox } from './matrix.ts'
-import { bleedBox, pageSheet } from './sheet.ts'
+import { allPages } from './change.ts'
+import { sheetOf } from './cover.ts'
+import { bleedBox } from './sheet.ts'
 import {
   pageLeft,
   pageUnder,
@@ -207,7 +209,7 @@ export function fillWith(book: Book, spread: Spread, id: Id, area: 'page' | 'spr
   const printed = printedBox(book, spread)
   const box =
     area === 'page'
-      ? bleedBox(pageSheet(book, from))
+      ? bleedBox(sheetOf(book, from))
       : { ...printed, x: printed.x - pageLeft(book, to) }
   const values = { ...box, angle: 0, groupId: null }
   if (from === to) {
@@ -229,7 +231,7 @@ export function fillWith(book: Book, spread: Spread, id: Id, area: 'page' | 'spr
 }
 
 export function withCaptions(book: Book, ids: Id[]): Id[] {
-  const captions = book.pages.flatMap((page) =>
+  const captions = allPages(book).flatMap((page) =>
     page.objects.flatMap((object) =>
       object.kind === 'photo' && object.captionId && ids.includes(object.id)
         ? [object.captionId]

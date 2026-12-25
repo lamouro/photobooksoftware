@@ -4,15 +4,19 @@ import {
   type Color,
   type Command,
   type Id,
+  type Layout,
+  type LayoutKind,
   newId,
   type Page,
   type PageObject,
   type Paragraph,
   type Photo,
   type PhotoFrame,
+  type PhotoSlot,
   type Spacing,
   type Story,
   type TextBox,
+  type TextSlot,
   type Theme,
   coverGeometry,
   panelAt,
@@ -23,16 +27,12 @@ import {
   arrange,
   boxOf,
   findLayout,
-  type Layout,
-  type LayoutKind,
   mirrorLayout,
   type Part,
   photoSlots,
-  type PhotoSlot,
   type Placement,
   readingOrder,
   spacingOf,
-  type TextSlot,
 } from './layout.ts'
 import {
   facingPages,
@@ -53,6 +53,7 @@ import { reflow } from './reflow.ts'
 export type ApplyOptions = {
   spacing?: Spacing
   photoIds?: Id[]
+  more?: Id[]
   bySlot?: boolean
   captions?: 'date' | 'caption' | 'none'
   nextId?: NextId
@@ -190,12 +191,12 @@ export function applyLayout(
   const isMine = (object: PageObject) => isCovered(book, layout, object)
   const mine = pages.flatMap(({ objects }) => objects.filter(isMine))
   const found = heldPhotos(book, pages, isMine)
-  const held = (
-    options.photoIds?.map(
-      (photoId): Held =>
-        found.find((item) => item.photoId === photoId) ?? { photoId, frame: null, caption: null },
-    ) ?? found
-  ).filter(({ photoId }) => Object.hasOwn(photos, photoId))
+  const holding = (photoId: Id): Held =>
+    found.find((item) => item.photoId === photoId) ?? { photoId, frame: null, caption: null }
+  const held = [
+    ...(options.photoIds?.map(holding) ?? found),
+    ...(options.more ?? []).map(holding),
+  ].filter(({ photoId }) => Object.hasOwn(photos, photoId))
 
   const placements = arrange(book, pageId, layout, spacing).filter(
     ({ slot }) => !captions || slot.kind === 'photo' || slot.captionOf === null,
@@ -415,6 +416,9 @@ export function cropLoss(photo: { width: number; height: number }, box: Box): nu
   const ratio = photo.width / photo.height / (box.width / box.height)
   return 1 - Math.min(ratio, 1 / ratio)
 }
+
+export const photosHeld = (book: Book, pageId: Id, kind: LayoutKind): Id[] =>
+  heldPhotos(book, pagesFor(book, pageId, kind)).map(({ photoId }) => photoId)
 
 export function layoutsFor(book: Book, pageId: Id, kind: LayoutKind, layouts: Layout[]): Layout[] {
   const pages = pagesFor(book, pageId, kind)

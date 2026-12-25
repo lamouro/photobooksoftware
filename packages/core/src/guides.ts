@@ -28,7 +28,7 @@ export const guidesOn = (book: Book, spread: Spread): PlacedGuide[] =>
         at: axis === 'x' ? at + left : at,
       })
     return [
-      ...(book.guides?.all ?? []).map(placed(null)),
+      ...(page.kind === 'page' ? (book.guides?.all ?? []) : []).map(placed(null)),
       ...(page.guides ?? []).map(placed(page.id)),
     ]
   })
@@ -42,15 +42,14 @@ export function addGuide(
 ): Command[] {
   const pages = axis === 'x' ? [pageUnder(spread, at)] : spreadPages(spread)
   const guide = (left: number): Guide => ({ axis, at: axis === 'x' ? at - left : at })
-  if (everywhere) {
-    const [page] = pages
-    if (!page) return []
+  const [page] = pages
+  if (everywhere && page?.kind === 'page') {
     return [changeGuides(book, { all: [...(book.guides?.all ?? []), guide(pageLeft(book, page))] })]
   }
-  return pages.map((page) => ({
+  return pages.map((each) => ({
     type: 'changePage',
-    pageId: page.id,
-    values: { guides: [...(page.guides ?? []), guide(pageLeft(book, page))] },
+    pageId: each.id,
+    values: { guides: [...(each.guides ?? []), guide(pageLeft(book, each))] },
   }))
 }
 

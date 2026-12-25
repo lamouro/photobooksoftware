@@ -1,0 +1,15 @@
+.scene {
+  display: block;
+  background: var(--page);
+}
+
+.scene-strip {
+  height: var(--strip-height);
+}
+
+.scene-card,
+.scene-large {
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+}

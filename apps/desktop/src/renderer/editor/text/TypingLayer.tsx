@@ -1,4 +1,4 @@
-import { type Book, multiply, pageLeft, placeBox, type View } from '@photobook/core'
+import { allPages, type Book, multiply, pageLeft, placeBox, type View } from '@photobook/core'
 import { captionFields, pageFields } from '@photobook/render'
 import {
   caretAt,
@@ -11,7 +11,7 @@ import {
   writeHtml,
 } from '@photobook/text'
 import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useEffect, useRef } from 'react'
-import { toHex } from '../ColorField.tsx'
+import { toHex } from '../hex.ts'
 import { placed } from './elements.ts'
 import { textSelection } from './selection.ts'
 import type { Move, Typing } from './useTyping.ts'
@@ -42,7 +42,7 @@ function moveFor({ key, ctrlKey }: KeyboardEvent): Move | null {
 export function TypingLayer({ book, typing, view, keys }: Props) {
   const isPlain = useRef(false)
   const { box, story, layout, range, caret, takesFocus } = typing
-  const page = book.pages.find(({ objects }) => objects.some(({ id }) => id === box?.id))
+  const page = allPages(book).find(({ objects }) => objects.some(({ id }) => id === box?.id))
 
   useEffect(() => {
     return () => {

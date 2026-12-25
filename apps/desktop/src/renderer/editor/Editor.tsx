@@ -33,11 +33,14 @@ import {
   reorder,
   safeBox,
   type Spread,
+  pageUnder,
+  spreadAt,
   spreadIndexOf,
   spreadPages,
   spreadsOf,
   type StyleClip,
   swapPhotos,
+  toSpread,
   trimBox,
   type View,
   linkCaption,
@@ -69,7 +72,15 @@ import { movable, objectsOn } from './gestures.ts'
 import { LayersPanel } from './LayersPanel.tsx'
 import { describeObjects } from './names.ts'
 import { PagePanel } from './PagePanel.tsx'
-import { PageStrip } from './PageStrip.tsx'
+import { BackgroundsPanel } from './design/BackgroundsPanel.tsx'
+import { CoverPanel } from './design/CoverPanel.tsx'
+import type { Desk } from './design/desk.ts'
+import { LayoutsPanel } from './design/LayoutsPanel.tsx'
+import { text as designText } from './design/text.ts'
+import { ThemesPanel } from './design/ThemesPanel.tsx'
+import { Tray } from './design/Tray.tsx'
+import { PageSettings } from './pages/PageSettings.tsx'
+import { PageStrip } from './pages/PageStrip.tsx'
 import { type Preview, useLive } from './preview.ts'
 import { useFonts } from './resources.ts'
 import { type EditorSettings, tidySettings } from './settings.ts'
@@ -145,10 +156,11 @@ export function Editor({
 }: Props) {
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
   const { book } = history
-  const spreads = spreadsOf(book)
   const [wantedIndex, setWantedIndex] = useState(0)
-  const spreadIndex = Math.min(wantedIndex, spreads.length - 1)
-  const spread: Spread = spreads[spreadIndex]!
+  const spreadIndex = Math.min(wantedIndex, spreadsOf(book).length - 1)
+  const spread: Spread = spreadAt(book, spreadIndex)!
+  const [wantedPageId, setWantedPageId] = useState<Id | null>(null)
+  const [refusal, setRefusal] = useState<string | null>(null)
   const [wantedIds, setWantedIds] = useState<Id[]>([])
   const [inside, setInside] = useState<Id | null>(null)
   const [cropping, setCropping] = useState<Cropping | null>(null)
@@ -180,6 +192,8 @@ export function Editor({
   const freeFrames = frames.filter(({ locked }) => !locked)
   const homePage =
     pages.find(({ objects }) => objects.some(({ id }) => id === selection[0])) ?? null
+  const activePage =
+    homePage ?? pages.find(({ id }) => id === wantedPageId) ?? spread.right ?? pages[0]!
   const fitBox =
     fit === 'spread'
       ? printedBox(book, spread)
@@ -198,9 +212,15 @@ export function Editor({
   ) => {
     if (readOnly || !commands.length) return false
     const known = text.steps[name as StepName] ?? name
-    const isDone = editor.edit(commands, { name: known, ...options })
-    if (isDone && ids) select(ids)
-    return isDone
+    try {
+      const isDone = editor.edit(commands, { name: known, ...options })
+      if (isDone && ids) select(ids)
+      setRefusal(null)
+      return isDone
+    } catch (error) {
+      setRefusal(error instanceof Error ? error.message : String(error))
+      return false
+    }
   }
   const change = (changes: ObjectChanges, name: StepName | (string & {}), merge?: string) =>
     commit(changeOnSpread(book, spread, changes), name, {
@@ -227,7 +247,9 @@ export function Editor({
   const isAll = (some: unknown[]) => some.length > 0 && some.length === chosen.length
 
   function openSpread(index: number) {
-    setWantedIndex(Math.min(spreads.length - 1, Math.max(0, index)))
+    const last = spreadsOf(editor.state().history.book).length - 1
+    setWantedIndex(Math.min(last, Math.max(-1, index)))
+    setRefusal(null)
     select([])
     setCropping(null)
   }
@@ -276,7 +298,7 @@ export function Editor({
     if (readOnly) return
     const photoIds = await onFiles(files)
     const now = editor.state().history.book
-    const current = spreadsOf(now)[spreadIndexOf(now, pages[0]!.id)]
+    const current = spreadAt(now, spreadIndexOf(now, pages[0]!.id))
     if (!current) return
     const { commands, ids } = dropPhotos(now, current, photoIds, at)
     commit(commands, 'place', { ids })
@@ -549,12 +571,35 @@ export function Editor({
     enterSize: () => setMeasuring(true),
   }
   const sidePanel = renderSide?.(tools)
-  const photosTab: Tab = { name: text.photosTab, content: renderLibrary(tools) }
-
-  const stylesTab: Tab = {
-    name: words.stylesTab,
-    content: <StylesPanel book={book} precise={precise} onCommit={commit} />,
+  const desk: Desk = {
+    book,
+    sessionId,
+    readOnly,
+    units: settings.units,
+    spread,
+    spreadIndex,
+    page: activePage,
+    commit,
+    latest: () => editor.state().history.book,
+    flush: editor.flush,
+    open: openSpread,
+    setPage: (id) => {
+      select([])
+      setWantedPageId(id)
+    },
+    tell: setRefusal,
   }
+  const leftTabs: [Tab, ...Tab[]] = [
+    { name: text.photosTab, content: renderLibrary(tools) },
+    { name: designText.tabs.layouts, content: <LayoutsPanel desk={desk} /> },
+    { name: designText.tabs.themes, content: <ThemesPanel desk={desk} /> },
+    { name: designText.tabs.backgrounds, content: <BackgroundsPanel desk={desk} /> },
+    {
+      name: words.stylesTab,
+      content: <StylesPanel book={book} precise={precise} onCommit={commit} />,
+    },
+    ...(renderTabs?.(tools) ?? []),
+  ]
 
   return (
     <div className="editor">
@@ -575,14 +620,17 @@ export function Editor({
       <div className="editor-middle">
         {panelShown && (
           <Panel label={text.leftPanel} resizeLabel={text.resizePanel}>
-            <Tabs
-              key={tabsKey}
-              label={text.leftPanel}
-              tabs={[photosTab, stylesTab, ...(renderTabs?.(tools) ?? [])]}
-            />
+            <Tabs key={tabsKey} label={text.leftPanel} tabs={leftTabs} />
           </Panel>
         )}
-        <main className="editor-center">
+        <main
+          className="editor-center"
+          onPointerDownCapture={({ target, clientX, currentTarget }) => {
+            if (!(target as Element).closest('.editor-canvas')) return
+            const x = clientX - currentTarget.getBoundingClientRect().left
+            setWantedPageId(pageUnder(spread, toSpread(view, { x, y: 0 }).x).id)
+          }}
+        >
           <Canvas
             book={book}
             drawable={drawable}
@@ -645,6 +693,7 @@ export function Editor({
               onGrow={() => fitText(growToFit, words.steps.grow)}
             />
           )}
+          <Tray desk={desk} onPlace={place} />
         </main>
         <div className="editor-side">
           {isFinding && (
@@ -729,6 +778,8 @@ export function Editor({
                   />
                 )}
               </>
+            ) : spreadIndex < 0 ? (
+              <CoverPanel desk={desk} onMeasure={() => setMeasuring(true)} />
             ) : (
               <>
                 <PagePanel
@@ -742,7 +793,9 @@ export function Editor({
                     commit(commands, 'guide', slide ? { merge: { key: slide, pause: 1000 } } : {})
                   }
                   onMeasurements={() => setMeasuring(true)}
-                />
+                >
+                  <PageSettings desk={desk} />
+                </PagePanel>
                 <BookPanel
                   book={book}
                   onChange={(values, slide) =>
@@ -766,7 +819,7 @@ export function Editor({
           </aside>
         </div>
       </div>
-      <PageStrip book={book} spreadIndex={spreadIndex} onOpen={openSpread} />
+      <PageStrip desk={desk} />
       <StatusBar
         book={book}
         spread={spread}
@@ -783,6 +836,11 @@ export function Editor({
         onGuides={ctrlKeys[';']!}
         onTrimmed={plainKeys.w!}
       />
+      {refusal && (
+        <Banner kind="info" message={refusal}>
+          <Button onClick={() => setRefusal(null)}>{text.close}</Button>
+        </Banner>
+      )}
       {lostPhotos > 0 && (
         <Banner kind="warn" message={text.lostPhotos(lostPhotos)}>
           <Button onClick={() => setLostPhotos(0)}>{text.close}</Button>

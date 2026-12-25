@@ -44,15 +44,19 @@ export function HomeWindow({ version }: { version: string }) {
     else setState((old) => ({ ...old, problem: reply }))
   }
 
-  async function showNew(opened: OpenedBook): Promise<void> {
-    await window.books.show(opened.sessionId)
+  async function showNew(opened: OpenedBook, start: string): Promise<void> {
+    await window.books.show(opened.sessionId, start === 'draft' ? 'draft' : null)
     goHome()
   }
 
   return (
     <>
       {place === '#new-book' && (
-        <NewBook units={units} onBack={goHome} onCreated={(opened) => void showNew(opened)} />
+        <NewBook
+          units={units}
+          onBack={goHome}
+          onCreated={(opened, start) => void showNew(opened, start)}
+        />
       )}
       {place === '#settings' && <Settings />}
       {(!place || place === '#home') && books && (

@@ -16,7 +16,10 @@ export type Command =
       type: 'changePage'
       pageId: Id
       values: Partial<
-        Pick<Page, 'layoutId' | 'background' | 'locked' | 'numberHidden' | 'guides' | 'spacing'>
+        Pick<
+          Page,
+          'layoutId' | 'background' | 'locked' | 'numberHidden' | 'guides' | 'spacing' | 'tray'
+        >
       >
     }
   | { type: 'addObjects'; pageId: Id; objects: PageObject[]; at?: number }
@@ -62,6 +65,9 @@ const valueNames: Record<Exclude<keyof BookValues, 'cover'>, string> = {
   acceptedWarnings: 'Accept a warning',
   orders: 'Note an order',
   aiTexts: 'Accept AI text',
+  header: 'Change header',
+  layouts: 'Change layouts',
+  endpapers: 'Change endpapers',
 }
 
 export function commandName(command: Command | undefined): string {

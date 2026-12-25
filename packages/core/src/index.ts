@@ -50,6 +50,7 @@ export {
   panelAt,
   type PanelName,
   printedCoverSheet,
+  sheetOf,
 } from './cover.ts'
 export {
   flipCrop,
@@ -124,6 +125,15 @@ export { orderChecklist, orderNotes } from './order.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'
 export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'
 export { readMeasure, writeMeasure } from './measure.ts'
+export {
+  addSpread,
+  deleteSpread,
+  duplicateSpread,
+  isJoined,
+  isWholeSpread,
+  moveSpread,
+  swapSides,
+} from './pages.ts'
 export { product } from './product.ts'
 export {
   angleBetween,
@@ -168,12 +178,14 @@ export {
 } from './snap.ts'
 export {
   changeOnSpread,
+  coverSpread,
   type ObjectChanges,
   pageLeft,
   pageUnder,
   printedBox,
   safeBox,
   type Spread,
+  spreadAt,
   spreadIndexOf,
   spreadObjects,
   spreadPages,
@@ -181,7 +193,7 @@ export {
   trimBox,
 } from './spread.ts'
 export { fromPoints, points, toPoints, type Unit } from './units.ts'
-export { isBook, isChange, isFrameStyle, isSpec, isTheme } from './valid.ts'
+export { isBook, isChange, isCustomLayout, isSpec, isTheme } from './valid.ts'
 export {
   crisp,
   fitView,

@@ -1,5 +1,14 @@
-import type { Book, Box, Command, Id, ObjectValues, PageObject, Spacing } from '@photobook/core'
-import { arrange, type Layout } from './layout.ts'
+import type {
+  Book,
+  Box,
+  Command,
+  Id,
+  Layout,
+  ObjectValues,
+  PageObject,
+  Spacing,
+} from '@photobook/core'
+import { arrange } from './layout.ts'
 import { firstCrop, isFrame, isText, pagesFor, partCrop } from './objects.ts'
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.5

@@ -3,7 +3,9 @@ import {
   blankPage,
   type Book,
   type Command,
+  coverGeometry,
   type Id,
+  type Layout,
   type Page,
   pageLimits,
   type Photo,
@@ -23,7 +25,7 @@ import {
 import { withCover } from './cover.ts'
 import { coverLayouts } from './cover-layouts.ts'
 import { type Density, dpiIn, Filler, type Option } from './fill.ts'
-import { arrange, findLayout, type Layout, photoSlots } from './layout.ts'
+import { arrange, findLayout, photoSlots } from './layout.ts'
 import { facingPages, isFrame, isPartOf, isText, isTyped, type NextId } from './objects.ts'
 import { pageLayouts } from './page-layouts.ts'
 import { blurryPhotos, photoStacks, scorePhotos } from './quality.ts'
@@ -102,6 +104,7 @@ const [titlePage, wordPage, closingPage, blankLayout] = [
   findLayout(pageLayouts, 'one-wide-margin'),
   findLayout(pageLayouts, 'blank'),
 ] as [Layout, Layout, Layout, Layout]
+export { titlePage }
 
 function randomFrom(seed: number): () => number {
   let state = Math.trunc(seed) >>> 0
@@ -328,6 +331,7 @@ function coverCommands(
   nextId: NextId,
 ): Command[] {
   const { cover, stories } = book
+  const { front } = coverGeometry(book).panels
   const isOwn = cover.objects.some(
     (object) =>
       (isText(object) && isTyped(stories[object.storyId])) || (isFrame(object) && !cover.layoutId),
@@ -343,7 +347,11 @@ function coverCommands(
         if (!frame) return []
         const print = Math.min(1, dpiIn(photo, frame.whole) / 200)
         const value =
-          (scores.get(photo.id) ?? 0) / 100 - cropLoss(photo, frame.whole) * 0.8 + print + jitter
+          (scores.get(photo.id) ?? 0) / 100 -
+          cropLoss(photo, frame.whole) * 0.8 +
+          Math.min(1, frame.whole.width / front.width) * 0.6 +
+          print +
+          jitter
         return [{ layout, photo, value }]
       })
     })

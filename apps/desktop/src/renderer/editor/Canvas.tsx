@@ -23,7 +23,8 @@ import {
   guidesOn,
   type Point,
   type Spread,
-  spreadsOf,
+  spreadAt,
+  spreadIndexOf,
   straightenCrop,
   swapPhotos,
   toScreen,
@@ -179,11 +180,9 @@ export function Canvas(props: Props) {
     return commands.length ? applyCommands(book, commands) : book
   }, [book, spread, cropping, preview, typing.draft])
   const shown = drawable === book ? draft : drawable
-  const spreadIndex = spreadsOf(book).findIndex(
-    ({ left, right }) => left === spread.left && right === spread.right,
-  )
-  const shownSpread = shown && spreadsOf(shown)[spreadIndex]
-  const draftSpread = spreadsOf(draft)[spreadIndex] ?? spread
+  const spreadIndex = spreadIndexOf(book, (spread.right ?? spread.left)?.id ?? '')
+  const shownSpread = shown && spreadAt(shown, spreadIndex)
+  const draftSpread = spreadAt(draft, spreadIndex) ?? spread
   const drawn = { book: draft, spread: draftSpread }
 
   useEffect(() => {
@@ -433,7 +432,7 @@ export function Canvas(props: Props) {
       const added = guide
         ? addGuide(
             removed,
-            spreadsOf(removed)[spreadIndex] ?? spread,
+            spreadAt(removed, spreadIndex) ?? spread,
             guide.axis,
             guide.at,
             props.guidesForAll,

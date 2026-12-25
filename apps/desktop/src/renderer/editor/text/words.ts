@@ -98,6 +98,7 @@ export const words = {
     photoDate: 'Photo date',
     photoCaption: 'Photo caption',
     photoFileName: 'File name',
+    contents: 'List of chapters',
   } satisfies Record<FieldName, string>,
   fieldNow: (name: string, value: string) => `${name}: ${value || 'empty'}`,
   typeHere: 'Edit text (Enter)',

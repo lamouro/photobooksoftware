@@ -3,11 +3,13 @@ import type {
   Book,
   Border,
   Box,
+  FieldName,
   Page,
   PageObject,
   Paragraph,
   PhotoFrame,
   Shape,
+  Side,
   TextBox,
   Sheet,
 } from '@photobook/core'
@@ -21,7 +23,7 @@ import {
   type TextLayout,
 } from '@photobook/text'
 import type { DrawingItem, PageDrawing, ShapeItem } from './drawing.ts'
-import { captionFields, pageFields } from './fields.ts'
+import { captionFields, pageFields, withContents } from './fields.ts'
 import {
   grow,
   type Matrix,
@@ -97,7 +99,7 @@ export function layoutBox(book: Book, page: Page, box: TextBox, fonts: Fonts): T
   const story = book.stories[box.storyId]
   if (!story) throw new Error(`There is no story ${box.storyId}`)
   const fields: FieldValues = { ...pageFields(book, page), ...captionFields(book, page, box) }
-  return layoutText(story, book.styles, box, fonts, fields)
+  return layoutText(withContents(book, story), book.styles, box, fonts, fields)
 }
 
 const emojiGrid = 32
@@ -186,9 +188,30 @@ function backgroundItems(book: Book, background: Background | null, box: Box): D
   return [{ ...placed, kind: 'photo', photoId: photo.id, clip, picture, look: plainLook, opacity }]
 }
 
-function pageNumberItems(book: Book, page: Page, trim: Sheet['trim'], fonts: Fonts): DrawingItem[] {
-  const { shown, position, edge, styleId } = book.pageNumbers
-  if (!shown || page.numberHidden || page.kind === 'cover') return []
+type MarginText = {
+  field: FieldName
+  edge: 'top' | 'bottom'
+  align: 'left' | 'center' | 'right'
+}
+
+function marginTexts({ pageNumbers, header }: Book, side: Side): MarginText[] {
+  const { shown, position, edge } = pageNumbers
+  const outside = position === 'center' ? position : side
+  const isShared = shown && header?.edge === edge
+  const away = position === 'outside' && side === 'left' ? 'right' : 'left'
+  return [
+    ...(shown ? [{ field: 'pageNumber' as const, edge, align: outside }] : []),
+    ...(header ? [{ ...header, align: isShared ? away : outside }] : []),
+  ]
+}
+
+function marginItems(
+  book: Book,
+  page: Page,
+  trim: Sheet['trim'],
+  fonts: Fonts,
+  { field, edge, align }: MarginText,
+): DrawingItem[] {
   const margin = book.spec.profile.safeMargin
   const frame: TextFrame = {
     width: trim.width - 2 * margin,
@@ -198,8 +221,8 @@ function pageNumberItems(book: Book, page: Page, trim: Sheet['trim'], fonts: Fon
     columnGap: 0,
     verticalAlign: edge,
   }
-  const align = position === 'center' ? position : sideOf(book, page)
-  const paragraphs: Paragraph[] = [{ styleId, look: { align }, runs: [{ field: 'pageNumber' }] }]
+  const { styleId } = book.pageNumbers
+  const paragraphs: Paragraph[] = [{ styleId, look: { align }, runs: [{ field }] }]
   const layout = layoutText(
     { id: '', paragraphs },
     book.styles,
@@ -251,7 +274,11 @@ export function describePage(
       ...sharedObjects(book, page)
         .filter(({ object }) => !object.hidden)
         .flatMap(({ page: owner, object }) => objectItems(book, owner, object, fonts)),
-      ...pageNumberItems(book, page, trim, fonts),
+      ...(page.numberHidden || page.kind === 'cover'
+        ? []
+        : marginTexts(book, sideOf(book, page)).flatMap((words) =>
+            marginItems(book, page, trim, fonts, words),
+          )),
     ],
   }
 }

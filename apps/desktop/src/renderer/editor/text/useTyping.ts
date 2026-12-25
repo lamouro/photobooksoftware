@@ -1,4 +1,5 @@
 import {
+  allPages,
   apply,
   type Book,
   type Command,
@@ -72,9 +73,12 @@ const start: TextPosition = { paragraph: 0, offset: 0 }
 const burst = 1000
 const remembered = new WeakMap<Story, Ends>()
 
+const isAutomatic = ({ paragraphs }: Story) =>
+  paragraphs.some(({ runs }) => runs.some((run) => 'field' in run && run.field === 'contents'))
+
 function place(book: Book, spread: Spread, id: Id | undefined): Placed | null {
   const wanted = new Set(spreadPages(spread).map((page) => page.id))
-  for (const page of book.pages.filter((each) => wanted.has(each.id))) {
+  for (const page of allPages(book).filter((each) => wanted.has(each.id))) {
     const box = page.objects.find((object) => object.id === id)
     if (box?.kind === 'text') {
       return { pageId: page.id, box, layout: layoutBox(book, page, box, fonts) }
@@ -135,11 +139,15 @@ export function useTyping(props: Props) {
     id: Id,
     options: { at?: Point; range?: TextRange; isFresh?: boolean; takesFocus?: boolean } = {},
   ) {
-    if (readOnly) return
+    const wanted = allPages(book)
+      .flatMap(({ objects }) => objects)
+      .find((object) => object.id === id)
+    const wantedStory = wanted?.kind === 'text' ? book.stories[wanted.storyId] : undefined
+    if (readOnly || (wantedStory && isAutomatic(wantedStory))) return
     const { at, isFresh = false, takesFocus = true } = options
     const found = drawable && place(drawable, spread, id)
     const target = found && drawable.stories[found.box.storyId]
-    const page = found && book.pages.find((each) => each.id === found.pageId)
+    const page = found && allPages(book).find((each) => each.id === found.pageId)
     const from =
       at && found && page
         ? positionAt(found.layout, found.box, inside(book, page, found.box, at))
@@ -160,7 +168,7 @@ export function useTyping(props: Props) {
   }
 
   const pointIn = (at: Point): Point | null => {
-    const page = drawn && book.pages.find(({ id }) => id === drawn.pageId)
+    const page = drawn && allPages(book).find(({ id }) => id === drawn.pageId)
     return drawn && page ? inside(book, page, drawn.box, at) : null
   }
   const positionOf = (at: Point) => {
@@ -280,6 +288,7 @@ export function useTyping(props: Props) {
     caret: composed?.end ?? ends?.focus ?? null,
     composed: composed && range ? { from: range.from, to: composed.end } : null,
     isOn: known !== null,
+    isAutomatic: story !== null && isAutomatic(story),
     isFresh: known?.isFresh ?? false,
     takesFocus: known?.takesFocus ?? false,
     look: ownLookNow,

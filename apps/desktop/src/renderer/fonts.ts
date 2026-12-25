@@ -1,7 +1,7 @@
-import type { Book } from '@photobook/core'
+import type { Book, Story } from '@photobook/core'
 import { bundledFaces, Fonts } from '@photobook/text'
 
-type Text = Pick<Book, 'styles' | 'stories'>
+type Text = { styles: Book['styles']; stories: Book['stories'] | Story[] }
 
 export const fonts = new Fonts()
 let isListed = false

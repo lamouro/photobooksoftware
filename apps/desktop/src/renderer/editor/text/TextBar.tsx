@@ -1,4 +1,4 @@
-import { type Book, bounds, pageLeft, type View } from '@photobook/core'
+import { allPages, type Book, bounds, pageLeft, type View } from '@photobook/core'
 import { CircleAlert } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { Button } from '../../ui/Button.tsx'
@@ -26,7 +26,7 @@ export function TextBar({ book, typing, view, live, size, onShrink, onGrow }: Pr
   const { box, layout } = typing
   const isDragging = useSyncExternalStore(live.subscribe, live.get) !== null
   const [failedAt, setFailedAt] = useState<unknown>(null)
-  const page = book.pages.find(({ objects }) => objects.some(({ id }) => id === box?.id))
+  const page = allPages(book).find(({ objects }) => objects.some(({ id }) => id === box?.id))
   const notices = noticesFor(layout).filter(({ isBad }) => isBad)
   if (isDragging || !box || !page || box.locked || (!layout?.overflow && !notices.length))
     return null

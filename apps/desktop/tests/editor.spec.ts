@@ -16,7 +16,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: /Photo 1 of 4/ }).focus()
     await page.waitForTimeout(200)
     await page.screenshot({ path: `dist/screens/editor-precise-${colorScheme}.png` })
-    expect(await page.locator('canvas').count()).toBe(2)
+    expect(await page.getByRole('application').locator('canvas').count()).toBe(2)
     const panel = page.locator('.settings-panel')
     expect(await panel.evaluate((each) => each.scrollWidth - each.clientWidth)).toBe(0)
     await panel.evaluate((each) => each.scrollTo(0, each.scrollHeight))

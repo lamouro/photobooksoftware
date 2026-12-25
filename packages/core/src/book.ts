@@ -57,6 +57,7 @@ export type Page = {
   locked: boolean
   numberHidden: boolean
   spacing?: Spacing
+  tray?: Id[]
   objects: PageObject[]
   guides?: Guide[]
 }
@@ -163,6 +164,7 @@ export type FieldName =
   | 'photoDate'
   | 'photoCaption'
   | 'photoFileName'
+  | 'contents'
 
 export type Run =
   { text: string; look?: Partial<TextLook> } | { field: FieldName; look?: Partial<TextLook> }
@@ -214,6 +216,36 @@ export type PageNumbers = {
   styleId: Id
 }
 
+export type RunningHeader = { field: 'bookTitle' | 'chapterName'; edge: 'top' | 'bottom' }
+
+export type LayoutArea = 'page' | 'left' | 'right' | 'both' | 'front' | 'back' | 'cover'
+export type LayoutShare = [x: number, y: number, width: number, height: number]
+type SlotBase = {
+  on: LayoutArea
+  box: LayoutShare
+  bleed: boolean
+  angle: number
+  overlaps: boolean
+}
+export type PhotoSlot = SlotBase & {
+  kind: 'photo'
+  frame: Partial<Pick<PhotoFrame, 'shape' | 'cornerRadius' | 'border' | 'shadow'>> | null
+}
+export type TextSlot = SlotBase & {
+  kind: 'text'
+  styleId: Id
+  fields: FieldName[]
+  captionOf: number | null
+  panel: boolean
+  align: 'left' | 'center' | 'right' | null
+  verticalAlign: TextBox['verticalAlign']
+  columns: number
+}
+export type LayoutSlot = PhotoSlot | TextSlot
+export type LayoutKind = 'page' | 'spread' | 'cover'
+export type Layout = { id: Id; name: string; kind: LayoutKind; slots: LayoutSlot[] }
+export type CustomLayout = Layout & { kind: 'page'; favorite: boolean }
+
 export type Theme = {
   id: Id
   name: string
@@ -248,4 +280,7 @@ export type Book = {
   acceptedWarnings?: Record<Id, string>
   orders?: Order[]
   aiTexts?: Record<Id, string>
+  header?: RunningHeader | null
+  layouts?: CustomLayout[]
+  endpapers?: Color | null
 }
