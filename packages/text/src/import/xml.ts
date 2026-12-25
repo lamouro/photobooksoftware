@@ -8,6 +8,8 @@ export type XmlNode = {
 }
 
 const deepest = 256
+const mostParts = 3_000_000
+const fewChildren = 16
 const known = new Map([
   ['http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'w'],
   ['http://purl.oclc.org/ooxml/wordprocessingml/main', 'w'],
@@ -22,8 +24,8 @@ const entities = new Map([
   ['apos', "'"],
 ])
 const token =
-  /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)((?:[^>"']|"[^"]*"|'[^']*')*)>|([^<]+)|(<)/g
-const attribute = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+  /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>|([^<]+)|(<)/g
+const attribute = /([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g
 
 function decoded(text: string): string {
   return text.replaceAll(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, name: string) => {
@@ -41,6 +43,10 @@ export function readXml(bytes: Uint8Array): XmlNode {
   const root: XmlNode = { name: '', attributes: {}, children: [] }
   const open = [root]
   const prefixes = new Map<string, string>()
+  let left = mostParts
+  const count = () => {
+    if (!left--) throw new UnreadableText('This file has too many parts')
+  }
   const named = (name: string) => {
     const [first = '', second] = name.split(':')
     if (second === undefined) return prefixes.has('') ? `${prefixes.get('')}:${first}` : first
@@ -48,6 +54,7 @@ export function readXml(bytes: Uint8Array): XmlNode {
   }
   for (const [, data, closing, opening, inside = '', words, stray] of source.matchAll(token)) {
     const parent = open.at(-1)!
+    if (closing === undefined) count()
     if (data !== undefined) parent.children.push(data)
     else if (words !== undefined) {
       if (parent !== root) parent.children.push(decoded(words))
@@ -56,10 +63,13 @@ export function readXml(bytes: Uint8Array): XmlNode {
         throw new UnreadableText('A part of this file is damaged')
       open.pop()
     } else if (opening !== undefined) {
-      const found = Array.from(inside.matchAll(attribute), ([, name = '', a, b]) => ({
-        name,
-        value: decoded(a ?? b ?? ''),
-      }))
+      const found: { name: string; value: string }[] = []
+      for (const [, name = '', a, b] of inside.matchAll(attribute)) {
+        const value = a ?? b
+        if (value === undefined) continue
+        count()
+        found.push({ name, value: decoded(value) })
+      }
       for (const { name, value } of found) {
         const prefix = name === 'xmlns' ? '' : name.startsWith('xmlns:') ? name.slice(6) : null
         const usual = known.get(value)
@@ -77,15 +87,35 @@ export function readXml(bytes: Uint8Array): XmlNode {
       if (open.length > deepest) throw new UnreadableText('This file is nested too deeply')
     } else if (stray !== undefined) throw new UnreadableText('A part of this file is damaged')
   }
-  const top = root.children.find((child) => typeof child !== 'string')
+  const top = root.children.find((each) => typeof each !== 'string')
   if (open.length > 1 || !top) throw new UnreadableText('A part of this file is damaged')
   return top
 }
 
 export const nodesIn = ({ children }: XmlNode): XmlNode[] =>
-  children.filter((child): child is XmlNode => typeof child !== 'string')
-export const child = (node: XmlNode | undefined, name: string): XmlNode | undefined =>
-  node && nodesIn(node).find((each) => each.name === name)
+  children.filter((each): each is XmlNode => typeof each !== 'string')
+
+const firsts = new WeakMap<XmlNode, Map<string, XmlNode>>()
+
+function firstIn(node: XmlNode): Map<string, XmlNode> {
+  const indexed = firsts.get(node)
+  if (indexed) return indexed
+  const found = new Map(
+    nodesIn(node)
+      .toReversed()
+      .map((each) => [each.name, each]),
+  )
+  firsts.set(node, found)
+  return found
+}
+
+export function child(node: XmlNode | undefined, name: string): XmlNode | undefined {
+  if (!node) return undefined
+  return node.children.length > fewChildren
+    ? firstIn(node).get(name)
+    : nodesIn(node).find((each) => each.name === name)
+}
+
 export const wordsIn = ({ children }: XmlNode): string =>
   children.map((each) => (typeof each === 'string' ? each : wordsIn(each))).join('')
 

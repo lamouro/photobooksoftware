@@ -2,12 +2,16 @@ import {
   applyCommands,
   bookSizes,
   coverGeometry,
+  drawBarcode,
   fitChoices,
+  isBarcode,
   makeSpec,
   pageLimits,
   photosOn,
+  readIsbn,
   sheetOf,
   type Book,
+  type Isbn,
   type SizeId,
 } from '@photobook/core'
 import { expect, test } from 'vitest'
@@ -143,4 +147,34 @@ test('changing only the cover keeps the pages as they are', () => {
   const next = applyCommands(book, result.commands)
   expect(next.pages).toEqual(book.pages)
   expect(coverGeometry(next).hasFlaps).toBe(true)
+})
+
+const parts = (of: Book) => of.cover.objects.filter(isBarcode)
+test.each(pairs)('from %s to %s the barcode keeps its size and stays on the back', (from, to) => {
+  const spec = makeSpec({
+    ...fitChoices({ size: from, cover: 'softcover', paper: 'standard' }),
+    profile,
+  })
+  const start = sampleBook(spec, photos)
+  const book = applyCommands(start, drawBarcode(start, readIsbn('978-3-16-148410-0') as Isbn))
+  const { cover, paper } = book.spec
+  const result = resizeBook(book, fitChoices({ size: to, cover, paper }), layouts)
+  if ('problem' in result) throw new Error(result.problem)
+  const next = applyCommands(book, result.commands)
+  const [label, ...rest] = parts(book)
+  const [moved] = parts(next)
+  expect(parts(next)).toHaveLength(rest.length + 1)
+  for (const [index, part] of parts(next).entries()) {
+    const old = parts(book)[index]!
+    expect(part.width).toBeCloseTo(old.width, 6)
+    expect(part.height).toBeCloseTo(old.height, 6)
+    expect(part.x - moved!.x).toBeCloseTo(old.x - label!.x, 6)
+    expect(part.y - moved!.y).toBeCloseTo(old.y - label!.y, 6)
+    if (part.kind === 'text') expect(next.stories[part.storyId]).toEqual(book.stories[part.storyId])
+  }
+  const { back } = coverGeometry(next).safe
+  expect(moved!.x).toBeGreaterThanOrEqual(back.x - 0.01)
+  expect(moved!.x + moved!.width).toBeLessThanOrEqual(back.x + back.width + 0.01)
+  expect(moved!.y).toBeGreaterThanOrEqual(back.y - 0.01)
+  expect(moved!.y + moved!.height).toBeLessThanOrEqual(back.y + back.height + 0.01)
 })

@@ -212,6 +212,7 @@ export const text = {
       `${count(amount, 'web address', 'web addresses')} behind linked words. The words are kept.`,
     contents: () => 'The contents page. Add your own from the chapters.',
     deleted: (amount) => count(amount, 'tracked deletion'),
+    symbols: (amount) => count(amount, 'symbol from a symbol font', 'symbols from a symbol font'),
   } satisfies Record<LeftOut, (amount: number) => string>,
   textProblems: {
     old: 'This is an old Word file or it has a password. Save it as .docx without a password, then try again.',

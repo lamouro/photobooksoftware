@@ -4,9 +4,11 @@ import {
   applyCommands,
   backgroundCrop,
   type Book,
+  type Command,
   createEditor,
   dropPhotos,
   isBook,
+  partCrop,
   type Photo,
   type PhotoAnalysis,
   type PhotoFrame,
@@ -119,4 +121,63 @@ test.each([false, true])('a photo behind the page follows its analysis, across %
     const page = book.pages.find((item) => item.id === id)
     expect(page?.background).toMatchObject({ crop: after[index] })
   }
+})
+
+const crops = (book: Book) => [frameOn(book, 0, 1).crop, frameOn(book, 0, 2).crop]
+test.each(['frame', 'page'])('both halves of a photo wait while one %s is locked', (locked) => {
+  const near = { ...analysis, faces: [{ x: 0.1, y: 0.02, width: 0.1, height: 0.1 }] }
+  const empty = bookWith([])
+  const { width } = empty.spec.trim
+  const half = { x: 0, y: 20, width, height: 200 }
+  const whole = { ...half, width: 2 * width }
+  const frames = [0, width].map((x) =>
+    photoFrame(first.id, {
+      ...half,
+      groupId: 'across',
+      crop: partCrop(first, whole, { ...half, x }, plainCrop),
+    }),
+  )
+  const start = bookWith([frames[0]!], [frames[1]!])
+  const [left, right] = start.pages.slice(1)
+  const lock: Command =
+    locked === 'page'
+      ? { type: 'changePage', pageId: right!.id, values: { locked: true } }
+      : {
+          type: 'changeObjects',
+          pageId: right!.id,
+          objects: { [right!.objects[0]!.id]: { locked: true } },
+        }
+  const after = (book: Book) => {
+    const editor = createEditor(book, saved)
+    editor.changePhotosQuietly({ [first.id]: { analysis: near } })
+    return crops(editor.state().history.book)
+  }
+  expect(after(applyCommands(start, [lock]))).toEqual(crops(start))
+  expect(after(start)).not.toEqual(crops(start))
+  expect(left!.locked).toBe(false)
+})
+
+const behind = (from: Book) => from.pages.slice(1, 3).map(({ background }) => background)
+test('a photo behind both pages waits while one page is locked', () => {
+  const start = bookWith([])
+  const targets = start.pages.slice(1, 3)
+  const book = applyCommands(
+    start,
+    targets.map((page, index) => ({
+      type: 'changePage',
+      pageId: page.id,
+      values: {
+        locked: index === 1,
+        background: {
+          kind: 'photo',
+          photoId: first.id,
+          fade: 0,
+          crop: backgroundCrop(start, page, first, true),
+        },
+      },
+    })),
+  )
+  const editor = createEditor(book, saved)
+  editor.changePhotosQuietly({ [first.id]: { analysis } })
+  expect(behind(editor.state().history.book)).toEqual(behind(book))
 })

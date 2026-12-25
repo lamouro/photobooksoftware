@@ -83,6 +83,7 @@ export {
   isId,
   isListOf,
   isNumber,
+  isObject,
   isOneOf,
   isPart,
   isShape,

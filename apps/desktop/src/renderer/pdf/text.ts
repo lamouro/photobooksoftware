@@ -38,6 +38,8 @@ function finding(found: PdfFinding): string {
       return 'This PDF is too large or too complex to check here.'
     case 'damaged':
       return 'Part of this PDF is missing or damaged. Export it again from the app that made it.'
+    case 'unread':
+      return `${pagesOf(found.pages)}: some of the contents can’t be read here, so they weren’t checked.`
     case 'fileSize':
       return 'The file is larger than the printer accepts.'
     case 'extras':
@@ -53,7 +55,7 @@ function finding(found: PdfFinding): string {
     case 'notMeasured':
       return 'The cover size isn’t known yet. Enter the printer’s measurements to compare it.'
     case 'noBleed':
-      return `${pagesOf(found.pages)}: no bleed. The size is ${size(found.found)}, and with bleed it should be ${size(found.wanted)}.`
+      return `${pagesOf(found.pages)}: not enough bleed. The size is ${size(found.found)}, and with bleed it should be ${size(found.wanted)}.`
     case 'size':
       return `${pagesOf(found.pages)}: the size is ${size(found.found)}, but it should be ${size(found.wanted)}.`
     case 'fonts':

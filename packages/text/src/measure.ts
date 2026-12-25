@@ -36,6 +36,7 @@ const numberIndent = 2
 const markerGap = 0.35
 const [hangs, breaksLine, mayBreak] = [1, 2, 4]
 const mostKept = 200
+const longestWord = 200
 const kept = new Map<Measured, Cluster[]>()
 
 const trailingSpacing = ({ look, size }: Cluster) => (look.letterSpacing / 1000) * size
@@ -156,7 +157,10 @@ export function rowsOf(measured: Measured, width: number, fonts: Fonts, from = 0
   }
   const hyphenBefore = (index: number): number | null => {
     let end = index
-    while (end < count && !is(end, mayBreak)) end++
+    while (end < count && !is(end, mayBreak)) {
+      if (end - lastBreak > longestWord) return null
+      end++
+    }
     const places = hyphenPlaces(text.slice(endOf(lastBreak), ends[Math.min(end, count - 1)]))
     let reach = 0
     for (let at = start; at < lastBreak; at++) reach += widths[at] ?? 0

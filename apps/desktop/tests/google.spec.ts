@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page } from '@playwright/test'
 import { writeZip } from '../../../packages/photos/tests/zips.ts'
@@ -210,6 +210,44 @@ test('photos picked in the browser arrive whole in the book', async ({ started, 
   for (const { sourceKind, sourcePath } of photos)
     expect([sourceKind, sourcePath]).toEqual(['google', null])
   expect(google.sessions.size).toBe(0)
+})
+
+test('the key file Google offers sets it up, and a wrong file is explained', async ({
+  started,
+  google,
+}, info) => {
+  const { app } = started
+  const book = await makeInWindow(started, 'Trip')
+  await add(book)
+  const setUp = book.getByRole('dialog', { name: 'Set up Google Photos' })
+  await expect(setUp.getByText('never your whole library')).toBeVisible()
+  const write = (name: string, content: object) => {
+    const path = info.outputPath(name)
+    writeFileSync(path, JSON.stringify(content))
+    return path
+  }
+  const fields = { client_id: client.id, client_secret: client.secret }
+  const web = write('web.json', { web: fields })
+  await dropFiles(book, setUp.getByRole('heading', { name: 'Add the key file here' }), [web])
+  await expect(setUp.getByText('This key file is for a web application.')).toBeInViewport()
+  await capture(book, 'google-key-file-wrong')
+  await expect(setUp.getByText('No key yet')).toBeVisible()
+
+  google.plan.apiOff = true
+  await answerDialogs(app, [write('made-up-key.json', { installed: fields })])
+  await setUp.getByRole('button', { name: 'Choose key file' }).click()
+  await expect(setUp.getByText('Client ID ending in wxyz')).toBeVisible()
+  await expect(setUp.getByText('The Google Photos Picker API is not turned on')).toBeVisible()
+  await capture(book, 'google-key-file-api-off')
+  google.plan.apiOff = false
+  await dropFiles(book, setUp.getByText('How to make a key'), [info.outputPath('made-up-key.json')])
+  await expect(setUp.getByText('Works. You are signed in.')).toBeVisible()
+  await setUp.getByRole('button', { name: 'Choose photos' }).click()
+  await expect(photosIn(book, 5)).toBeVisible()
+
+  const files = await closedFiles(app, info)
+  for (const secret of [client.secret, client.id, 'made-up-key'])
+    expect(files.filter((path) => readFileSync(path).includes(secret))).toEqual([])
 })
 
 test('early close, lost network, an ended sign-in and offline each have one way on', async ({

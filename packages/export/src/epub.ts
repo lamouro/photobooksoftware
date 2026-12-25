@@ -98,9 +98,11 @@ ${spine.join('\n')}
 }
 
 function contentsFile(book: Book, leaves: EbookLeaves, entries: Entry[]): string {
-  const links = book.chapters.flatMap(({ name, startPageId }) => {
-    const entry = entries[leaves.pages.findIndex((page) => page.pageId === startPageId)]
-    return entry ? [[entry.id, name.trim() || entry.name]] : []
+  const links = leaves.pages.flatMap(({ pageId }, index) => {
+    const entry = entries[index]
+    if (!entry) return []
+    const started = book.chapters.filter(({ startPageId }) => startPageId === pageId)
+    return started.map(({ name }) => [entry.id, name.trim() || entry.name])
   })
   const first = entries.slice(0, 1).map(({ id }) => [id, book.title])
   const list = [...first, ...links].map(

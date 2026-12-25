@@ -147,6 +147,7 @@ function shapeSegment(segment: Segment, fonts: Fonts): Cluster[] {
 
   const clusters: Cluster[] = []
   let index = 0
+  let next = 0
   let from = start
   while (from < segment.end) {
     const cluster: Cluster = {
@@ -162,11 +163,11 @@ function shapeSegment(segment: Segment, fonts: Fonts): Cluster[] {
     let expected = 0
     let found = 0
     do {
-      const unit = units.shift() ?? ''
+      const unit = units[next++] ?? ''
       cluster.text += unit
       cluster.steps++
       expected += parts(unit)
-      while (index < glyphs.length && (found < expected || !units.length)) {
+      while (index < glyphs.length && (found < expected || next >= units.length)) {
         const position = positions[index]
         found += sizes[index] ?? 0
         cluster.glyphs.push({
@@ -178,7 +179,7 @@ function shapeSegment(segment: Segment, fonts: Fonts): Cluster[] {
         cluster.width += (position?.xAdvance ?? 0) * scale
         index++
       }
-    } while (found > expected && units.length)
+    } while (found > expected && next < units.length)
     cluster.width += (look.letterSpacing / 1000) * size
     cluster.end = from + cluster.text.length
     from = cluster.end

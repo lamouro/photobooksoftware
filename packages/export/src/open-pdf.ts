@@ -1,12 +1,11 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs'
-import { inflateSync } from 'node:zlib'
 import { type Command, type Dictionary, readCommands, type Value } from './read-pdf.ts'
+import { TooComplex, unpackers } from './unpack.ts'
 
 type Stored = { value: Value; start: number | null; data: Buffer }
 export type PdfPage = { dictionary: Dictionary; inherited: Dictionary }
 
 const largestFile = 1024 ** 3
-const largestStream = 128 * 1024 ** 2
 const mostUnpacked = 1024 ** 3
 const mostObjects = 2_000_000
 const mostPages = 10_000
@@ -14,7 +13,6 @@ const longestValue = 32 * 1024 ** 2
 const firstLook = 2048
 const passedDown = ['Resources', 'MediaBox', 'CropBox', 'Rotate']
 
-export class TooComplex extends Error {}
 export class NotReadable extends Error {}
 
 const isRoot = ({ Pages }: Dictionary) => Pages !== undefined
@@ -120,20 +118,21 @@ export class OpenPdf {
     this.#trailers.push(this.entries(value))
   }
 
-  #unpack(about: Dictionary, data: Buffer): Buffer | null {
-    const filters = [this.value(about.Filter)].flat().map((filter) => this.value(filter))
+  #filters(about: Dictionary): Value[] {
+    return [this.value(about.Filter)].flat().map((filter) => this.value(filter))
+  }
+
+  #unpack(about: Dictionary, data: Buffer, last?: string): Buffer | null {
+    const filters = this.#filters(about).filter((filter) => filter !== null)
+    const choices = [this.value(about.DecodeParms)].flat()
+    if (choices.some((each) => Number(this.value(this.entries(each).Predictor)) > 1)) return null
     let bytes = data
-    for (const filter of filters) {
-      if (filter === null) continue
-      if (filter !== '/FlateDecode' && filter !== '/Fl') return null
-      try {
-        bytes = inflateSync(bytes, { maxOutputLength: largestStream, finishFlush: 2 })
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE') {
-          throw new TooComplex('A part is too large')
-        }
-        return null
-      }
+    for (const [index, filter] of filters.entries()) {
+      if (filter === last && index === filters.length - 1) break
+      const unpack = typeof filter === 'string' && unpackers.get(filter)
+      const unpacked = unpack && (bytes.length ? unpack(bytes) : bytes)
+      if (!unpacked) return null
+      bytes = unpacked
       this.#unpacked += bytes.length
       if (this.#unpacked > mostUnpacked) throw new TooComplex('The parts are too large')
     }
@@ -177,10 +176,14 @@ export class OpenPdf {
     return this.list(value).map((each) => Number(this.value(each)))
   }
 
-  stream(value: Value | undefined): Buffer | null {
+  stream(value: Value | undefined, last?: string): Buffer | null {
     const stored = isReference(value) ? this.#objects.get(value.reference) : undefined
     if (!stored || stored.start === null) return null
-    return this.#unpack(this.entries(stored.value), stored.data)
+    return this.#unpack(this.entries(stored.value), stored.data, last)
+  }
+
+  isPacked(value: Value | undefined, how: string): boolean {
+    return this.#filters(this.entries(value)).includes(how)
   }
 
   pages(): { pages: PdfPage[]; isWhole: boolean } {

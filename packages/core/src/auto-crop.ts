@@ -20,11 +20,12 @@ function acrossFold(book: Book, page: Page, frame: PhotoFrame, photo: Photo) {
         object.groupId === frame.groupId &&
         object.photoId === frame.photoId,
     )
-  if (!other || !half) return { own, whole: null }
+  if (!other || !half) return { own, whole: null, isHalfLocked: false }
   const x = half.x + pageLeft(book, other)
   const left = Math.min(own.x, x)
   const width = Math.max(own.x + own.width, x + half.width) - left
-  return { own, whole: { x: left, y: own.y, width, height: own.height } }
+  const isHalfLocked = other.locked || half.locked
+  return { own, whole: { x: left, y: own.y, width, height: own.height }, isHalfLocked }
 }
 
 export function frameCrop(book: Book, page: Page, frame: PhotoFrame, photo: Photo): Crop {
@@ -70,8 +71,11 @@ export function recrop(book: Book, before: Analyses): Book {
   const change = (page: Page): Page => {
     if (page.locked) return page
     const { background } = page
+    const isOtherLocked = facingPages(book, page.id)?.some(({ locked }) => locked)
     const objects = page.objects.map((object) => {
       if (object.kind !== 'photo' || object.locked || object.photoId === null) return object
+      const shown = book.photos[object.photoId]
+      if (shown && acrossFold(book, page, object, shown).isHalfLocked) return object
       const crop = renew(object.photoId, object.crop, [
         (photo) => frameCrop(book, page, object, photo),
       ])
@@ -81,7 +85,7 @@ export function recrop(book: Book, before: Analyses): Book {
       background?.kind === 'photo' &&
       renew(background.photoId, background.crop, [
         (photo) => backgroundCrop(book, page, photo),
-        (photo) => backgroundCrop(book, page, photo, true),
+        ...(isOtherLocked ? [] : [(photo: Photo) => backgroundCrop(book, page, photo, true)]),
       ])
     const isRenewed = behind && background.crop !== behind
     if (!isRenewed && objects.every((object, index) => object === page.objects[index])) return page

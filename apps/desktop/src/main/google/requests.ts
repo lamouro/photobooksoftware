@@ -1,8 +1,9 @@
 import { setTimeout } from 'node:timers/promises'
-import { BrowserWindow, clipboard, safeStorage, shell, type WebContents } from 'electron'
-import { type Id, isId, isOneOf } from '@photobook/core'
+import { BrowserWindow, clipboard, dialog, safeStorage, shell, type WebContents } from 'electron'
+import { type Id, isId, isOneOf, isText } from '@photobook/core'
 import {
   googleChannels as channels,
+  type GoogleKeyFile,
   type GooglePage,
   type GoogleResult,
   type GoogleStage,
@@ -21,10 +22,8 @@ type Options = { folder: string; unpackIn: string; isOffline: () => boolean }
 
 const console = 'https://console.cloud.google.com/'
 const pages: Record<GooglePage, string> = {
-  project: `${console}projectcreate`,
+  key: `${console}auth/overview/personal`,
   api: `${console}apis/library/photospicker.googleapis.com`,
-  audience: `${console}auth/audience`,
-  client: `${console}auth/clients/create`,
   access: 'https://myaccount.google.com/connections',
 }
 const timeToRevoke = 10_000
@@ -87,7 +86,7 @@ export function answerGoogle(
         add: (paths, onProgress) =>
           photos.add(sender, bookId, paths, { sourceKind: 'google', onProgress }),
       })
-      log.write(`Google Photos ended: ${result.problem ?? 'done'}`)
+      log.write(`Google Photos ended: ${result.problem ?? result.summary.failure ?? 'done'}`)
       return result
     })
   }
@@ -98,6 +97,21 @@ export function answerGoogle(
     changed()
     return pasted
   })
+  async function takeFile(path: string): Promise<GoogleKeyFile> {
+    const taken = await account.takeFile(path)
+    changed()
+    return taken
+  }
+  handle(channels.chooseKey, [], async (sender) => {
+    const window = BrowserWindow.fromWebContents(sender)
+    if (!window) return null
+    const { filePaths } = await dialog.showOpenDialog(window, {
+      properties: ['openFile', 'dontAddToRecent'],
+      filters: [{ name: 'Google key file', extensions: ['json'] }],
+    })
+    return filePaths[0] ? takeFile(filePaths[0]) : null
+  })
+  handle(channels.dropKey, [isText(33_000)], (_sender, path) => takeFile(path))
   handle(channels.removeKey, [], async () => {
     const isRevoked = await account.removeKey(AbortSignal.timeout(timeToRevoke))
     changed()
@@ -109,10 +123,8 @@ export function answerGoogle(
     return isRevoked
   })
   handle(channels.test, [], (sender) => run(sender, (signal) => adding.test(signal)))
-  handle(
-    channels.openPage,
-    [isOneOf('project', 'api', 'audience', 'client', 'access')],
-    (_sender, page) => shell.openExternal(pages[page]),
+  handle(channels.openPage, [isOneOf('key', 'api', 'access')], (_sender, page) =>
+    shell.openExternal(pages[page]),
   )
   handle(channels.add, [isId], add)
   handle(channels.openAgain, [], async (sender) => {

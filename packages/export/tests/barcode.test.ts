@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { applyCommands, type Book, drawBarcode, readIsbn, startingStyles } from '@photobook/core'
+import { resizeBook } from '@photobook/layouts'
 import { checkBook, describeBook } from '@photobook/render/check'
 import sharp from 'sharp'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -60,8 +61,19 @@ test.each<[written: string, digits: string, density: number]>([
     return [whole, whole, 300]
   }),
 ])('a scanner reads %s back as %s', async (written, digits, density) => {
+  expect(await scanned(withBarcode(written), density)).toEqual([digits])
+})
+
+test('a scanner reads the barcode after the book is made smaller', async () => {
+  const book = withBarcode('978-3-16-148410-0', { size: 'trade-8x10' })
+  const resized = resizeBook(book, { size: 'trade-5x8', cover: 'softcover', paper: 'standard' }, [])
+  if ('problem' in resized) throw new Error(resized.problem)
+  expect(await scanned(applyCommands(book, resized.commands), 300)).toEqual(['9783161484100'])
+})
+
+async function scanned(book: Book, density: number): Promise<string[]> {
   const result = await exportPictures({
-    ...requestFor(withBarcode(written), folder),
+    ...requestFor(book, folder),
     format: 'png',
     spreads: false,
     density,
@@ -74,8 +86,8 @@ test.each<[written: string, digits: string, density: number]>([
     formats: ['EAN13'],
     maxNumberOfSymbols: 1,
   })
-  expect(found.map(({ text }) => text)).toEqual([digits])
-})
+  return found.map(({ text }) => text)
+}
 
 test('the bars print in black ink alone', async () => {
   const book = withProfile(withBarcode('978-3-16-148410-0'), {

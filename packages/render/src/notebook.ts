@@ -16,6 +16,7 @@ import { identity, move, oval, type Path, rectangle } from './geometry.ts'
 
 const hairline = 0.5
 const dotSize = 1.2
+const calendarLines = 1.3
 const headerHeight = 30
 const labelHeight = 14
 const weekdayStart = Date.UTC(2024, 0, 1)
@@ -129,7 +130,7 @@ export function notebookItems(
     }
     const paragraphs = lines.map((text): Paragraph => ({
       styleId: book.pageNumbers.styleId,
-      look: { align: 'left', lineSpacing: 1.3, spaceBefore: 0, spaceAfter: 0, ...look },
+      look: { align: 'left', lineSpacing: calendarLines, spaceBefore: 0, spaceAfter: 0, ...look },
       runs: [{ text, look: { size } }],
     }))
     const layout = layoutText({ id: '', paragraphs }, book.styles, frame, fonts, {})
@@ -138,10 +139,10 @@ export function notebookItems(
 
   const calendar = (months: Month[]): DrawingItem[] => {
     const inner = below(area, headerHeight)
-    const [width, height] = [inner.width / 3, inner.height / 4]
+    const [width, height] = [inner.width / 3, inner.height / Math.ceil(months.length / 3)]
     const [first, last] = [months[0], months.at(-1)]
     const title = first?.year === last?.year ? `${first?.year}` : `${first?.year} – ${last?.year}`
-    const size = Math.min(8, width / 16)
+    const size = Math.min(8, width / 16, (height - 16) / (7 * calendarLines))
     return [
       ...write([title], area, 18),
       ...months.flatMap(({ year, month, days, startsAt }, at) => {

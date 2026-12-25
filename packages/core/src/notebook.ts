@@ -42,7 +42,8 @@ export type Month = { year: number; month: number; days: number; startsAt: numbe
 
 export function monthsFrom(startsOn: string): Month[] {
   const start = new Date(`${startsOn}T00:00:00Z`)
-  return Array.from({ length: 12 }, (_, index) => {
+  const count = start.getUTCDate() === 1 ? 12 : 13
+  return Array.from({ length: count }, (_, index) => {
     const first = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1))
     const [year, month] = [first.getUTCFullYear(), first.getUTCMonth()]
     return {

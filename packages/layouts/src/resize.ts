@@ -1,13 +1,16 @@
 import {
   applyCommands,
   blankPages,
+  bounds,
   type Book,
   type Border,
   type BookSpec,
   type Box,
+  center,
   type Command,
   coverGeometry,
   type Id,
+  isBarcode,
   isTrade,
   type Layout,
   makeSpec,
@@ -18,14 +21,17 @@ import {
   pageLimits,
   type PageObject,
   pageSheet,
+  panelAt,
   type Sheet,
   type Story,
   type TextStyle,
+  union,
 } from '@photobook/core'
 import { applyLayout, captionsOn } from './apply.ts'
 import { changeSpec } from './cover.ts'
 import { titlePage } from './draft.ts'
 import { fitSpine } from './fit.ts'
+import { followMargins } from './flowing.ts'
 import { arrange, findLayout, spacingOf } from './layout.ts'
 import { isFrame, isText, pagesFor } from './objects.ts'
 import { reflow } from './reflow.ts'
@@ -128,6 +134,41 @@ function coverStops(book: Book, next: Book): [Stops, Stops] {
       ]
     : []
   return [[...across, ...folds, ...flaps].toSorted(([a], [b]) => a - b), down]
+}
+
+const within = (at: number, half: number, from: number, size: number) =>
+  Math.min(Math.max(at, from + half), Math.max(from + size - half, from + half))
+
+function placedBarcode(book: Book, next: Book): Command[] {
+  const parts = book.cover.objects.filter(isBarcode)
+  if (!parts.length) return []
+  const [from, to] = [coverGeometry(book), coverGeometry(next)]
+  const [across, down] = coverStops(book, next)
+  const box = union(parts.map(bounds))
+  const [old, usual] = [center(box), center(from.barcode)]
+  const isUsual = Math.hypot(old.x - usual.x, old.y - usual.y) < near
+  const wanted = isUsual ? center(to.barcode) : { x: along(across, old.x), y: along(down, old.y) }
+  const room = to.safe[panelAt(from, old.x)]
+  const x = within(wanted.x, box.width / 2, room.x, room.width) - old.x
+  const y = within(wanted.y, box.height / 2, room.y, room.height) - old.y
+  return [
+    {
+      type: 'changeObjects',
+      pageId: book.cover.id,
+      objects: Object.fromEntries(
+        parts.map((part) => [
+          part.id,
+          {
+            x: part.x + x,
+            y: part.y + y,
+            width: part.width,
+            height: part.height,
+            ...(isText(part) && { inset: part.inset, columnGap: part.columnGap }),
+          },
+        ]),
+      ),
+    },
+  ]
 }
 
 function scaledPage(page: Page, [across, down]: [Stops, Stops], scale: number): Command[] {
@@ -247,7 +288,12 @@ function resizeSheets(book: Book, choices: Choices, layouts: Layout[]): Done {
   const isSame = isSameShape(book.spec, spec)
   const scale = smallSide(spec) / smallSide(book.spec)
   const styles = Object.values(book.styles).map((style) => scaledStyle(style, scale))
-  const stories = Object.values(book.stories).filter(hasOwnSize)
+  const onBarcode = new Set(
+    book.cover.objects.filter(isBarcode).flatMap((part) => (isText(part) ? [part.storyId] : [])),
+  )
+  const stories = Object.values(book.stories).filter(
+    (story) => hasOwnSize(story) && !onBarcode.has(story.id),
+  )
   const { theme, guides } = book
   const flat = sheetStops(
     { trim: book.spec.trim, bleed: { top: 0, right: 0, bottom: 0, left: 0 } },
@@ -301,9 +347,11 @@ function resizeSheets(book: Book, choices: Choices, layouts: Layout[]): Done {
   const commands = [
     ...start,
     ...scaledPage(book.cover, coverStops(book, next), scale),
+    ...placedBarcode(book, next),
     ...book.pages.flatMap((page) =>
       scaledPage(page, sheetStops(pageSheet(book, page), pageSheet(next, page)), scale),
     ),
+    ...followMargins(book, next),
   ]
   let working = applyCommands(book, commands)
   commands.push(...fitSpine(book, working))

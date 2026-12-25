@@ -20,6 +20,7 @@ import {
   smartCrop,
 } from '@photobook/core'
 import { fitSpine } from './fit.ts'
+import { followMargins } from './flowing.ts'
 import { plainFrame } from './objects.ts'
 
 function seen({ x, y, width, height, angle }: PageObject): Box {
@@ -149,7 +150,8 @@ export function withCover(book: Book, commands: Command[]): Command[] {
 export function changeSpec(book: Book, values: Partial<BookSpec>): Command[] {
   const next = { ...book.spec, ...values }
   const spec = { ...next, profile: profileFor(next.profile, next, book.spec) }
-  return withCover(book, [{ type: 'changeBook', values: { spec } }])
+  const change: Command[] = [{ type: 'changeBook', values: { spec } }]
+  return withCover(book, [...change, ...followMargins(book, applyCommands(book, change))])
 }
 
 export function paintPanel(

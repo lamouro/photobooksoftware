@@ -145,3 +145,11 @@
 {"at": "2026-12-25T18:15:26+00:00", "milestone": "M22", "step": "redteam", "file": ".loop/audits/M22-redteam-1.json", "confirmed": 0, "unproven": 0, "dropped": 0, "blocker": 0, "major": 0, "minor": 0}
 {"at": "2026-12-25T18:15:27+00:00", "milestone": "M22", "step": "audit", "file": ".loop/audits/M22-audit-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 0}
 {"at": "2026-12-25T18:15:29+00:00", "milestone": "M15", "step": "audit", "file": ".loop/audits/M15-audit-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 0}
+{"at": "2026-12-25T20:44:00+00:00", "milestone": "M23", "step": "fixed", "file": ".loop/audits/M23-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:08+00:00", "milestone": "M23", "step": "fixed", "file": ".loop/audits/M23-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:08+00:00", "milestone": "M24", "step": "fixed", "file": ".loop/audits/M24-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:33+00:00", "milestone": "M25", "step": "fixed", "file": ".loop/audits/M25-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:38+00:00", "milestone": "M8", "step": "fixed", "file": ".loop/audits/M8-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:40+00:00", "milestone": "M8", "step": "fixed", "file": ".loop/audits/M8-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:42+00:00", "milestone": "M22", "step": "fixed", "file": ".loop/audits/M22-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T20:44:44+00:00", "milestone": "M15", "step": "fixed", "file": ".loop/audits/M15-audit-1.json", "still_failing": 0}

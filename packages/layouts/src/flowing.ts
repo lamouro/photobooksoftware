@@ -84,16 +84,29 @@ export function continueOnNextPage(book: Book, storyId: Id): Command[] {
   return commands
 }
 
-function moveToMargins(book: Book, storyId: Id): Command[] {
+const mirrored = ({ spec }: Book, box: Box): Box => ({
+  ...box,
+  x: spec.trim.width - box.x - box.width,
+})
+
+const isInTextArea = (book: Book, page: Page, box: Box): boolean =>
+  [box, mirrored(book, box)].some((each) =>
+    pageCounts.some((count) => isSamePlace(each, textArea(book, page, count))),
+  )
+
+function moveToMargins(book: Book, storyId: Id, next = book): Command[] {
   return linkedBoxes(book, storyId).flatMap(({ page, box }): Command[] => {
     if (page.kind !== 'page') return []
-    const area = textArea(book, page)
-    const isMoving =
-      !isSamePlace(area, box) &&
-      pageCounts.some((count) => isSamePlace(box, textArea(book, page, count)))
+    const area = textArea(next, page)
+    const isMoving = !isSamePlace(area, box) && isInTextArea(book, page, box)
     return isMoving ? [{ type: 'changeObjects', pageId: page.id, objects: { [box.id]: area } }] : []
   })
 }
+
+export const followMargins = (book: Book, next: Book): Command[] =>
+  Object.values(book.stories).flatMap(({ id, addsPages }) =>
+    addsPages ? moveToMargins(book, id, next) : [],
+  )
 
 function addMissing(book: Book, storyId: Id, fonts: Fonts): Command[] {
   const links = linkedBoxes(book, storyId)

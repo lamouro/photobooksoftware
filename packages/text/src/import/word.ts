@@ -1,5 +1,6 @@
 import type { ParagraphLook } from '@photobook/core'
 import { Draft, type ImportedText, type LeftOut, type Marks, UnreadableText } from './draft.ts'
+import { symbolLetter } from './symbols.ts'
 import { child, findIn, nodesIn, readXml, wordsIn, type XmlNode } from './xml.ts'
 
 type Parts = Record<string, Uint8Array>
@@ -56,10 +57,14 @@ const counted = new Map<string, LeftOut>(
 const letters = new Map<string, string>(
   Object.entries({
     'w:tab': '\t',
+    'w:ptab': '\t',
     'w:cr': '\n',
     'w:noBreakHyphen': '\u2011',
   }),
 )
+
+const longestChain = 64
+const symbolFrom = 0xf000
 
 const valueOf = (node: XmlNode | undefined): string | undefined => node?.attributes['w:val']
 
@@ -146,10 +151,10 @@ function readLists(root: XmlNode | undefined): Sources['lists'] {
 
 function chainOf(styles: Map<string, Style>, id: string | undefined): Style[] {
   const chain: Style[] = []
-  const seen = new Set<string>()
-  for (let at = id ?? ''; styles.has(at) && !seen.has(at); at = styles.get(at)!.from) {
-    seen.add(at)
-    chain.push(styles.get(at)!)
+  let style = styles.get(id ?? '')
+  while (style && chain.length < longestChain) {
+    chain.push(style)
+    style = styles.get(style.from)
   }
   return chain
 }
@@ -188,7 +193,8 @@ class Reader {
   }
 
   private control(node: XmlNode): void {
-    const gallery = findIn(node, ({ name }) => name === 'w:docPartGallery')
+    const about = child(node, 'w:sdtPr')
+    const gallery = about && findIn(about, ({ name }) => name === 'w:docPartGallery')
     if (valueOf(gallery)?.toLowerCase() === 'table of contents') this.draft.skip('contents')
     else {
       const content = child(node, 'w:sdtContent')
@@ -274,7 +280,15 @@ class Reader {
         else this.draft.write('\n', marks)
       } else if (name === 'w:sym') {
         const code = Number.parseInt(attributes['w:char'] ?? '', 16)
-        if (code >= 0x20 && code < 0xe000) this.draft.write(String.fromCodePoint(code), marks)
+        const isPrivate = code >= symbolFrom && code < symbolFrom + 0x100
+        const symbol = isPrivate
+          ? attributes['w:font']?.toLowerCase() === 'symbol' && symbolLetter(code - symbolFrom)
+          : code >= 0x20 && code < 0xd800 && String.fromCodePoint(code)
+        if (symbol) this.draft.write(symbol, marks)
+        else this.draft.skip('symbols')
+      } else if (name === 'w:ruby') {
+        const base = child(node, 'w:rubyBase')
+        if (base) this.inline(base, [])
       } else if (name === 'mc:AlternateContent') {
         const choice = child(node, 'mc:Choice') ?? child(node, 'mc:Fallback')
         if (choice) this.runParts(choice, marks)

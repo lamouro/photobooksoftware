@@ -104,3 +104,23 @@ test('nothing is left behind or replaced', async () => {
   expect(cancelled.kind).toBe('cancelled')
   expect(readdirSync(folder)).toHaveLength(2)
 })
+
+test('the contents follow the pages, whatever order the chapters were added in', async () => {
+  const chapters = [
+    { id: 'b', name: 'Second', startPageId: 'page2' },
+    { id: 'a', name: 'First', startPageId: 'page1' },
+    { id: 'c', name: 'Also second', startPageId: 'page2' },
+  ]
+  const book = { ...bookWith([[], [], []]), id: randomUUID(), chapters }
+  const path = await make(requestFor(book, folder))
+  const list = await words(path, 'book/contents.xhtml')
+  expect(
+    Array.from(list.matchAll(/href="page-(\d+)[^>]*>([^<]*)/g), ([, page, name]) => [page, name]),
+  ).toEqual([
+    ['0001', book.title],
+    ['0003', 'First'],
+    ['0004', 'Second'],
+    ['0004', 'Also second'],
+  ])
+  if (canCheck) expect(await epubProblems(path)).toEqual([])
+})

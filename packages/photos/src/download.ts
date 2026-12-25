@@ -10,6 +10,7 @@ type SideFile = {
 const largestSideFile = 1024 * 1024
 const longestName = 200
 const cutNamesFrom = 40
+const leastShared = 30
 const takeout = /^(.*?)(?:-\d{3})?(?: \(\d+\))?([\\/]Takeout[\\/].*)$/s
 const zipEnding = /(?:-\d{8}T\d{6}Z)?(?:-\d{1,2})?-\d{3}$/
 const yearFolder = /^(?:photos?|fotos?|foto['’]s) (?:from|de|del|du|von|uit|från|fra) \d{4}$/iu
@@ -30,17 +31,30 @@ export function placeOf(path: string): string {
 
 export const isInTakeout = (path: string): boolean => takeout.test(path)
 
+function withoutCopy(name: string): [name: string, copy: string] {
+  const [, start = name, copy = ''] = /^(.*)(\(\d+\))$/.exec(name) ?? []
+  return [start, copy]
+}
+
 export function photoOf(photos: ReadonlyMap<string, unknown>, json: string): string | undefined {
   const folder = dirname(json)
   const stem = basename(json, extname(json))
-  const [, name = stem, copy = ''] = /^(.*)(\(\d+\))$/.exec(stem) ?? []
+  const [name, copy] = withoutCopy(stem)
   for (let end = name.length; end > 0; end = name.lastIndexOf('.', end - 1)) {
     const { name: start, ext } = parse(name.slice(0, end))
     const photo = join(folder, `${start}${copy}${ext}`)
     if (photos.has(photo)) return photo
   }
   if (stem.length < cutNamesFrom) return undefined
-  return [...photos.keys()].find((photo) => photo !== json && photo.startsWith(join(folder, stem)))
+  const opening = join(folder, name.slice(0, leastShared))
+  const cut = [...photos.keys()].filter((photo) => {
+    if (!photo.startsWith(opening) || photo.toLowerCase().endsWith('.json')) return false
+    const { dir, name: whole, ext } = parse(photo)
+    const [start, number] = withoutCopy(whole)
+    const isSame = number === copy && `${start}${ext}`.startsWith(name)
+    return dir === folder && (isSame || (!number && whole.startsWith(stem)))
+  })
+  return cut.toSorted((a, b) => a.length - b.length)[0]
 }
 
 export function uneditedOf(photo: string): string | undefined {

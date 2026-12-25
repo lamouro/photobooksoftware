@@ -1,5 +1,5 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Id } from '@photobook/core'
 import { windowsName } from '@photobook/photos'
 import type { GoogleProblem, GoogleResult, GoogleStage } from '../../shared/google.ts'
@@ -28,6 +28,7 @@ const batchSize = 24
 const lanes = 4
 const linkTime = 50 * 60_000
 const farewell = 5000
+const refusedName = new Set<unknown>(['ENAMETOOLONG', 'EINVAL'])
 
 const isProblem = (error: unknown, problem: GoogleProblem) =>
   error instanceof GoogleError && error.problem === problem
@@ -103,13 +104,12 @@ export class Adding {
     folder: string,
     renewed: (item: Item) => Promise<Item | undefined>,
     batch: Batch,
-  ): Promise<void> {
+  ): Promise<{ error: unknown } | null> {
     const queue = items.entries()
-    let isStopped = false
+    let stopped: { error: unknown } | null = null
     const fetchOne = async (index: number, item: Item): Promise<void> => {
-      const inside = join(folder, `${index}`)
-      const path = join(inside, windowsName(item.name))
-      await mkdir(inside)
+      const path = join(folder, `${index}`, windowsName(item.name))
+      await mkdir(dirname(path))
       let failure: SkipReason | 'expired' | null = await picker.download(item, path)
       const fresh = failure === 'expired' && (await renewed(item))
       if (fresh) failure = await picker.download(fresh, path)
@@ -125,15 +125,19 @@ export class Adding {
     }
     const work = Array.from({ length: lanes }, async () => {
       for (const [index, item] of queue) {
-        if (isStopped) return
+        if (stopped) return
         await fetchOne(index, item).catch((error: unknown) => {
-          isStopped = true
-          throw error
+          if (error instanceof Error && 'code' in error && refusedName.has(error.code)) {
+            batch.handled.push(item.id)
+            batch.skipped.push({ name: item.name, reason: 'unreadable' })
+            return
+          }
+          stopped ??= { error }
         })
       }
     })
-    const failed = (await Promise.allSettled(work)).find(({ status }) => status === 'rejected')
-    if (failed?.status === 'rejected') throw failed.reason
+    await Promise.all(work)
+    return stopped
   }
 
   private async addPicked(
@@ -176,10 +180,7 @@ export class Adding {
       const folder = await mkdtemp(join(this.folder, 'google-'))
       const batch: Batch = { paths: [], skipped: [], handled: [] }
       try {
-        const problem = await this.download(picker, chosen, folder, renewed, batch).then(
-          () => null,
-          (error: unknown) => ({ error }),
-        )
+        const problem = await this.download(picker, chosen, folder, renewed, batch)
         summary.skipped.push(...batch.skipped)
         signal.throwIfAborted()
         if (batch.paths.length) {
@@ -206,12 +207,12 @@ export class Adding {
     } catch (error) {
       if (error instanceof GoogleError) problem = error.problem
       else if (!signal.aborted) {
-        summary.failure = failureOf(error)
-        if (summary.failure !== 'full') throw error
+        summary.failure = failureOf(error) === 'full' ? 'full' : 'failed'
       }
     }
     const choice = this.choices.get(bookId)
-    if (choice && (signal.aborted || !problem || problem === 'expired')) {
+    const isDone = !problem && !summary.failure
+    if (choice && (signal.aborted || isDone || problem === 'expired')) {
       this.choices.delete(bookId)
       await this.removeSession(choice.session.id)
     }

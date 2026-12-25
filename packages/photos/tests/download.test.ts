@@ -239,6 +239,27 @@ test('names Windows cannot hold, repeated names and odd letters are kept apart',
   })
 })
 
+test('photos with the same long name each get their own date', async () => {
+  const start = 'Backyard_ceremony_wedding_photography_xxxxxxx_magnolia'
+  const title = `${start}studios.jpg`
+  const place = `${google}/Photos from 2009`
+  const [name, sideName] = [start.slice(0, 47), start.slice(0, 46)]
+  const path = await zip('takeout-20260102T030405Z-001.zip', {
+    [`${place}/${name}.jpg`]: await picture(1),
+    [`${place}/${name}(1).jpg`]: await picture(2),
+    [`${place}/${name}(2).jpg`]: await picture(3),
+    [`${place}/${sideName}.json`]: side(1111111111, title),
+    [`${place}/${sideName}(1).json`]: side(1234567890, title),
+    [`${place}/${sideName}(2).json`]: side(1222222222, title),
+  })
+  await run([path])
+  expect(Object.fromEntries(photos.map(({ photo }) => [photo.name, photo.takenAt]))).toEqual({
+    [`${name}.jpg`]: '2005-03-18T01:58:31Z',
+    [`${name}(1).jpg`]: '2009-02-13T23:31:30Z',
+    [`${name}(2).jpg`]: '2008-09-24T02:10:22Z',
+  })
+})
+
 test('cancelling while unpacking adds nothing and leaves nothing behind', async () => {
   const path = await zip('Trip.zip', { 'a.jpg': await picture(1), 'b.jpg': await picture(2) })
   const controller = new AbortController()

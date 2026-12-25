@@ -1,4 +1,4 @@
-import { createBook, includedProfiles, makeSpec } from '@photobook/core'
+import { type Book, createBook, includedProfiles, makeSpec } from '@photobook/core'
 import { expect, test, vi } from 'vitest'
 import { temporaryFolder } from '../../../tests/books/testing.ts'
 import { aiChannels, type AiResult } from '../../shared/ai.ts'
@@ -42,8 +42,28 @@ const chapters = Array.from({ length: 16 }, (_, index) => ({
   photoIds: [],
 }))
 
-async function runTwoBatches(duringFirst: () => Promise<unknown>, start = {}) {
-  const book = createBook(
+const reply = () =>
+  Response.json({
+    id: 'msg_1',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-opus-5-6',
+    content: [{ type: 'text', text: JSON.stringify(answer) }],
+    stop_reason: 'end_turn',
+    usage: { input_tokens: 100_000, output_tokens: 5000 },
+  })
+const request = { task: { kind: 'chapters', chapters, wording }, startOver: false }
+
+function answerFor(book: Book, isOffline: () => boolean): void {
+  answerAi(
+    { own: () => ({ book, photos: { read: () => undefined } }) } as never,
+    { write: () => {} } as never,
+    { folder: temporaryFolder(), isOffline },
+  )
+}
+
+const newBook = () =>
+  createBook(
     makeSpec({
       size: '8x10',
       cover: 'softcover',
@@ -51,34 +71,20 @@ async function runTwoBatches(duringFirst: () => Promise<unknown>, start = {}) {
       profile: includedProfiles[0]!,
     }),
   )
+
+async function runTwoBatches(duringFirst: () => Promise<unknown>, start = {}) {
   let isOffline = false
-  answerAi(
-    { own: () => ({ book, photos: { read: () => undefined } }) } as never,
-    { write: () => {} } as never,
-    { folder: temporaryFolder(), isOffline: () => isOffline },
-  )
+  answerFor(newBook(), () => isOffline)
   await ask('pasteKey')
   await ask('change', start)
   let sent = 0
   vi.stubGlobal('fetch', async () => {
     sent += 1
     if (sent === 1) isOffline = (await duringFirst()) === 'offline'
-    return Response.json({
-      id: 'msg_1',
-      type: 'message',
-      role: 'assistant',
-      model: 'claude-opus-5-6',
-      content: [{ type: 'text', text: JSON.stringify(answer) }],
-      stop_reason: 'end_turn',
-      usage: { input_tokens: 100_000, output_tokens: 5000 },
-    })
+    return reply()
   })
   try {
-    const task = { kind: 'chapters', chapters, wording }
-    const { ending, suggestions } = (await ask('run', 'session', {
-      task,
-      startOver: false,
-    })) as AiResult
+    const { ending, suggestions } = (await ask('run', 'session', request)) as AiResult
     return { sent, ending, kept: suggestions.length }
   } finally {
     vi.unstubAllGlobals()
@@ -101,4 +107,23 @@ test('a run follows the limit, the key and the connection as they are now', asyn
     kept: 16,
     ending: 'finished',
   })
+})
+
+test('a run stays with the service it started with', async () => {
+  answerFor(newBook(), () => false)
+  await ask('pasteKey')
+  await ask('change', { service: 'ollama', localModel: 'gemma3', hasAgreedLocally: true })
+  const asked: string[] = []
+  vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+    const { hostname, pathname } = new URL(input instanceof Request ? input.url : input)
+    asked.push(hostname)
+    if (pathname === '/api/show') return Response.json({ capabilities: ['completion', 'vision'] })
+    if (pathname !== '/api/chat') return reply()
+    await ask('change', { service: 'claude' })
+    return Response.json({ message: { content: JSON.stringify(answer) }, done_reason: 'stop' })
+  })
+  const { ending, suggestions } = (await ask('run', 'session', request)) as AiResult
+  vi.unstubAllGlobals()
+  expect({ ending, kept: suggestions.length }).toEqual({ ending: 'finished', kept: 16 })
+  expect(new Set(asked)).toEqual(new Set(['127.0.0.1']))
 })

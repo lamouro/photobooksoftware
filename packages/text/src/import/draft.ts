@@ -12,6 +12,7 @@ export type LeftOut =
   | 'links'
   | 'contents'
   | 'deleted'
+  | 'symbols'
 export type ImportedText = {
   paragraphs: Paragraph[]
   pictures: Uint8Array[]
@@ -33,9 +34,12 @@ type Kind = {
 type Open = Kind & { runs: { text: string; marks: Marks }[]; newPage: boolean; picture?: number }
 
 const boldWeight = 700
+const mostText = 8_000_000
+const weights = { run: 8, paragraph: 20 }
 const unwanted = /(?![\t\n])[\p{Cc}\ufffc\u00ad]/gu
 
 export class UnreadableText extends Error {}
+export class TooMuchText extends Error {}
 
 const lookOf = ({ bold, italic, underline, capitals, baseline }: Marks): Partial<TextLook> => ({
   ...(bold && { weight: boldWeight }),
@@ -49,10 +53,11 @@ const fresh = (): Open => ({ runs: [], newPage: false })
 
 export class Draft {
   readonly leftOut: ImportedText['leftOut'] = {}
-  private readonly pictures: Uint8Array[] = []
+  private readonly pictures = new Map<Uint8Array, number>()
   private readonly done: Open[] = []
   private parts: Open[] = []
   private open = fresh()
+  private weight = 0
 
   skip(what: LeftOut): void {
     this.leftOut[what] = (this.leftOut[what] ?? 0) + 1
@@ -60,13 +65,15 @@ export class Draft {
 
   write(text: string, marks: Marks = {}): void {
     const kept = text.replaceAll(unwanted, '')
-    if (kept) this.open.runs.push({ text: kept, marks })
+    if (!kept) return
+    this.weigh(kept.length + weights.run)
+    this.open.runs.push({ text: kept, marks })
   }
 
   addPicture(bytes: Uint8Array): void {
     if (this.open.picture !== undefined) this.split()
-    const known = this.pictures.indexOf(bytes)
-    this.open.picture = known < 0 ? this.pictures.push(bytes) - 1 : known
+    this.open.picture = this.pictures.get(bytes) ?? this.pictures.size
+    this.pictures.set(bytes, this.open.picture)
   }
 
   startPage(): void {
@@ -75,6 +82,7 @@ export class Draft {
   }
 
   endParagraph(kind: Kind = {}): void {
+    this.weigh(weights.paragraph)
     const { newPage } = this.open
     const isOnlyBreak = newPage && !this.hasContent(this.open)
     const parts = isOnlyBreak ? this.parts : [...this.parts, this.open]
@@ -91,10 +99,16 @@ export class Draft {
       Infinity,
     )
     const paragraphs = this.done.map((each) => this.paragraph(each, chapterLevel))
-    return { paragraphs, pictures: this.pictures, leftOut: this.leftOut }
+    return { paragraphs, pictures: [...this.pictures.keys()], leftOut: this.leftOut }
+  }
+
+  private weigh(more: number): void {
+    this.weight += more
+    if (this.weight > mostText) throw new TooMuchText('This file has too much text')
   }
 
   private split(): void {
+    this.weigh(weights.paragraph)
     this.parts.push(this.open)
     this.open = fresh()
   }

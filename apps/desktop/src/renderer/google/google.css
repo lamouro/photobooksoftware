@@ -9,6 +9,11 @@
   gap: var(--space-4);
 }
 
+.google-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: var(--space-2);
+}
+
 .google-settings h3,
 .google-settings p {
   margin: 0;

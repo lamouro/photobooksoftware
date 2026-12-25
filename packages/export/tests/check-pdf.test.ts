@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { type BookSpec, includedProfiles, makeSpec } from '@photobook/core'
+import { type Book, type BookSpec, createBook, includedProfiles, makeSpec } from '@photobook/core'
 import {
   cmyk,
   degrees,
@@ -329,4 +329,210 @@ test('the sample book of 30 pages is read as it was written', async () => {
   const report = await check(readFileSync(made.paths[0] ?? ''), book.spec)
   expect(report.pages).toBe(30)
   expect(report.findings.filter(({ kind }) => kind !== 'resolution')).toEqual([])
+})
+
+const plainStream = (data: string, more = '') =>
+  `<</Length ${data.length}${more}>>\nstream\n${data}\nendstream`
+const red = 'BT /F 12 Tf 1 0 0 rg (Hello) Tj ET'
+const base85 = (text: string) => {
+  const bytes = Buffer.from(text)
+  const groups = Array.from({ length: Math.ceil(bytes.length / 4) }, (_, index) => {
+    const part = bytes.subarray(index * 4, index * 4 + 4)
+    const number = Buffer.concat([part, Buffer.alloc(4 - part.length)]).readUInt32BE()
+    const digits = [4, 3, 2, 1, 0].map((power) =>
+      String.fromCharCode(33 + (Math.floor(number / 85 ** power) % 85)),
+    )
+    return digits.join('').slice(0, part.length + 1)
+  })
+  return `<~${groups.join('')}~>`
+}
+
+test.each([
+  ['hex', plainStream(`${Buffer.from(red).toString('hex')}>`, '/Filter/ASCIIHexDecode')],
+  ['base 85', plainStream(base85(red), '/Filter[/A85]')],
+  [
+    'base 85 around Flate',
+    plainStream(
+      `${deflateSync(red).toString('hex')}>`,
+      '/Filter[/ASCIIHexDecode/FlateDecode]/DecodeParms[null null]',
+    ),
+  ],
+])('contents packed as %s are read', async (_name, contents) => {
+  const report = await check(raw(...tree, page(), contents))
+  expect(report.colors).toEqual(['rgb'])
+  expect(report.findings.map(({ kind }) => kind)).not.toContain('unread')
+})
+
+const packed = deflateSync(red.repeat(50)).toString('latin1')
+const flate = '/Filter/FlateDecode'
+const form = (contents: string) => [
+  page('/Resources<</XObject<</F 5 0 R>>>>'),
+  stream('/F Do'),
+  contents,
+]
+test.each<[string, string[]]>([
+  ['contents that are damaged', [page(), plainStream('this is not packed', flate)]],
+  ['contents that are cut off', [page(), plainStream(packed.slice(0, 40), flate)]],
+  ['contents packed in a way that isn’t known', [page(), plainStream('x', '/Filter/LZWDecode')]],
+  ['contents that aren’t there', [page()]],
+  ['a form that is damaged', form(plainStream('no', `/Subtype/Form${flate}`))],
+  [
+    'a pattern that is damaged',
+    [
+      page('/Resources<</Pattern<</P 5 0 R>>>>'),
+      stream('/Pattern cs /P scn 0 0 9 9 re f'),
+      plainStream('no', `/PatternType 1${flate}`),
+    ],
+  ],
+])('%s are reported, never passed', async (_name, objects) => {
+  const { findings } = await check(raw(...tree, ...objects))
+  expect(findings).toContainEqual({ kind: 'unread', pages: [1] })
+})
+
+test('an empty page is nothing to report', async () => {
+  const blank = page().replace('/Contents 4 0 R', '')
+  const { findings } = await check(raw(...tree, blank))
+  expect(findings.map(({ kind }) => kind)).toEqual(['tooFew'])
+})
+
+const box = (type: string, body: Buffer) => {
+  const head = Buffer.alloc(8)
+  head.writeUInt32BE(8 + body.length)
+  head.write(type, 4, 'latin1')
+  return Buffer.concat([head, body])
+}
+const codestream = (channels: number) =>
+  Buffer.concat([
+    Buffer.from('ff4fff510000', 'hex'),
+    Buffer.alloc(34),
+    Buffer.from([0, channels]),
+    Buffer.alloc(9),
+  ])
+const colored = (...color: number[]) =>
+  Buffer.concat([
+    box('jP  ', Buffer.from('0d0a870a', 'hex')),
+    box('jp2h', Buffer.concat([box('ihdr', Buffer.alloc(14)), box('colr', Buffer.from(color))])),
+    box('jp2c', codestream(3)),
+  ])
+const profiled = (name: string) =>
+  colored(2, 0, 0, ...Buffer.alloc(16), ...Buffer.from(name), ...Buffer.alloc(8))
+test.each<[string, Buffer, string[]]>([
+  ['screen colors', colored(1, 0, 0, 0, 0, 0, 16), ['rgb']],
+  ['gray', colored(1, 0, 0, 0, 0, 0, 17), ['gray']],
+  ['print colors', colored(1, 0, 0, 0, 0, 0, 12), ['cmyk']],
+  ['its own screen profile', profiled('RGB '), ['rgb']],
+  ['its own print profile', profiled('CMYK'), ['cmyk']],
+  ['three channels and no name', codestream(3), ['rgb']],
+  ['four channels and no name', codestream(4), ['cmyk']],
+])('a JPEG 2000 picture in %s is known by its own data', async (_name, data, colors) => {
+  const about = '/Subtype/Image/Width 600/Height 600/Filter/JPXDecode'
+  const report = await check(raw(...tree, ...form(plainStream(data.toString('latin1'), about))))
+  expect(report.colors).toEqual(colors)
+})
+
+test('a picture in a pattern is measured at the size of the pattern', async () => {
+  const report = await check(
+    raw(
+      ...tree,
+      page('/Resources<</Pattern<</P 5 0 R>>>>'),
+      stream('/Pattern cs /P scn 0 0 100 100 re f'),
+      stream('/I Do', '/PatternType 1/Matrix[100 0 0 100 0 0]/Resources<</XObject<</I 6 0 R>>>>'),
+      plainStream('x', '/Subtype/Image/Width 10/Height 10/ColorSpace/DeviceCMYK'),
+    ),
+  )
+  expect(report.density).toBe(7)
+  expect(report.findings).toContainEqual({ kind: 'resolution', pages: [1], density: 7 })
+})
+
+const marked = { ...spec, profile: { ...home!, ...printer, id: 'shop', bookPrinter: false } }
+const withMarks = { ...marked, profile: { ...marked.profile, cropMarks: true } }
+const boxes = (size: [number, number], trim: number[], bleed?: number[]) =>
+  make(
+    (each) => {
+      const [x = 0, y = 0, right = 0, top = 0] = trim
+      each.setTrimBox(x, y, right - x, top - y)
+      const [left = 0, low = 0, far = 0, high = 0] = bleed ?? []
+      if (bleed) each.setBleedBox(left, low, far - left, high - low)
+    },
+    20,
+    size,
+  )
+const marks: [number, number] = [639, 792]
+const trimmed = [27, 36, 603, 756]
+test.each<[string, BookSpec, () => Promise<PDFDocument>, number, string[]]>([
+  ['on every side', spec, () => boxes([585, 738], [0, 9, 576, 729]), 9, []],
+  ['on no side', spec, () => boxes([585, 738], [0, 9, 576, 729], [0, 9, 576, 729]), 0, ['noBleed']],
+  ['outside the marks', withMarks, () => boxes(marks, trimmed, [18, 27, 612, 765]), 9, []],
+  ['on one side', withMarks, () => boxes(marks, trimmed, [27, 36, 612, 756]), 0, ['noBleed']],
+  ['above only', withMarks, () => boxes(marks, trimmed, [18, 36, 612, 765]), 0, ['noBleed']],
+  ['that is thin', withMarks, () => boxes(marks, trimmed, [23, 32, 607, 760]), 4, ['noBleed']],
+  ['the same as the page', spec, () => boxes([585, 738], [0, 0, 585, 738]), 0, []],
+])('bleed %s is measured', async (_name, wanted, file, bleed, kinds) => {
+  const report = await check(await file(), wanted)
+  expect(report.bleed).toBe(bleed)
+  expect(report.findings.map(({ kind }) => kind)).toEqual(kinds)
+})
+
+test('a turned page has its bleed measured the right way round', async () => {
+  const wide = await make(
+    (each) => {
+      each.setRotation(degrees(90))
+      each.setTrimBox(9, 0, 720, 576)
+    },
+    20,
+    [738, 585],
+  )
+  expect(await check(wide)).toMatchObject({ bleed: 9, findings: [] })
+})
+
+const magazine = (cropMarks: boolean) =>
+  createBook(
+    makeSpec({
+      size: 'magazine',
+      cover: 'softcover',
+      paper: 'standard',
+      profile: {
+        ...printer,
+        id: 'shop',
+        bookPrinter: false,
+        cropMarks,
+        exportedPage: { width: 621, height: 810 },
+        exportedCover: { width: 1260, height: 810 },
+        spineWidth: 18,
+        enteredFor: { pages: 24, paper: 'standard' },
+      },
+    }),
+  )
+const inSpreads = (cropMarks: boolean) =>
+  createBook(
+    makeSpec({
+      size: '8x10',
+      cover: 'softcover',
+      paper: 'standard',
+      profile: { ...printer, id: 'shop', bookPrinter: false, spreads: true, cropMarks },
+    }),
+  )
+test.each<[string, Book]>([
+  ['magazine', magazine(false)],
+  ['magazine with crop marks', magazine(true)],
+  ['book in spreads', inSpreads(false)],
+  ['book in spreads with crop marks', inSpreads(true)],
+])('both files this app makes of a %s have nothing wrong', async (_name, book) => {
+  const made = await exportPrint(requestFor(book, folder))
+  if (made.kind !== 'done') throw new Error(JSON.stringify(made))
+  const [pages = '', cover = ''] = made.paths
+  expect((await check(readFileSync(pages), book.spec)).findings).toEqual([])
+  expect((await check(readFileSync(cover), book.spec, 'cover')).findings).toEqual([])
+})
+
+test('single pages are the wrong size for a printer that asks for spreads', async () => {
+  const { findings } = await check(await make(), inSpreads(false).spec)
+  expect(findings).toEqual([
+    {
+      kind: 'size',
+      pages: all.slice(1, -1),
+      found: { width, height },
+      wanted: { width: 1170, height },
+    },
+  ])
 })

@@ -1,4 +1,10 @@
-import type { GooglePage, GooglePasted, GoogleProblem, GoogleStage } from '../../shared/google.ts'
+import type {
+  GoogleKeyFile,
+  GooglePage,
+  GooglePasted,
+  GoogleProblem,
+  GoogleStage,
+} from '../../shared/google.ts'
 
 type Step = {
   title: string
@@ -9,33 +15,25 @@ type Step = {
 
 const steps: Step[] = [
   {
-    title: 'Create a project',
-    help: 'Sign in to Google Cloud with the account that holds your photos. Any project name will do, and it is free.',
-    open: { page: 'project', name: 'Open Google Cloud' },
-    picture: { title: 'New project', lines: ['Project name'], button: 'Create' },
+    title: 'Make the key',
+    help: 'Sign in with the account that holds your photos, choose Desktop app, accept Google’s terms and press Continue. Then press Download JSON. Google offers this file only once.',
+    open: { page: 'key', name: 'Open Google Cloud' },
+    picture: {
+      title: 'OAuth client created',
+      lines: ['Client ID', 'Client secret'],
+      button: 'Download JSON',
+    },
   },
   {
     title: 'Turn on the Google Photos Picker API',
-    help: 'Check that your new project is chosen at the top of the page, then press Enable.',
+    help: 'Check that the project of your key is chosen at the top of the page. Google calls it personal-mode-app unless you chose another. Then press Enable.',
     open: { page: 'api', name: 'Open the Picker API' },
     picture: { title: 'Google Photos Picker API', lines: [], button: 'Enable' },
   },
   {
-    title: 'Say who may use it',
-    help: 'Press Get started if Google shows it, give the app any name and choose Personal if Google offers it. If not, choose External and add your own address as a test user. You then sign in again every 7 days.',
-    open: { page: 'audience', name: 'Open Audience' },
-    picture: { title: 'Audience', lines: ['● Personal', '○ External'], button: 'Next' },
-  },
-  {
-    title: 'Create a client ID',
-    help: 'Choose Desktop app as the type.',
-    open: { page: 'client', name: 'Open Clients' },
-    picture: { title: 'Create client', lines: ['Type: Desktop app'], button: 'Create' },
-  },
-  {
-    title: 'Paste the ID and the secret here',
-    help: 'Copy the client ID and press Paste, then do the same with the client secret. Then press Test, which opens Google’s sign-in in your browser.',
-    picture: { title: 'Client created', lines: ['Client ID', 'Client secret'] },
+    title: 'Add the key file here',
+    help: 'Drop the downloaded file anywhere on this guide, or choose it. The app reads it once and then opens Google’s sign-in in your browser to test it. You can delete the file afterwards.',
+    picture: { title: 'Downloads', lines: ['client_secret_….json'] },
   },
 ]
 
@@ -50,7 +48,8 @@ const problems: Record<GoogleProblem, { message: string; button: string }> = {
   },
   noKey: { message: 'Google Photos needs a free Google key first.', button: 'Set up' },
   wrongKey: {
-    message: 'Google didn’t accept the client ID and secret. Copy both again.',
+    message:
+      'Google didn’t accept this key. Add it again, or make a new one: Google deletes keys that aren’t used for six months.',
     button: 'Set up',
   },
   apiOff: {
@@ -89,11 +88,19 @@ const problems: Record<GoogleProblem, { message: string; button: string }> = {
   failed: { message: 'Google Photos gave an answer the app can’t use.', button: 'Try again' },
 }
 
-const pasted: Record<GooglePasted, string> = {
+const pasted: Record<GooglePasted | GoogleKeyFile, string> = {
   id: 'Client ID added.',
   secret: 'Client secret added.',
   both: 'Client ID and secret added.',
   neither: 'What you copied is not a client ID or a client secret of a Desktop app.',
+  web: 'This key file is for a web application. Make a key again and choose Desktop app.',
+  service:
+    'This key file is for a service account, which can’t open anyone’s photos. Make a key and choose Desktop app.',
+  noSecret:
+    'This key file has no client secret. Google puts it in the file only when the key is made, so make a new key and press Download JSON there.',
+  otherFile: 'This is not the key file that Google offers for a Desktop app.',
+  tooLarge: 'This file is too large to be a Google key file.',
+  unreadable: 'This file couldn’t be opened.',
   notProtected: 'Windows couldn’t encrypt this, so it wasn’t kept.',
 }
 
@@ -110,7 +117,7 @@ export const words = {
   add: 'Add from Google Photos',
   title: 'Set up Google Photos',
   about:
-    'Pick photos in Google Photos and they are copied into your book. This needs a free Google key that you make once.',
+    'Google lets an app receive photos only with a key, which is free and made once. It then gives the app only the photos you pick, never your whole library.',
   download:
     'Without a key: download an album from Google Photos, or use Google Takeout, and drop the zip files on your book.',
   place:
@@ -122,6 +129,9 @@ export const words = {
   secretMissing: 'The client secret is missing.',
   idMissing: 'The client ID is missing.',
   keyHelp: 'Windows encrypts the key and your sign-in for your account. They are never in a book.',
+  chooseFile: 'Choose key file',
+  pasteHelp:
+    'Or copy the client ID and press *Paste*, then the client secret and *Paste* again. Then press *Test*.',
   paste: 'Paste',
   test: 'Test',
   testing: 'Finish in your browser',
@@ -131,8 +141,7 @@ export const words = {
   signedOut: 'You are not signed in.',
   signOut: 'Sign out',
   revoked: 'Signed out here and at Google.',
-  notRevoked:
-    'Signed out here, but Google couldn’t be reached. Remove the app on Google’s page too.',
+  notRevoked: 'Signed out here, but Google didn’t confirm it. Remove the app on Google’s page too.',
   openAccess: 'Open Google’s page',
   openAgain: 'Open the browser again',
   choosePhotos: 'Choose photos',

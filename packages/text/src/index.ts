@@ -50,4 +50,10 @@ export { pastedPage, pastedText, type PastedNode, withoutStyling, writeHtml } fr
 export type { FieldValues, ResolvedParagraph, ResolvedSpan } from './resolve.ts'
 export { type TextProblem, textSize } from './shape.ts'
 export { type Tidying, tidyTyped } from './tidy.ts'
-export { type ImportedText, type LeftOut, readText, type TextFile } from './import/index.ts'
+export {
+  type ImportedText,
+  type LeftOut,
+  readText,
+  type TextFile,
+  TooMuchText,
+} from './import/index.ts'

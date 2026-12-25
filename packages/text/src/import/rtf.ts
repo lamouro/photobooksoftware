@@ -2,7 +2,8 @@ import type { ParagraphLook } from '@photobook/core'
 import { decodeAs } from './decode.ts'
 import { Draft, type ImportedText, type Marks, UnreadableText } from './draft.ts'
 
-type Target = 'text' | 'skipped' | 'fonts' | 'styles' | 'lists' | 'listChoices' | 'picture'
+type Target =
+  'text' | 'skipped' | 'fonts' | 'styles' | 'lists' | 'listChoices' | 'picture' | 'shape'
 type State = {
   target: Target
   marks: Marks
@@ -75,7 +76,10 @@ const targets = new Map<string, Target>([
   ['listoverridetable', 'listChoices'],
   ['pict', 'picture'],
   ['shppict', 'text'],
-  ['shptxt', 'skipped'],
+  ['shpinst', 'shape'],
+  ['shpgrp', 'shape'],
+  ['do', 'shape'],
+  ['shprslt', 'skipped'],
   ['fldrslt', 'text'],
   ['colortbl', 'skipped'],
   ['info', 'skipped'],
@@ -101,6 +105,7 @@ const skippedWithCount = new Map([
   ['footerr', 'headers'],
   ['footerf', 'headers'],
   ['shptxt', 'textBoxes'],
+  ['dptxbxtext', 'textBoxes'],
   ['mmath', 'equations'],
 ] as const)
 const token = /([{}])|\\'([\da-f]{2})|\\([a-z]+)(-?\d{1,10})? ?|\\([^a-z])|([^\\{}]+)|\\/gi
@@ -150,6 +155,7 @@ class Reader {
   private isOptional = false
   private waiting: number[] = []
   private picture: Picture | null = null
+  private isShapeEmpty = false
   private table = { font: -1, style: 0, name: '', levels: [] as ParagraphLook['list'][], id: 0 }
 
   read(source: string): ImportedText {
@@ -193,6 +199,8 @@ class Reader {
     this.toSkip = 0
     if (target === 'picture' && this.state.target !== 'picture') this.keepPicture()
     if (target === 'styles') this.keepName()
+    if (target === 'shape' && this.state.target !== 'shape' && this.isShapeEmpty)
+      this.draft.skip('drawings')
   }
 
   private sendWaiting(): void {
@@ -215,7 +223,7 @@ class Reader {
 
   private symbol(symbol: string): void {
     if (symbol === '*') {
-      if (this.state.target === 'text') this.state.target = 'skipped'
+      if (this.isOpen()) this.state.target = 'skipped'
       this.isOptional = true
     } else if (symbol === '\n' || symbol === '\r') this.endParagraph()
     else if ('\\{}'.includes(symbol)) this.words(symbol)
@@ -231,7 +239,8 @@ class Reader {
     const { state } = this
     const target = targets.get(word)
     const count = skippedWithCount.get(word as 'footnote')
-    if (count && (state.target === 'text' || isOptional)) {
+    if (count && (this.isOpen() || isOptional)) {
+      this.isShapeEmpty = false
       if (count !== 'headers') this.draft.skip(count)
       else this.draft.leftOut.headers = 1
     }
@@ -246,21 +255,27 @@ class Reader {
       this.readList(word, value)
     else if (state.target === 'picture') {
       if (/^(?:png|jpeg)blip$/.test(word) && this.picture) this.picture.isKnown = true
-    } else this.textControl(word, value)
+    } else if (state.target === 'text' || word.startsWith('pnlvl')) this.textControl(word, value)
+  }
+
+  private isOpen(): boolean {
+    return this.state.target === 'text' || this.state.target === 'shape'
   }
 
   private aim(target: Target, isOptional: boolean): void {
     const before = this.stack.at(-1)?.target
     if (isOptional && before) this.state.target = before
-    if (this.state.target !== 'text') return
+    const isInShape = this.state.target === 'shape'
+    if (!this.isOpen() || (isInShape && target !== 'picture' && target !== 'skipped')) return
     this.state.target = target
+    if (target === 'shape') this.isShapeEmpty = true
     if (target === 'picture') this.picture = { isKnown: false, hex: '', binary: null }
   }
 
   private readFont(word: string, value: number | null): void {
     if (word === 'f') this.table.font = value ?? 0
     const encoding = word === 'fcharset' ? charsets.get(value ?? 0) : undefined
-    if (encoding && value) this.fonts.set(this.table.font, encoding)
+    if (encoding) this.fonts.set(this.table.font, encoding)
   }
 
   private readList(word: string, value: number | null): void {
@@ -371,6 +386,7 @@ class Reader {
   private keepPicture(): void {
     const { picture } = this
     this.picture = null
+    this.isShapeEmpty = false
     if (!picture || this.block.isInTable) return
     if (picture.isKnown) {
       const bytes = picture.binary ?? bytesFrom(picture.hex)

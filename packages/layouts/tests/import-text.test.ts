@@ -1,7 +1,9 @@
 import type { Paragraph, Run } from '@photobook/core'
 import { readText, type TextFile } from '@photobook/text'
 import { describe, expect, test } from 'vitest'
+import { placeText } from '../src/index.ts'
 import { picture, samples, word } from './import-samples.ts'
+import { fonts, tradeBook } from './long-text.ts'
 
 const wrap = (text: string, mark: string | false | undefined, end = mark) =>
   mark ? `${mark}${text}${end}` : text
@@ -34,9 +36,50 @@ describe('imported text', () => {
 
 const plain = (text: string): TextFile => ({ kind: 'plain', bytes: new TextEncoder().encode(text) })
 const rtf = (text: string): TextFile => ({ kind: 'rtf', bytes: new TextEncoder().encode(text) })
+const words = (file: TextFile) => {
+  const { paragraphs, leftOut, pictures } = readText(file)
+  return { text: paragraphs.map(written), leftOut, pictures: pictures.length }
+}
+const symbol = (font: string, code: string) =>
+  `<w:r><w:sym w:font="${font}" w:char="${code}"/></w:r>`
 const xml = (content: string): TextFile => word('', { 'word/document.xml': content })
 
-describe('hostile and broken files', () => {
+const png = Array.from(picture, (byte) => byte.toString(16).padStart(2, '0')).join('')
+const shape = (inside: string) =>
+  rtf(
+    `{\\rtf1 Before\\par\\pard\\qc{\\shp{\\*\\shpinst\\shpleft0{\\sp{\\sn shapeType}{\\sv 1}}${inside}}{\\shprslt\\pard Copy {\\pict\\wmetafile8 00}}}After\\par}`,
+  )
+
+describe('words and pictures that are easy to lose', () => {
+  test.each<[string, string, ReturnType<typeof words>['leftOut'], number]>([
+    ['a text box', '{\\shptxt \\pard\\intbl Inside\\par}', { textBoxes: 1 }, 0],
+    ['a floating picture', `{\\sp{\\sn pib}{\\sv {\\pict\\pngblip ${png}}}}`, {}, 1],
+    ['a picture that can’t be read', '{\\sp{\\sv {\\pict\\wmetafile8 00}}}', { pictures: 1 }, 0],
+    ['a drawn shape', '', { drawings: 1 }, 0],
+  ])('rtf: %s is kept or listed, once', (_name, inside, leftOut, pictures) => {
+    expect(words(shape(inside))).toEqual({
+      text: ['body| Before', `body center${pictures ? ' picture0' : ''}| After`],
+      leftOut,
+      pictures,
+    })
+  })
+
+  test('rtf: a font with western letters is not read with the alphabet of the document', () => {
+    const file = rtf(
+      "{\\rtf1\\ansi\\ansicpg1251{\\fonttbl{\\f0\\fcharset0 A;}{\\f1\\fcharset204 B;}}\\f0 caf\\'e9 \\f1\\'e9\\par}",
+    )
+    expect(words(file).text).toEqual(['body| café й'])
+  })
+
+  test('word: symbols, words with a reading above them and margin tabs', () => {
+    const file = word(
+      `<w:p>${symbol('Symbol', 'F061')}${symbol('Symbol', 'F0A3')}${symbol('Arial', '2192')}${symbol('Wingdings', 'F04A')}<w:r><w:ptab/><w:ruby><w:rt><w:r><w:t>up</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>base</w:t></w:r></w:rubyBase></w:ruby></w:r></w:p>`,
+    )
+    expect(words(file)).toEqual({ text: ['body| α≤→\tbase'], leftOut: { symbols: 1 }, pictures: 0 })
+  })
+})
+
+describe('hostile and broken files', { timeout: 60_000 }, () => {
   test.each<[string, TextFile]>([
     ['nothing', plain('')],
     ['only spaces', plain(' \n\n \f')],
@@ -50,6 +93,10 @@ describe('hostile and broken files', () => {
     ['crossed tags', xml('<a><b></a></b>')],
     ['a bare bracket', xml('<a>1 < 2</a>')],
     ['deep tags', xml('<a>'.repeat(5000))],
+    ['millions of empty parts', xml(`<a>${'<b/>'.repeat(3_100_000)}</a>`)],
+    ['millions of marks', xml(`<a>${'<b c=""/>'.repeat(1_600_000)}</a>`)],
+    ['more text than any book holds', plain('word '.repeat(1_700_000))],
+    ['more paragraphs than any book holds', plain('a\n'.repeat(400_000))],
     [
       'entities that grow',
       xml('<!DOCTYPE a [<!ENTITY b "bbbb"><!ENTITY c "&b;&b;&b;">]><a>&c;</a>'),
@@ -74,6 +121,42 @@ describe('hostile and broken files', () => {
     expect(() => readText(xml('<a '.repeat(50_000)))).toThrow()
     readText(rtf(`{\\rtf1 ${"\\'41".repeat(200_000)}}`))
     readText(plain('a \n'.repeat(200_000)))
+    readText(word(`<w:p><w:r><w:t>a</w:t></w:r></w:p><a ${'b'.repeat(400_000)}/>`))
+    expect(() => readText(xml(`<${'a'.repeat(400_000)}`))).toThrow()
     expect(performance.now() - start).toBeLessThan(8000)
   })
+  test('a long chain of styles and styles with many parts are read in a straight line', () => {
+    const many = 10_000
+    const named = Array.from(
+      { length: many },
+      (_, at) =>
+        `<w:style w:styleId="s${at}"><w:basedOn w:val="s${at + 1}"/><w:pPr>${at ? '' : '<w:a/>'.repeat(many)}</w:pPr></w:style>`,
+    )
+    const start = performance.now()
+    const file = word(
+      '<w:p><w:pPr><w:pStyle w:val="s0"/></w:pPr><w:r><w:t>a</w:t></w:r></w:p>'.repeat(many),
+      {
+        'word/styles.xml': `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${named.join('')}</w:styles>`,
+      },
+    )
+    expect(readText(file).paragraphs).toHaveLength(many)
+    expect(performance.now() - start).toBeLessThan(5000)
+  })
+
+  test.each(['left', 'justify'] as const)(
+    '400 KB without a space is laid out in a straight line, %s',
+    async (align) => {
+      const book = await tradeBook()
+      const { paragraphs } = readText(plain('x'.repeat(400_000)))
+      const start = performance.now()
+      placeText(
+        book,
+        paragraphs.map((each) => ({ ...each, look: { align } })),
+        book.pages[0]!.id,
+        fonts,
+      )
+      expect(performance.now() - start).toBeLessThan(10_000)
+    },
+    30_000,
+  )
 })

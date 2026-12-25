@@ -1,25 +1,25 @@
 import { join } from 'node:path'
 import { isShape, isText } from '@photobook/core'
-import type { GooglePasted, GoogleProblem, GoogleState } from '../../shared/google.ts'
+import type {
+  GoogleKeyFile,
+  GooglePasted,
+  GoogleProblem,
+  GoogleState,
+} from '../../shared/google.ts'
 import { Sealed, type Vault } from '../sealed.ts'
+import { clientOf, looksLikeId, looksLikeSecret, readKeyFile } from './key-file.ts'
 import { GoogleError, type Net } from './net.ts'
 import { type Client, renew, revoke, signIn, type Tokens } from './sign-in.ts'
 
 const idEnding = '.apps.googleusercontent.com'
-const looksLikeId = /^\d+-\w+\.apps\.googleusercontent\.com$/
-const looksLikeSecret = /^(?:GOCSPX-[\w-]{20,100}|[\w-]{24})$/
 const isClient = isShape({ id: isText(200), secret: isText(200) })
 
 function clientIn(text: string): Partial<Client> {
   const pasted = text.trim()
-  if (looksLikeId.test(pasted)) return { id: pasted }
-  if (looksLikeSecret.test(pasted)) return { secret: pasted }
-  try {
-    const { client_id: id, client_secret: secret } = JSON.parse(pasted).installed
-    return looksLikeId.test(id) && looksLikeSecret.test(secret) ? { id, secret } : {}
-  } catch {
-    return {}
-  }
+  if (looksLikeId(pasted)) return { id: pasted }
+  if (looksLikeSecret(pasted)) return { secret: pasted }
+  const client = clientOf(pasted)
+  return typeof client === 'string' ? {} : client
 }
 
 export class Account {
@@ -59,14 +59,25 @@ export class Account {
   async paste(text: string): Promise<GooglePasted> {
     const given = clientIn(text)
     if (!given.id && !given.secret) return 'neither'
+    if (!(await this.keep(given))) return 'notProtected'
+    if (given.id) return given.secret ? 'both' : 'id'
+    return 'secret'
+  }
+
+  async takeFile(path: string): Promise<GoogleKeyFile> {
+    const given = await readKeyFile(path)
+    if (typeof given === 'string') return given
+    return (await this.keep(given)) ? 'both' : 'notProtected'
+  }
+
+  private async keep(given: Partial<Client>): Promise<boolean> {
     const old = await this.client()
     const isOther = old?.id && given.id && given.id !== old.id
     const next = { id: '', secret: '', ...(!isOther && old), ...given }
     const end = next.id.slice(0, -idEnding.length).slice(-4)
-    if (!(await this.clientFile.put(JSON.stringify(next), end))) return 'notProtected'
+    if (!(await this.clientFile.put(JSON.stringify(next), end))) return false
     if (next.id !== old?.id || next.secret !== old.secret) this.forget()
-    if (given.id) return given.secret ? 'both' : 'id'
-    return 'secret'
+    return true
   }
 
   async signIn(signal: AbortSignal): Promise<void> {
@@ -117,9 +128,10 @@ export class Account {
   }
 
   async signOut(signal: AbortSignal): Promise<boolean> {
-    const token = await this.signInFile.read()
+    const isSignedIn = this.signInFile.end !== null
+    const token = (await this.signInFile.read()) ?? this.tokens?.refresh ?? null
     this.forget()
-    return token === null || revoke(token, this.net, signal).catch(() => false)
+    return token === null ? !isSignedIn : revoke(token, this.net, signal).catch(() => false)
   }
 
   async removeKey(signal: AbortSignal): Promise<boolean> {

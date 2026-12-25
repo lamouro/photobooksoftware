@@ -1,14 +1,17 @@
 import {
   type BookSpec,
   exportedPage,
+  hasCropMarks,
   type Matrix,
   multiply,
   pageLimits,
   pageStep,
 } from '@photobook/core'
 import type { CheckJob } from './messages.ts'
-import { NotReadable, OpenPdf, type PdfPage, TooComplex } from './open-pdf.ts'
+import { jpeg2000Color } from './jpeg2000.ts'
+import { NotReadable, OpenPdf, type PdfPage } from './open-pdf.ts'
 import { type Command, type Dictionary, readCommands, type Value } from './read-pdf.ts'
+import { TooComplex } from './unpack.ts'
 
 export type PdfPart = 'pages' | 'cover'
 type Size = { width: number; height: number }
@@ -19,7 +22,7 @@ export type PdfFinding =
   | { kind: 'notMeasured' }
   | { kind: 'size' | 'noBleed'; pages: number[]; found: Size; wanted: Size }
   | { kind: 'fonts'; pages: number[]; names: string[] }
-  | { kind: 'color' | 'transparency'; pages: number[] }
+  | { kind: 'unread' | 'color' | 'transparency'; pages: number[] }
   | { kind: 'resolution'; pages: number[]; density: number }
 export type PdfReport = {
   pages: number
@@ -36,6 +39,7 @@ const goodDensity = 200
 const deepest = 12
 const mostCommands = 20_000_000
 const formCost = 200
+const jpeg2000 = '/JPXDecode'
 const linksAndForms = new Set(['Link', 'Widget'])
 
 type Seen = {
@@ -44,6 +48,7 @@ type Seen = {
   fonts: Set<string>
   density: number
   isTransparent: boolean
+  isUnread: boolean
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) <= tolerance
@@ -118,11 +123,24 @@ class Walker {
     }
   }
 
-  #image(image: Dictionary, matrix: Matrix, named: Dictionary, seen: Seen): void {
+  #image(
+    image: Dictionary,
+    reference: Value | undefined,
+    matrix: Matrix,
+    named: Dictionary,
+    seen: Seen,
+  ): void {
     const pdf = this.#pdf
     if (image.SMask) seen.isTransparent = true
     if (pdf.value(image.ImageMask ?? image.IM) === true) return
-    this.#note(seen, this.#colorOf(image.ColorSpace ?? image.CS, named))
+    const space = image.ColorSpace ?? image.CS
+    if (space === undefined && pdf.isPacked(reference, jpeg2000)) {
+      const picture = pdf.stream(reference, jpeg2000)
+      const color = picture && jpeg2000Color(picture)
+      this.#note(seen, color)
+      if (!color) seen.isUnread = true
+      if (Number(pdf.value(image.SMaskInData))) seen.isTransparent = true
+    } else this.#note(seen, this.#colorOf(space, named))
     const [a, b, c, d] = matrix
     const across = Number(pdf.value(image.Width ?? image.W)) / Math.hypot(a, b)
     const down = Number(pdf.value(image.Height ?? image.H)) / Math.hypot(c, d)
@@ -147,8 +165,12 @@ class Walker {
       const pattern = pdf.entries(reference)
       const { ColorSpace } = pdf.entries(pattern.Shading)
       this.#note(seen, this.#colorOf(ColorSpace, {}))
+      if (pdf.value(pattern.PatternType) !== 1) continue
+      const own = pdf.numbers(pattern.Matrix)
+      const inside = own.length === 6 ? multiply(start, own as Matrix) : start
       const content = pdf.stream(reference)
-      if (content) this.walk(content, pdf.entries(pattern.Resources), start, seen, depth + 1)
+      if (content) this.walk(content, pdf.entries(pattern.Resources), inside, seen, depth + 1)
+      else seen.isUnread = true
     }
   }
 
@@ -185,9 +207,15 @@ class Walker {
       else if (command === 'Tf') this.#font(pdf.entries(fonts[keyOf(values[0])]), seen)
       else if (command === 'Do') {
         const object = pdf.entries(objects[name])
-        if (object.Subtype === '/Image') this.#image(object, matrix, spaces, seen)
-        const form = object.Subtype === '/Form' && pdf.stream(objects[name])
-        if (!form) return
+        if (object.Subtype === '/Image') {
+          this.#image(object, objects[name], matrix, spaces, seen)
+        }
+        if (object.Subtype !== '/Form') return
+        const form = pdf.stream(objects[name])
+        if (!form) {
+          seen.isUnread = true
+          return
+        }
         this.#commands += formCost
         const own = pdf.numbers(object.Matrix)
         const inside = own.length === 6 ? multiply(matrix, own as Matrix) : matrix
@@ -208,7 +236,7 @@ class Walker {
         const pairs = found.values.flatMap((value, index, all) =>
           index % 2 ? [] : [[keyOf(value), all[index + 1] ?? null] as const],
         )
-        this.#image(Object.fromEntries(pairs), matrix, spaces, seen)
+        this.#image(Object.fromEntries(pairs), undefined, matrix, spaces, seen)
         const text = rest.toString('latin1', found.end)
         const end = text.search(/\sEI(?=\s|$)/)
         after = end < 0 ? rest.length : found.end + end + 3
@@ -233,26 +261,100 @@ function sizeOf(pdf: OpenPdf, { dictionary, inherited }: PdfPage) {
   const media = box(inherited.MediaBox)
   const trim = dictionary.TrimBox ? box(dictionary.TrimBox) : null
   const bleed = dictionary.BleedBox ? box(dictionary.BleedBox) : media
+  const pair = (from: number, to: number) => inOrder([from, to].map((edge) => edge * unit))
   const edges = trim && [
-    trim.x - bleed.x,
-    trim.y - bleed.y,
-    bleed.x + bleed.width - trim.x - trim.width,
-    bleed.y + bleed.height - trim.y - trim.height,
+    pair(trim.x - bleed.x, bleed.x + bleed.width - trim.x - trim.width),
+    pair(trim.y - bleed.y, bleed.y + bleed.height - trim.y - trim.height),
   ]
   return {
     media: shown(media),
     trim: trim && shown(trim),
-    bleed: edges && Math.max(0, ...edges) * unit,
+    bleed: shown(bleed),
+    edges: edges && (isTurned ? edges.toReversed() : edges).flat(),
     unit,
   }
 }
+type SheetSize = ReturnType<typeof sizeOf>
+type Plan = { pages: number; size: Size; trim: Size | null; needs: number[] }
 
-function contentOf(pdf: OpenPdf, page: PdfPage): Buffer {
-  const { Contents } = page.dictionary
+const inOrder = (edges: number[]) =>
+  edges.map((edge) => Math.max(0, edge)).toSorted((a, b) => a - b)
+
+function pagePlans(spec: BookSpec): { single: Plan; spread: Plan } {
+  const { trim, profile } = spec
+  const { width, height } = exportedPage(spec)
+  const { top, bottom, inside } = profile.bleed
+  const outside = width - trim.width - inside
+  const upright = height - trim.height
+  const above = upright * (top + bottom ? top / (top + bottom) : 0.5)
+  const down = inOrder([above, upright - above])
+  const across = 2 * trim.width
+  return {
+    single: {
+      pages: 1,
+      size: { width, height },
+      trim,
+      needs: [...inOrder([inside, outside]), ...down],
+    },
+    spread: {
+      pages: 2,
+      size: { width: across + 2 * outside, height },
+      trim: { width: across, height: trim.height },
+      needs: [...inOrder([outside, outside]), ...down],
+    },
+  }
+}
+
+function plansFor(spec: BookSpec, part: PdfPart, sheets: SheetSize[]): Plan[] {
+  if (part === 'cover') {
+    const size = spec.profile.exportedCover
+    return size ? sheets.map(() => ({ pages: 1, size, trim: null, needs: [] })) : []
+  }
+  const { single, spread } = pagePlans(spec)
+  return sheets.map(({ media, trim }, index) => {
+    const isEnd = index === sheets.length - 1 && !fits(media, spread.size)
+    const isMarkedSpread = trim && fits(trim, spread.trim!)
+    const isSpread = index > 0 && (!isEnd || isMarkedSpread)
+    return spec.profile.spreads && isSpread ? spread : single
+  })
+}
+
+function wrongSize(
+  { media, trim, bleed, edges }: SheetSize,
+  { size, trim: wanted, needs }: Plan,
+  canBeMarked: boolean,
+): { kind: 'size' | 'noBleed'; found: Size } | null {
+  const holds = ({ width, height }: Size) =>
+    width + tolerance >= size.width && height + tolerance >= size.height
+  const isTrimmed = trim && wanted && fits(trim, wanted)
+  const isMarked =
+    canBeMarked && trim && media.width > size.width && (wanted ? isTrimmed : holds(bleed))
+  if (!fits(media, size) && !isMarked) {
+    const isCut = wanted && !fits(size, wanted) && fits(media, wanted)
+    return { kind: isCut ? 'noBleed' : 'size', found: media }
+  }
+  const own = isTrimmed && edges ? edges : needs
+  const reached = needs.map((need, index) => Math.min(need, own[index] ?? 0))
+  if (holds(bleed) && needs.every((need, index) => near(need, reached[index] ?? 0))) return null
+  const [a = 0, b = 0, c = 0, d = 0] = reached
+  const found = isTrimmed ? { width: trim.width + a + b, height: trim.height + c + d } : bleed
+  return { kind: 'noBleed', found }
+}
+
+function bleedOf({ edges }: SheetSize, needs: number[] = []): number | null {
+  if (!edges) return null
+  const needed = edges.filter((_, index) => (needs[index] ?? Infinity) > tolerance)
+  return needed.length ? Math.min(...needed) : Math.max(...edges)
+}
+
+function contentOf(pdf: OpenPdf, page: PdfPage): { content: Buffer; isUnread: boolean } {
+  const { Contents = null } = page.dictionary
   const parts = Array.isArray(pdf.value(Contents)) ? pdf.list(Contents) : [Contents]
-  return Buffer.concat(
-    parts.flatMap((part) => [pdf.stream(part) ?? Buffer.alloc(0), Buffer.from('\n')]),
-  )
+  const read = parts.filter((part) => part !== null).map((part) => pdf.stream(part))
+  return {
+    content: Buffer.concat(read.flatMap((part) => [part ?? Buffer.alloc(0), Buffer.from('\n')])),
+    isUnread: read.includes(null),
+  }
 }
 
 function grouped<Found>(
@@ -273,55 +375,56 @@ const rounded = ({ width, height }: Size): Size => ({
 const written = ({ width, height }: Size) => `${width} ${height}`
 
 function readPdf(pdf: OpenPdf, spec: BookSpec, part: PdfPart): PdfReport {
-  const { profile, trim } = spec
+  const { profile } = spec
   const { pages: found, isWhole } = pdf.pages()
   if (!found.length) throw new NotReadable('The PDF has no pages')
   const walker = new Walker(pdf)
   const findings: PdfFinding[] = []
   const sheets = found.map((page) => sizeOf(pdf, page))
   const seen = found.map((page, index): Seen => {
+    const { content, isUnread } = contentOf(pdf, page)
     const result: Seen = {
       colors: new Set(),
       missing: new Set(),
       fonts: new Set(),
       density: Infinity,
       isTransparent: false,
+      isUnread,
     }
     const unit = sheets[index]?.unit ?? 1
     const start: Matrix = [unit, 0, 0, unit, 0, 0]
-    walker.walk(contentOf(pdf, page), pdf.entries(page.inherited.Resources), start, result)
+    walker.walk(content, pdf.entries(page.inherited.Resources), start, result)
     return result
   })
   const pagesWhere = (test: (page: Seen) => boolean) =>
     seen.flatMap((page, index) => (test(page) ? [index + 1] : []))
 
   if (!pdf.isComplete || !isWhole) findings.push({ kind: 'damaged' })
+  const unreadPages = pagesWhere(({ isUnread }) => isUnread)
+  if (unreadPages.length) findings.push({ kind: 'unread', pages: unreadPages })
   const limit = part === 'pages' ? profile.pageFileLimit : profile.coverFileLimit
   if (limit && pdf.size > limit) findings.push({ kind: 'fileSize' })
 
   const step = pageStep(spec)
-  const { least, most } = part === 'pages' ? pageLimits(spec) : { least: 1, most: 1 }
-  if (found.length < least) findings.push({ kind: 'tooFew', wanted: least })
-  else if (found.length > most) findings.push({ kind: 'tooMany', wanted: most })
-  else if (part === 'pages' && found.length % step) findings.push({ kind: 'odd', wanted: step })
+  const plans = plansFor(spec, part, sheets)
+  const { least, most } =
+    part === 'pages' ? pageLimits(spec) : { least: 1, most: spec.size === 'magazine' ? 2 : 1 }
+  const count = part === 'pages' ? plans.reduce((sum, { pages }) => sum + pages, 0) : found.length
+  if (count < least) findings.push({ kind: 'tooFew', wanted: least })
+  else if (count > most) findings.push({ kind: 'tooMany', wanted: most })
+  else if (part === 'pages' && count % step) findings.push({ kind: 'odd', wanted: step })
 
-  const wanted = part === 'pages' ? exportedPage(spec) : profile.exportedCover
-  if (!wanted) findings.push({ kind: 'notMeasured' })
-  else {
-    const hasBleed = !fits(wanted, trim)
-    const wrong = sheets.flatMap(({ media, trim: own, bleed }, index) => {
-      if (fits(media, wanted)) return []
-      const isMarked = profile.cropMarks && own && fits(own, trim) && media.width > wanted.width
-      if (isMarked && (bleed ?? 0) + tolerance >= profile.bleed.outside) return []
-      const isCut = part === 'pages' && hasBleed && fits(media, trim)
-      const kind = isCut ? ('noBleed' as const) : ('size' as const)
-      return [{ page: index + 1, value: { kind, found: rounded(media) } }]
-    })
-    const size = rounded(wanted)
-    for (const { pages, value } of grouped(wrong, (each) => written(each.found))) {
-      findings.push({ ...value, pages, wanted: size })
-    }
-  }
+  if (!plans.length) findings.push({ kind: 'notMeasured' })
+  const wrong = plans.flatMap((plan, index) => {
+    const sheet = sheets[index]
+    const problem = sheet && wrongSize(sheet, plan, hasCropMarks(profile))
+    if (!problem) return []
+    const value = { ...problem, found: rounded(problem.found), wanted: rounded(plan.size) }
+    return [{ page: index + 1, value }]
+  })
+  const alike = ({ found: own, wanted }: { found: Size; wanted: Size }) =>
+    `${written(own)} ${written(wanted)}`
+  for (const { pages, value } of grouped(wrong, alike)) findings.push({ ...value, pages })
 
   const names = [...new Set(seen.flatMap(({ missing }) => [...missing]))].toSorted()
   if (names.length) {
@@ -347,7 +450,7 @@ function readPdf(pdf: OpenPdf, spec: BookSpec, part: PdfPart): PdfReport {
   )
   if (hasExtras || pdf.root.AcroForm) findings.push({ kind: 'extras' })
 
-  const bleeds = sheets.flatMap(({ bleed }) => bleed ?? [])
+  const bleeds = sheets.flatMap((sheet, index) => bleedOf(sheet, plans[index]?.needs) ?? [])
   return {
     pages: found.length,
     sizes: grouped(

@@ -18,6 +18,8 @@ const largestFile = 512 * 1024 ** 2
 const headSize = 4096
 const unsafeName = /^(?:invalid (?:characters|relative path)|absolute path)/
 const mostCopies = 100
+const longestName = 150
+const longestEnding = 20
 const videoName = /\.(?:3gp|avi|m2ts|m4v|mkv|mov|mp4|mpe?g|mts|webm|wmv)$/i
 const reservedName = /^(?:con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i
 
@@ -45,8 +47,15 @@ async function list(zip: ZipFile): Promise<Entry[]> {
   return entries.filter(({ fileName }) => !fileName.endsWith('/'))
 }
 
+function shortened(name: string): string {
+  if (name.length <= longestName) return name
+  const ending = extname(name).slice(0, longestEnding)
+  const start = name.slice(0, longestName - ending.length)
+  return `${start.replace(/[\ud800-\udbff]$/, '')}${ending}`
+}
+
 export const windowsName = (part: string) =>
-  part
+  shortened(part)
     .replaceAll(/[<>:"|?*\\/\p{Cc}]/gu, '_')
     .replace(/[. ]+$/, '_')
     .replace(reservedName, '_$&')

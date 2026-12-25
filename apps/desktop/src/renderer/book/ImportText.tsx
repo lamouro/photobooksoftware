@@ -1,6 +1,6 @@
 import { type Editor, type Id, newId, type Paragraph } from '@photobook/core'
 import { placeText } from '@photobook/layouts'
-import { type ImportedText, type LeftOut, readText } from '@photobook/text'
+import { type ImportedText, type LeftOut, readText, TooMuchText } from '@photobook/text'
 import { useState } from 'react'
 import type { ChosenText } from '../../shared/texts.ts'
 import { fonts, loadFonts } from '../fonts.ts'
@@ -29,8 +29,8 @@ export function readChoice(chosen: ChosenText): TextChoice {
   if ('problem' in chosen) return chosen
   try {
     return { name: chosen.name, found: readText(chosen.file) }
-  } catch {
-    return { problem: 'unreadable' }
+  } catch (error) {
+    return { problem: error instanceof TooMuchText ? 'tooLarge' : 'unreadable' }
   }
 }
 

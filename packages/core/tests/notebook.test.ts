@@ -103,7 +103,8 @@ test.each(starts)('a diary from %s has one page a day', (startsOn) => {
 
 test.each(starts)('the calendar from %s starts each month on the right weekday', (startsOn) => {
   const months = monthsFrom(startsOn)
-  expect(months).toHaveLength(12)
+  const shown = new Set(months.map(({ year, month }) => `${year}-${pad(month + 1)}`))
+  expect([...shown]).toEqual([...new Set(yearAfter(startsOn).map((day) => day.slice(0, 7)))])
   for (const { year, month, days, startsAt } of months) {
     expect(days).toBe(monthDays(year)[month])
     const first = new Date(`${year}-${pad(month + 1)}-01T00:00:00Z`).getUTCDay()

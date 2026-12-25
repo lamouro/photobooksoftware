@@ -20,6 +20,7 @@ import { claude } from '@photobook/ai/claude'
 import { localModels, ollama } from '@photobook/ai/ollama'
 import { Shrinker } from '@photobook/photos'
 import {
+  type AiChoices,
   aiChannels as channels,
   type AiEstimate,
   type AiPage,
@@ -66,6 +67,8 @@ const problemOf = (error: unknown): Problem => {
   throw error
 }
 
+const isLocal = ({ service }: AiChoices) => service === 'ollama'
+
 function changed(): void {
   for (const { webContents } of BrowserWindow.getAllWindows()) webContents.send(channels.changed)
 }
@@ -79,12 +82,10 @@ export function answerAi(
   const keys = new KeyStore(join(folder, 'key.json'), safeStorage)
   const running = new Map<Id, AbortController>()
 
-  const isLocal = () => store.choices.service === 'ollama'
-
-  async function provider(): Promise<Provider> {
+  async function provider(choices: AiChoices): Promise<Provider> {
     if (isOffline()) throw new ProviderError('offline')
-    if (isLocal())
-      return ollama(store.choices.localModel ?? '', (input, init) => fetch(input, init))
+    if (isLocal(choices))
+      return ollama(choices.localModel ?? '', (input, init) => fetch(input, init))
     const key = await keys.read()
     if (!key) throw new ProviderError('noKey')
     return claude(key, (input, init) => fetch(input, init))
@@ -104,7 +105,9 @@ export function answerAi(
     return {
       photos: photosOf(task).length,
       saved: saved.length,
-      cost: isLocal() ? 0 : estimateCost(store.choices.model, task, (id) => book.photos[id]),
+      cost: isLocal(store.choices)
+        ? 0
+        : estimateCost(store.choices.model, task, (id) => book.photos[id]),
     }
   }
 
@@ -113,6 +116,7 @@ export function answerAi(
     const session = library.own(sender, id)
     const { book } = session
     const { task, wordings, saved } = prepare(book, request)
+    const { choices } = store
     const suggestions: Suggestion[] = [...saved]
     const controller = new AbortController()
     const stop = () => controller.abort()
@@ -125,15 +129,17 @@ export function answerAi(
     try {
       const result = await runTask({
         task,
-        model: store.choices.model,
-        provider: { ask: async (model, question) => (await provider()).ask(model, question) },
+        model: choices.model,
+        provider: {
+          ask: async (model, question) => (await provider(choices)).ask(model, question),
+        },
         picture: async (photoId) => {
           const photo = book.photos[photoId]
           const preview = photo && session.photos.read(photo.fingerprint, 'preview')
           return preview && shrinker.small(preview)
         },
         budget: () =>
-          isLocal() ? Infinity : (store.choices.limit ?? Infinity) - store.spentOn(book.id),
+          isLocal(choices) ? Infinity : (store.choices.limit ?? Infinity) - store.spentOn(book.id),
         onSpent: (cost) => {
           store.spend(cost, book.id)
           changed()
@@ -161,7 +167,8 @@ export function answerAi(
 
   async function test(): Promise<Problem | null> {
     try {
-      const usage: Usage[] = await (await provider()).test(store.choices.model)
+      const { choices } = store
+      const usage: Usage[] = await (await provider(choices)).test(choices.model)
       store.spend(usage.reduce((sum, each) => sum + costOf(each), 0))
       changed()
       return null
@@ -174,7 +181,7 @@ export function answerAi(
     const spentOnBook = id ? store.spentOn(library.own(sender, id).book.id) : 0
     const { spentThisMonth, choices } = store
     const keyEnd = keys.end
-    const isReady = Boolean(isLocal() ? choices.localModel : keyEnd)
+    const isReady = Boolean(isLocal(choices) ? choices.localModel : keyEnd)
     return { ...choices, keyEnd, isReady, spentThisMonth, spentOnBook }
   })
   handle(channels.change, [isChoices], (_sender, values) => {
@@ -192,7 +199,7 @@ export function answerAi(
   })
   handle(channels.test, [], test)
   handle(channels.models, [], async () =>
-    provider()
+    provider(store.choices)
       .then(({ models }) => models())
       .catch(() => []),
   )

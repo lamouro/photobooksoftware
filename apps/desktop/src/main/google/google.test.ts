@@ -1,4 +1,4 @@
-import { globSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { globSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import sharp from 'sharp'
@@ -29,7 +29,7 @@ beforeAll(async () => {
 const picked = (count: number): Picked[] =>
   Array.from({ length: count }, (_, index) => ({ name: `IMG_${index}.jpg`, bytes }))
 
-async function setUp(photos: Picked[], changes: Partial<Net> = {}, hasKey = true) {
+async function setUp(photos: Picked[], changes: Partial<Net> = {}, hasKey = true, safe = vault) {
   const google = await startStandIn(photos)
   onTestFinished(google.close)
   const folder = temporaryFolder()
@@ -44,7 +44,7 @@ async function setUp(photos: Picked[], changes: Partial<Net> = {}, hasKey = true
     isOffline: () => false,
     ...changes,
   }
-  const account = new Account(join(folder, 'Google'), vault, net)
+  const account = new Account(join(folder, 'Google'), safe, net)
   if (hasKey) await account.paste(JSON.stringify({ installed: toFile(client) }))
   const adding = new Adding(account, net, join(folder, 'Unpacked'))
   const added: { name: string; side: string; bytes: number }[] = []
@@ -194,6 +194,22 @@ test('access taken away during a download keeps what arrived and has its own ans
   expect(names(desk)).toEqual(wanted(30))
 })
 
+test('a slow photo does not hide that access was taken away', async () => {
+  let isSlow = false
+  const desk = await setUp(picked(30), {
+    fetch: async (input, init) => {
+      const reply = await desk.google.fetch(input, init)
+      if (isSlow && new Request(input).url.endsWith('/24=d')) await setTimeout(100)
+      return reply
+    },
+  })
+  const { problem } = await desk.run(undefined, () => {
+    isSlow = true
+    desk.google.plan.revokeOnDownload = true
+  })
+  expect(problem).toBe('revoked')
+})
+
 test('a lost network keeps what arrived, and one press brings the rest', async () => {
   const desk = await setUp(picked(30))
   const first = await desk.run(undefined, () => {
@@ -206,6 +222,32 @@ test('a lost network keeps what arrived, and one press brings the rest', async (
   expect(desk.google.opened).toHaveLength(opened)
   expect(names(desk)).toEqual(wanted(30))
   expect(left(desk)).toEqual([])
+})
+
+test('a very long name does not stop the other photos', async () => {
+  const long = `${'a'.repeat(260)}.jpg`
+  const desk = await setUp([...picked(2), { name: long, bytes }])
+  expect((await desk.run()).summary).toMatchObject({ added: 3, skipped: [], failure: null })
+  const [kept] = names(desk).filter((name) => name.startsWith('a'))
+  expect(kept).toMatch(/^a+\.jpg$/)
+})
+
+test('a failure on this PC keeps what arrived, and one press brings the rest', async () => {
+  const desk = await setUp(picked(30))
+  const unpackIn = join(desk.folder, 'Unpacked')
+  let isBlocked = false
+  const first = await desk.run(signal(), () => {
+    if (isBlocked) return
+    isBlocked = true
+    queueMicrotask(() => {
+      rmSync(unpackIn, { recursive: true })
+      writeFileSync(unpackIn, '')
+    })
+  })
+  expect(first).toMatchObject({ problem: null, summary: { added: 24, failure: 'failed' } })
+  rmSync(unpackIn)
+  expect(await desk.run()).toMatchObject({ problem: null, summary: { added: 6, failure: null } })
+  expect(names(desk)).toEqual(wanted(30))
 })
 
 test('a short outage or a busy service is waited out', async () => {
@@ -290,6 +332,65 @@ test('signing out deletes the sign-in and revokes it, and says when Google was n
   google.plan.lostAfter = 0
   expect(await account.signOut(signal())).toBe(false)
   expect((await account.state()).isSignedIn).toBe(false)
+})
+
+test('signing out never says that Google confirmed it when the stored sign-in cannot be read', async () => {
+  let isLocked = false
+  const lockable: Vault = {
+    ...vault,
+    decryptStringAsync: (encrypted) =>
+      isLocked ? Promise.reject(new Error('locked')) : vault.decryptStringAsync(encrypted),
+  }
+  const { account, adding, folder, google, net } = await setUp([], {}, true, lockable)
+  await adding.test(signal())
+  isLocked = true
+  const later = new Account(join(folder, 'Google'), lockable, net)
+  expect(await later.signOut(signal())).toBe(false)
+  expect(google.seen.some(({ address }) => address.endsWith('/revoke'))).toBe(false)
+  expect((await later.state()).isSignedIn).toBe(false)
+  expect(await later.signOut(signal())).toBe(true)
+  isLocked = false
+  await adding.test(signal())
+  isLocked = true
+  expect(await account.signOut(signal())).toBe(true)
+  expect(google.seen.at(-1)?.address).toBe('https://oauth2.googleapis.com/revoke')
+})
+
+const other = { client_id: client.id, project_id: 'personal-mode-app' }
+test.each([
+  ['both', { installed: { ...toFile(client), ...other, redirect_uris: ['http://localhost'] } }],
+  ['web', { web: toFile(client) }],
+  ['service', { type: 'service_account', project_id: 'any', private_key: 'made-up' }],
+  ['noSecret', { installed: other }],
+  ['otherFile', { installed: toFile(client), web: toFile(client) }],
+  ['otherFile', { installed: { ...toFile(client), client_id: 'someone@example.com' } }],
+  ['otherFile', { installed: { ...toFile(client), client_secret: ['two', 'words'] } }],
+  ['otherFile', { installed: null }],
+  ['otherFile', []],
+  ['otherFile', null],
+  ['otherFile', '{"installed": {'],
+  ['tooLarge', { installed: toFile(client), more: 'x'.repeat(16 * 1024) }],
+])('a key file is taken or explained: %s', async (answer, content) => {
+  const { account, adding, folder } = await setUp([], {}, false)
+  const path = join(folder, 'key.json')
+  writeFileSync(path, typeof content === 'string' ? content : JSON.stringify(content))
+  expect(await account.takeFile(path)).toBe(answer)
+  const isTaken = answer === 'both'
+  expect(await adding.test(signal())).toBe(isTaken ? null : 'noKey')
+  const kept = globSync('Google/*', { cwd: folder }).map((name) =>
+    readFileSync(join(folder, name), 'utf8'),
+  )
+  expect(kept).toHaveLength(isTaken ? 2 : 0)
+  for (const words of ['key.json', client.id, client.secret, 'personal-mode-app'])
+    expect(kept.join('')).not.toContain(words)
+})
+
+test('a key file that cannot be opened keeps the key there was', async () => {
+  const { account, folder } = await setUp([])
+  expect(await account.takeFile(join(folder, 'gone.json'))).toBe('unreadable')
+  expect(await account.takeFile(folder)).toBe('unreadable')
+  expect(await account.takeFile('')).toBe('unreadable')
+  expect(await account.state()).toMatchObject({ idEnd: 'wxyz', hasSecret: true })
 })
 
 test('nothing readable is left on the disk, and errors carry no secret', async () => {
