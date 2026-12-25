@@ -1,0 +1,21 @@
+{
+ "spec": [
+  "docs/plan/*.md",
+  ".loop/DESIGN.md"
+ ],
+ "plan": [
+  "docs/plan/*.md"
+ ],
+ "id_pattern": "\\b(?:ACC|AIR|APP|ARR|BAK|BOOK|CHK|COV|DRA|FRM|GOO|ILL|IMP|INS|KEY|LAY|LIB|LNG|OSS|PAG|PDF|SMA|THE|TXT|T)-\\d{1,2}\\b",
+ "checks": [
+  "npm run check",
+  "npm test",
+  "npm run build"
+ ],
+ "check_timeout": 1800,
+ "repro_env": [
+  "DISPLAY",
+  "NODE_EXTRA_CA_CERTS"
+ ],
+ "ban_comments": true
+}

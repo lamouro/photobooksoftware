@@ -1,0 +1,1565 @@
+{
+ "milestones": [
+  {
+   "id": "M1",
+   "title": "Skeleton and Windows setup file",
+   "ui": false
+  },
+  {
+   "id": "M2",
+   "title": "Book file, undo, backups",
+   "ui": false
+  },
+  {
+   "id": "M3",
+   "title": "Home, windows, settings",
+   "ui": true
+  },
+  {
+   "id": "M4",
+   "title": "Text engine and shared pages",
+   "ui": false
+  },
+  {
+   "id": "M5",
+   "title": "Print PDF and Illustrator",
+   "ui": false
+  },
+  {
+   "id": "M6",
+   "title": "HEIC and import",
+   "ui": false
+  },
+  {
+   "id": "M7",
+   "title": "Library and missing photos",
+   "ui": true
+  },
+  {
+   "id": "M8",
+   "title": "Google Photos, both routes",
+   "ui": true
+  },
+  {
+   "id": "M9",
+   "title": "New book and canvas",
+   "ui": true
+  },
+  {
+   "id": "M10",
+   "title": "Frames, crop, arranging",
+   "ui": true
+  },
+  {
+   "id": "M11",
+   "title": "Typing and text styles",
+   "ui": true
+  },
+  {
+   "id": "M12",
+   "title": "Pages and layouts",
+   "ui": true
+  },
+  {
+   "id": "M13",
+   "title": "Themes and cover",
+   "ui": true
+  },
+  {
+   "id": "M14",
+   "title": "Side panel, preview, changing size",
+   "ui": true
+  },
+  {
+   "id": "M15",
+   "title": "Smart photo tools",
+   "ui": true
+  },
+  {
+   "id": "M16",
+   "title": "Draft my book",
+   "ui": true
+  },
+  {
+   "id": "M17",
+   "title": "Checks and handing over",
+   "ui": true
+  },
+  {
+   "id": "M18",
+   "title": "AI key, provider, costs",
+   "ui": true
+  },
+  {
+   "id": "M19",
+   "title": "AI writing tools",
+   "ui": true
+  },
+  {
+   "id": "M20",
+   "title": "Messages, accessibility, polish",
+   "ui": true
+  },
+  {
+   "id": "M21",
+   "title": "Help, large books, version 1.0",
+   "ui": true
+  },
+  {
+   "id": "M22",
+   "title": "Phone import and local AI model",
+   "ui": true
+  },
+  {
+   "id": "M23",
+   "title": "Flowing text and trade books",
+   "ui": true
+  },
+  {
+   "id": "M24",
+   "title": "Magazines, notebooks, wall art",
+   "ui": true
+  },
+  {
+   "id": "M25",
+   "title": "EPUB, PDF checks, barcodes",
+   "ui": true
+  }
+ ],
+ "items": [
+  {
+   "id": "T-01",
+   "milestone": "M1",
+   "task": "Project skeleton, tests, one build command. Rules and done-when: docs/plan/12-build-tasks.md, row T-01",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "PRIVACY.md",
+    ".gitignore",
+    ".gitattributes",
+    ".editorconfig",
+    ".npmrc",
+    ".node-version",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "eslint.config.js",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-02",
+   "milestone": "M1",
+   "task": "Windows setup file and zip. Rules and done-when: docs/plan/12-build-tasks.md, row T-02",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-01"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-03",
+   "milestone": "M2",
+   "task": "Book file and autosave. Rules and done-when: docs/plan/12-build-tasks.md, row T-03",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": true,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-04",
+   "milestone": "M2",
+   "task": "Commands and undo. Rules and done-when: docs/plan/12-build-tasks.md, row T-04",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/"
+   ],
+   "depends_on": [
+    "T-03"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-05",
+   "milestone": "M2",
+   "task": "Backups and recovery. Rules and done-when: docs/plan/12-build-tasks.md, row T-05",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-04"
+   ],
+   "strict": true,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-06",
+   "milestone": "M3",
+   "task": "Home, windows, opening files. Rules and done-when: docs/plan/12-build-tasks.md, row T-06",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/render/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-07",
+   "milestone": "M3",
+   "task": "Settings, logs, offline switch. Rules and done-when: docs/plan/12-build-tasks.md, row T-07",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/",
+    "packages/ai/"
+   ],
+   "depends_on": [
+    "T-06"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-08",
+   "milestone": "M4",
+   "task": "Text engine. Rules and done-when: docs/plan/12-build-tasks.md, row T-08",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/render/",
+    "packages/export/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-09",
+   "milestone": "M4",
+   "task": "One page description for screen and export. Rules and done-when: docs/plan/12-build-tasks.md, row T-09",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/render/",
+    "packages/export/"
+   ],
+   "depends_on": [
+    "T-08"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-10",
+   "milestone": "M5",
+   "task": "Print PDF. Rules and done-when: docs/plan/12-build-tasks.md, row T-10",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-11",
+   "milestone": "M5",
+   "task": "Illustrator package. Rules and done-when: docs/plan/12-build-tasks.md, row T-11",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-10"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-12",
+   "milestone": "M6",
+   "task": "HEIC decoding. Rules and done-when: docs/plan/12-build-tasks.md, row T-12",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-13",
+   "milestone": "M6",
+   "task": "Import. Rules and done-when: docs/plan/12-build-tasks.md, row T-13",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-12"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-14",
+   "milestone": "M7",
+   "task": "Library. Rules and done-when: docs/plan/12-build-tasks.md, row T-14",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-15",
+   "milestone": "M7",
+   "task": "Missing and changed photos. Rules and done-when: docs/plan/12-build-tasks.md, row T-15",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-14"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-16",
+   "milestone": "M8",
+   "task": "Google download import. Rules and done-when: docs/plan/12-build-tasks.md, row T-16",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-17",
+   "milestone": "M8",
+   "task": "Google Photos picker. Rules and done-when: docs/plan/12-build-tasks.md, row T-17",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-16"
+   ],
+   "strict": true,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-18",
+   "milestone": "M9",
+   "task": "New book and printer profiles. Rules and done-when: docs/plan/12-build-tasks.md, row T-18",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-19",
+   "milestone": "M9",
+   "task": "Canvas, zoom, guides, rulers. Rules and done-when: docs/plan/12-build-tasks.md, row T-19",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-18"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-20",
+   "milestone": "M10",
+   "task": "Photo frames and crop. Rules and done-when: docs/plan/12-build-tasks.md, row T-20",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-21",
+   "milestone": "M10",
+   "task": "Arrange, snap, layers, copy. Rules and done-when: docs/plan/12-build-tasks.md, row T-21",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-20"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-22",
+   "milestone": "M11",
+   "task": "Typing and text boxes. Rules and done-when: docs/plan/12-build-tasks.md, row T-22",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-23",
+   "milestone": "M11",
+   "task": "Styles, fields, find and replace. Rules and done-when: docs/plan/12-build-tasks.md, row T-23",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-22"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-24",
+   "milestone": "M12",
+   "task": "Pages, strip, numbers, chapters. Rules and done-when: docs/plan/12-build-tasks.md, row T-24",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-25",
+   "milestone": "M12",
+   "task": "80 layouts. Rules and done-when: docs/plan/12-build-tasks.md, row T-25",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-24"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-26",
+   "milestone": "M13",
+   "task": "12 themes. Rules and done-when: docs/plan/12-build-tasks.md, row T-26",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-27",
+   "milestone": "M13",
+   "task": "Cover. Rules and done-when: docs/plan/12-build-tasks.md, row T-27",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-26"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-28",
+   "milestone": "M14",
+   "task": "Side panel, simple and precise. Rules and done-when: docs/plan/12-build-tasks.md, row T-28",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-29",
+   "milestone": "M14",
+   "task": "Preview. Rules and done-when: docs/plan/12-build-tasks.md, row T-29",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-28"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-30",
+   "milestone": "M14",
+   "task": "Change size or paper. Rules and done-when: docs/plan/12-build-tasks.md, row T-30",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-29"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-31",
+   "milestone": "M15",
+   "task": "Blur and duplicates. Rules and done-when: docs/plan/12-build-tasks.md, row T-31",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-32",
+   "milestone": "M15",
+   "task": "Faces and smart crop. Rules and done-when: docs/plan/12-build-tasks.md, row T-32",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-31"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-33",
+   "milestone": "M15",
+   "task": "Enhance and colors. Rules and done-when: docs/plan/12-build-tasks.md, row T-33",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-32"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-34",
+   "milestone": "M16",
+   "task": "Draft my book. Rules and done-when: docs/plan/12-build-tasks.md, row T-34",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-35",
+   "milestone": "M17",
+   "task": "Book check. Rules and done-when: docs/plan/12-build-tasks.md, row T-35",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-36",
+   "milestone": "M17",
+   "task": "Export window, sharing PDF, pictures, complete copy. Rules and done-when: docs/plan/12-build-tasks.md, row T-36",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-35"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-37",
+   "milestone": "M17",
+   "task": "Send to a printer, print at home. Rules and done-when: docs/plan/12-build-tasks.md, row T-37",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/"
+   ],
+   "depends_on": [
+    "T-36"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-38",
+   "milestone": "M18",
+   "task": "Key storage and test button. Rules and done-when: docs/plan/12-build-tasks.md, row T-38",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/ai/",
+    "packages/photos/",
+    "packages/text/"
+   ],
+   "depends_on": [],
+   "strict": true,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-39",
+   "milestone": "M18",
+   "task": "Provider layer, costs, limits. Rules and done-when: docs/plan/12-build-tasks.md, row T-39",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/ai/",
+    "packages/photos/",
+    "packages/text/"
+   ],
+   "depends_on": [
+    "T-38"
+   ],
+   "strict": true,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-40",
+   "milestone": "M19",
+   "task": "Captions, chapter names, titles, intro. Rules and done-when: docs/plan/12-build-tasks.md, row T-40",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/ai/",
+    "packages/photos/",
+    "packages/text/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-41",
+   "milestone": "M19",
+   "task": "Tidy, fit text, help me choose. Rules and done-when: docs/plan/12-build-tasks.md, row T-41",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/ai/",
+    "packages/photos/",
+    "packages/text/"
+   ],
+   "depends_on": [
+    "T-40"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-42",
+   "milestone": "M20",
+   "task": "Every message and state. Rules and done-when: docs/plan/12-build-tasks.md, row T-42",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-43",
+   "milestone": "M20",
+   "task": "Accessibility. Rules and done-when: docs/plan/12-build-tasks.md, row T-43",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-42"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-44",
+   "milestone": "M20",
+   "task": "Visual polish. Rules and done-when: docs/plan/12-build-tasks.md, row T-44",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-43"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-45",
+   "milestone": "M21",
+   "task": "Sample book, tour, help. Rules and done-when: docs/plan/12-build-tasks.md, row T-45",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-46",
+   "milestone": "M21",
+   "task": "Large books. Rules and done-when: docs/plan/12-build-tasks.md, row T-46",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-45"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-47",
+   "milestone": "M21",
+   "task": "Final setup file. Rules and done-when: docs/plan/12-build-tasks.md, row T-47",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-46"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-48",
+   "milestone": "M21",
+   "task": "Full journey. Rules and done-when: docs/plan/12-build-tasks.md, row T-48",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-47"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-49",
+   "milestone": "M22",
+   "task": "Phone import by QR. Rules and done-when: docs/plan/12-build-tasks.md, row T-49",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": true,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-59",
+   "milestone": "M22",
+   "task": "Local AI model through Ollama. Rules and done-when: docs/plan/12-build-tasks.md, row T-59",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-50",
+   "milestone": "M23",
+   "task": "Linked text boxes. Rules and done-when: docs/plan/12-build-tasks.md, row T-50",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-51",
+   "milestone": "M23",
+   "task": "Word, RTF and text import. Rules and done-when: docs/plan/12-build-tasks.md, row T-51",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-50"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-52",
+   "milestone": "M23",
+   "task": "Trade books. Rules and done-when: docs/plan/12-build-tasks.md, row T-52",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-51"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-53",
+   "milestone": "M24",
+   "task": "Magazines. Rules and done-when: docs/plan/12-build-tasks.md, row T-53",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-54",
+   "milestone": "M24",
+   "task": "Notebooks and planners. Rules and done-when: docs/plan/12-build-tasks.md, row T-54",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-53"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-55",
+   "milestone": "M24",
+   "task": "Wall art. Rules and done-when: docs/plan/12-build-tasks.md, row T-55",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-54"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-56",
+   "milestone": "M25",
+   "task": "EPUB. Rules and done-when: docs/plan/12-build-tasks.md, row T-56",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-57",
+   "milestone": "M25",
+   "task": "Check or place a finished PDF. Rules and done-when: docs/plan/12-build-tasks.md, row T-57",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-56"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  },
+  {
+   "id": "T-58",
+   "milestone": "M25",
+   "task": "ISBN barcode. Rules and done-when: docs/plan/12-build-tasks.md, row T-58",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "CHANGELOG.md",
+    "packages/core/",
+    "apps/desktop/",
+    "packages/text/",
+    "packages/layouts/",
+    "packages/render/",
+    "packages/export/",
+    "packages/photos/",
+    "packages/ai/",
+    "scripts/",
+    ".github/"
+   ],
+   "depends_on": [
+    "T-57"
+   ],
+   "strict": false,
+   "replaces_tests": [],
+   "status": "todo"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "spec": ["SPEC.md"],
+ "plan": ["PLAN.md"],
+ "id_pattern": "\\b[A-Z]{1,6}-\\d{1,4}\\b",
+ "checks": [],
+ "check_timeout": 1800,
+ "repro_env": [],
+ "ban_comments": true
+}
