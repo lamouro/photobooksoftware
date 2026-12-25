@@ -1,0 +1,31 @@
+{
+ "findings": [
+  {
+   "title": "Sign out says access was revoked at Google when the stored sign-in could not be read and Google was never asked",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/google/account.ts",
+   "line": 122,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Sign out deletes the stored sign-in and revokes it at Google.",
+   "repro_path": ".loop/repros/M8-redteam-1/sign-out.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-redteam-1/vitest.config.ts sign-out",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Sign out says access was revoked at Google when the stored sign-in could not be read and Google was never asked",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/google/account.ts",
+   "line": 122,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Sign out deletes the stored sign-in and revokes it at Google.",
+   "repro_path": ".loop/repros/M8-redteam-1/sign-out.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-redteam-1/vitest.config.ts sign-out",
+   "same_mistake": [],
+   "output": "QLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n \u001b[31m❯\u001b[39m .loop/repros/M8-redteam-1/sign-out.case.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 65\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m sign out never says it revoked access at Google when it did not\u001b[39m\u001b[32m 64\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M8-redteam-1/sign-out.case.ts\u001b[2m > \u001b[22msign out never says it revoked access at Google when it did not\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected true to be false // Object.is equality\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- false\u001b[39m\n\u001b[31m+ true\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M8-redteam-1/sign-out.case.ts:\u001b[2m14:23\u001b[22m\u001b[39m\n    \u001b[90m 12|\u001b[39m   const saysRevoked = await account.signOut(new AbortController().sign…\n    \u001b[90m 13|\u001b[39m   const wasAsked = google.seen.some(({ address }) => address.endsWith(…\n    \u001b[90m 14|\u001b[39m   \u001b[34mexpect\u001b[39m(saysRevoked)\u001b[33m.\u001b[39m\u001b[34mtoBe\u001b[39m(wasAsked)\n    \u001b[90m   |\u001b[39m                       \u001b[31m^\u001b[39m\n    \u001b[90m 15|\u001b[39m })\n    \u001b[90m 16|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 18:15:20\n\u001b[2m   Duration \u001b[22m 899ms\u001b[2m (transform 70%, import 22%, tests 8%)\u001b[22m"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

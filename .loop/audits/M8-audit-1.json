@@ -1,0 +1,81 @@
+{
+ "findings": [
+  {
+   "title": "One picked photo with a name of 251 characters or more stops the whole Google import, and pressing Try again leaves it out without a word",
+   "severity": "major",
+   "file": "apps/desktop/src/main/google/adding.ts",
+   "line": 123,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "One bad file never stops the rest.",
+   "repro_path": ".loop/repros/M8-audit-1/long-name.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-audit-1/vitest.config.ts long-name",
+   "same_mistake": [
+    "apps/desktop/src/main/google/adding.ts:113"
+   ]
+  },
+  {
+   "title": "When a Google import fails on the PC itself, photos already saved in the book file never appear in the book, and trying again skips them",
+   "severity": "major",
+   "file": "apps/desktop/src/main/google/adding.ts",
+   "line": 210,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Thumbnails appear as each photo finishes.",
+   "repro_path": ".loop/repros/M8-audit-1/lost-batch.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-audit-1/vitest.config.ts lost-batch",
+   "same_mistake": []
+  },
+  {
+   "title": "Two photos with the same long name in a Google download both lose their date, because one side file is matched to the other side file",
+   "severity": "major",
+   "file": "packages/photos/src/download.ts",
+   "line": 43,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "reads the side files for dates and descriptions",
+   "repro_path": ".loop/repros/M8-audit-1/long-side-file.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-audit-1/vitest.config.ts long-side-file",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "One picked photo with a name of 251 characters or more stops the whole Google import, and pressing Try again leaves it out without a word",
+   "severity": "major",
+   "file": "apps/desktop/src/main/google/adding.ts",
+   "line": 123,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "One bad file never stops the rest.",
+   "repro_path": ".loop/repros/M8-audit-1/long-name.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-audit-1/vitest.config.ts long-name",
+   "same_mistake": [
+    "apps/desktop/src/main/google/adding.ts:113"
+   ],
+   "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg.json'\u001b[39m\n\u001b[36m \u001b[2m❯\u001b[22m fetchOne apps/desktop/src/main/google/adding.ts:\u001b[2m123:7\u001b[22m\u001b[39m\n    \u001b[90m121|\u001b[39m       }\n    \u001b[90m122|\u001b[39m       \u001b[35mconst\u001b[39m timestamp \u001b[33m=\u001b[39m \u001b[32m`\u001b[39m\u001b[36m${\u001b[39m\u001b[33mMath\u001b[39m\u001b[33m.\u001b[39m\u001b[34mfloor\u001b[39m(\u001b[33mDate\u001b[39m\u001b[33m.\u001b[39m\u001b[34mparse\u001b[39m(item\u001b[33m.\u001b[39mmadeAt) \u001b[33m/\u001b[39m \u001b[34m1000\u001b[39m)\u001b[36m}\u001b[39m\u001b[32m`\u001b[39m\n    \u001b[90m123|\u001b[39m       await writeFile(`${path}.json`, JSON.stringify({ photoTakenTime:…\n    \u001b[90m   |\u001b[39m       \u001b[31m^\u001b[39m\n    \u001b[90m124|\u001b[39m       batch\u001b[33m.\u001b[39mpaths\u001b[33m.\u001b[39m\u001b[34mpush\u001b[39m(path)\n    \u001b[90m125|\u001b[39m     }\n\u001b[90m \u001b[2m❯\u001b[22m apps/desktop/src/main/google/adding.ts:\u001b[2m129:9\u001b[22m\u001b[39m\n\u001b[90m \u001b[2m❯\u001b[22m Adding.download apps/desktop/src/main/google/adding.ts:\u001b[2m135:21\u001b[22m\u001b[39m\n\u001b[90m \u001b[2m❯\u001b[22m Adding.addPicked apps/desktop/src/main/google/adding.ts:\u001b[2m179:25\u001b[22m\u001b[39m\n\u001b[90m \u001b[2m❯\u001b[22m Adding.run apps/desktop/src/main/google/adding.ts:\u001b[2m205:7\u001b[22m\u001b[39m\n\u001b[90m \u001b[2m❯\u001b[22m .loop/repros/M8-audit-1/long-name.case.ts:\u001b[2m7:23\u001b[22m\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 18:15:22\n\u001b[2m   Duration \u001b[22m 949ms\u001b[2m (transform 67%, import 20%, tests 13%)\u001b[22m"
+  },
+  {
+   "title": "When a Google import fails on the PC itself, photos already saved in the book file never appear in the book, and trying again skips them",
+   "severity": "major",
+   "file": "apps/desktop/src/main/google/adding.ts",
+   "line": 210,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Thumbnails appear as each photo finishes.",
+   "repro_path": ".loop/repros/M8-audit-1/lost-batch.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-audit-1/vitest.config.ts lost-batch",
+   "same_mistake": [],
+   "output": "rning was created)\n \u001b[31m❯\u001b[39m .loop/repros/M8-audit-1/lost-batch.case.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 203\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m photos that were added still reach the book when a later step fails on this PC\u001b[39m\u001b[32m 201\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M8-audit-1/lost-batch.case.ts\u001b[2m > \u001b[22mphotos that were added still reach the book when a later step fails on this PC\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected 6 to be 30 // Object.is equality\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- 30\u001b[39m\n\u001b[31m+ 6\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M8-audit-1/lost-batch.case.ts:\u001b[2m26:33\u001b[22m\u001b[39m\n    \u001b[90m 24|\u001b[39m   \u001b[34mrmSync\u001b[39m(unpackIn\u001b[33m,\u001b[39m { recursive\u001b[33m:\u001b[39m \u001b[35mtrue\u001b[39m\u001b[33m,\u001b[39m force\u001b[33m:\u001b[39m \u001b[35mtrue\u001b[39m })\n    \u001b[90m 25|\u001b[39m   \u001b[35mawait\u001b[39m \u001b[34mkeep\u001b[39m(\u001b[34mrun\u001b[39m())\n    \u001b[90m 26|\u001b[39m   \u001b[34mexpect\u001b[39m(\u001b[35mnew\u001b[39m \u001b[33mSet\u001b[39m(reached)\u001b[33m.\u001b[39msize)\u001b[33m.\u001b[39m\u001b[34mtoBe\u001b[39m(\u001b[34m30\u001b[39m)\n    \u001b[90m   |\u001b[39m                                 \u001b[31m^\u001b[39m\n    \u001b[90m 27|\u001b[39m })\n    \u001b[90m 28|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 18:15:24\n\u001b[2m   Duration \u001b[22m 656ms\u001b[2m (tests 38%, import 33%, transform 29%, worker 1%)\u001b[22m"
+  },
+  {
+   "title": "Two photos with the same long name in a Google download both lose their date, because one side file is matched to the other side file",
+   "severity": "major",
+   "file": "packages/photos/src/download.ts",
+   "line": 43,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "reads the side files for dates and descriptions",
+   "repro_path": ".loop/repros/M8-audit-1/long-side-file.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M8-audit-1/vitest.config.ts long-side-file",
+   "same_mistake": [],
+   "output": "}\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[2m  {\u001b[22m\n\u001b[32m-   \"Backyard_ceremony_wedding_photography_xxxxxxx_m(1).jpg\": \"2009-02-13T23:31:30Z\",\u001b[39m\n\u001b[32m-   \"Backyard_ceremony_wedding_photography_xxxxxxx_m.jpg\": \"2005-03-18T01:58:31Z\",\u001b[39m\n\u001b[31m+   \"Backyard_ceremony_wedding_photography_xxxxxxx_m(1).jpg\": \"2008-01-10T21:20:00.000Z\",\u001b[39m\n\u001b[31m+   \"Backyard_ceremony_wedding_photography_xxxxxxx_m.jpg\": \"2008-01-10T21:20:00.000Z\",\u001b[39m\n\u001b[2m  }\u001b[22m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M8-audit-1/long-side-file.case.ts:\u001b[2m35:17\u001b[22m\u001b[39m\n    \u001b[90m 33|\u001b[39m     unpackIn\u001b[33m:\u001b[39m \u001b[34mjoin\u001b[39m(folder\u001b[33m,\u001b[39m \u001b[32m'unpacked'\u001b[39m)\u001b[33m,\u001b[39m\n    \u001b[90m 34|\u001b[39m   })\n    \u001b[90m 35|\u001b[39m   \u001b[34mexpect\u001b[39m(dates)\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m({\n    \u001b[90m   |\u001b[39m                 \u001b[31m^\u001b[39m\n    \u001b[90m 36|\u001b[39m     [\u001b[32m`\u001b[39m\u001b[36m${\u001b[39mstart\u001b[33m.\u001b[39m\u001b[34mslice\u001b[39m(\u001b[34m0\u001b[39m\u001b[33m,\u001b[39m \u001b[34m47\u001b[39m)\u001b[36m}\u001b[39m\u001b[32m.jpg`\u001b[39m]\u001b[33m:\u001b[39m \u001b[32m'2005-03-18T01:58:31Z'\u001b[39m\u001b[33m,\u001b[39m\n    \u001b[90m 37|\u001b[39m     [\u001b[32m`\u001b[39m\u001b[36m${\u001b[39mstart\u001b[33m.\u001b[39m\u001b[34mslice\u001b[39m(\u001b[34m0\u001b[39m\u001b[33m,\u001b[39m \u001b[34m47\u001b[39m)\u001b[36m}\u001b[39m\u001b[32m(1).jpg`\u001b[39m]\u001b[33m:\u001b[39m \u001b[32m'2009-02-13T23:31:30Z'\u001b[39m\u001b[33m,\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 18:15:25\n\u001b[2m   Duration \u001b[22m 817ms\u001b[2m (tests 66%, import 17%, transform 17%, worker 1%)\u001b[22m"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
