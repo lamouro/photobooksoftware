@@ -118,7 +118,7 @@ deskTest('a magazine opens with a masthead and keeps its issue on it', async ({ 
   const { page } = desk
   await newBook(page, /^Magazine/)
   await expect(page.getByText('Holds 24 to 240 pages, in steps of 4.')).toBeVisible()
-  await page.screenshot({ path: 'dist/screens/new-magazine.png' })
+  await capture(page, 'new-magazine')
   await start(page)
   const book = await bookOf(page)
   expect(book.pages).toHaveLength(24)
@@ -126,7 +126,7 @@ deskTest('a magazine opens with a masthead and keeps its issue on it', async ({ 
   await page.getByRole('button', { name: 'Cover', exact: true }).click()
   await page.getByLabel('Issue number').fill('No. 7')
   await expect.poll(async () => (await bookOf(page)).issue?.number).toBe('No. 7')
-  await page.screenshot({ path: 'dist/screens/magazine-cover.png' })
+  await capture(page, 'magazine-cover')
 })
 
 deskTest('a planner gets a page for every day of a leap year', async ({ desk }) => {
@@ -136,7 +136,7 @@ deskTest('a planner gets a page for every day of a leap year', async ({ desk }) 
   await nothingSelected(page)
   await page.getByLabel('Every page is').selectOption('diary')
   await page.getByLabel('First day').fill('2028-01-01')
-  await page.screenshot({ path: 'dist/screens/notebook-diary.png' })
+  await capture(page, 'notebook-diary')
   await page.getByRole('button', { name: 'Add pages for the whole year' }).click()
   await expect(page.getByText('The whole year fits.')).toBeVisible()
   expect((await bookOf(page)).pages.length).toBeGreaterThanOrEqual(366)
@@ -146,7 +146,7 @@ deskTest('a planner gets a page for every day of a leap year', async ({ desk }) 
     .first()
     .click()
   await page.waitForTimeout(3000)
-  await page.screenshot({ path: 'dist/screens/notebook-week.png' })
+  await capture(page, 'notebook-week')
 })
 
 deskTest('wall art takes its own size and every edge style', async ({ desk }) => {
@@ -161,7 +161,7 @@ deskTest('wall art takes its own size and every edge style', async ({ desk }) =>
   await page.getByLabel('Width', { exact: true }).fill('40 in')
   await page.getByLabel('Title').focus()
   await expect(page.getByLabel('Wall art size')).toHaveValue('own')
-  await page.screenshot({ path: 'dist/screens/new-wall.png', fullPage: true })
+  await capture(page, 'new-wall')
   await page.getByRole('button', { name: 'Create book' }).click()
   await expect(page.getByRole('application')).toBeVisible()
   const book = await bookOf(page)
@@ -173,7 +173,7 @@ deskTest('wall art takes its own size and every edge style', async ({ desk }) =>
   for (const edge of ['mirror', 'none', 'wrap', 'color']) {
     await page.getByLabel('Edge style').selectOption(edge)
     await expect.poll(async () => (await bookOf(page)).wall?.edge).toBe(edge)
-    await page.screenshot({ path: `dist/screens/wall-${edge}.png` })
+    await capture(page, `wall-${edge}`)
   }
   await expect(page.getByLabel('Edge color')).toBeVisible()
 })

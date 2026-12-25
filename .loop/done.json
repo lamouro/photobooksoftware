@@ -1384,7 +1384,9 @@
       "depends_on": [],
       "strict": false,
       "replaces_tests": [
-        "apps/desktop/tests/exports.spec.ts"
+        "apps/desktop/tests/exports.spec.ts",
+        "apps/desktop/tests/app.ts",
+        "apps/desktop/tests/check/desk.ts"
       ],
       "status": "todo"
     },

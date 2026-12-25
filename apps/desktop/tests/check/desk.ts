@@ -228,11 +228,4 @@ export const test = base.extend<{ scale: number; desk: Desk }, { harnessBuilt: s
   },
 })
 
-export async function capture(page: Page, name: string): Promise<void> {
-  const scale = await page.evaluate(() => Math.round(devicePixelRatio * 100))
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.screenshot({ path: join('dist/screens', `${name}-${scale}-${colorScheme}.png`) })
-  }
-  await page.emulateMedia({ colorScheme: null })
-}
+export { capture } from '../app.ts'

@@ -21,6 +21,7 @@ All of this is joined into one app:
 | Linked text, Word import, trade books | T-50 to T-52 | built, waiting for audit |
 | Magazines, notebooks, wall art, EPUB, PDF check, barcodes | T-53 to T-58 | built, waiting for audit |
 | M20, M21 messages, accessibility, sample book, help, large books | T-42, T-43, T-45, T-46 | built, waiting for audit |
+| M22 phone import, local AI model | T-49, T-59 | built, waiting for audit |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
@@ -290,13 +291,14 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - `apps/desktop/sample/sample.pbook` ships as `sample.pbook`. Home copies it into the books folder once and opens that copy. `write-sample-book.ts` makes it again after `npm run app` or a bundle; its arrangement differs a little each time, so look at the result.
 - Help pages are in `renderer/help/pages.ts`. Names between asterisks are buttons, and `help.spec.ts` fails when one is not in the app. `shortcuts.spec.ts` presses every shortcut in `shortcuts.ts`.
 - The tour opens with the first book, waits when that book starts by drafting, and ends when its button leaves the page.
-- `editor/pictures.ts` keeps at most 256 MB of page pictures, shows the thumbnail first and reads the neighboring pages ahead.
+- `editor/pictures.ts` keeps at most 128 MB of page pictures, shows the thumbnail first and reads the neighboring pages ahead.
 - `packages/export/src/inspect.ts` compares with the previews first and with the originals only when a page looks different. Photos are turned into inks before they are made smaller, in the same order as in the PDF.
 - `tokens.css` maps the tokens to Windows colors in a contrast theme. Text on the accent needs `forced-color-adjust: none`.
-- `accessibility.spec.ts` runs axe-core (MPL-2.0, tests only) on every screen. Two findings are accepted there because accepted tests fix the names: the “Used” button inside a photo tile, and strip pages named “Pages 2 and 3” but labeled “2–3”.
-- `large-book.spec.ts` makes a book of 440 pages with small photos. Its photos are analyzed before the app opens it, so it does not measure the analysis. Set `LARGE_BOOK` to a book file to measure that one instead.
-- The check says a very small photo “will look soft”, not “may”, as the plan has it. Accepted warnings are matched by their message, so changing the words brings them back.
-- In a print export with missing photos the window still says “Fix 3 problems before printing”, because an accepted test fixes those words. The check behind it has the message and buttons of the plan.
+- `accessibility.spec.ts` runs axe-core (MPL-2.0, tests only) on every screen, with no exceptions. For T-43, `book-tools`, `journey` and `photos.spec.ts` changed: a button inside a list option is not allowed, so the use badge is plain text and the photo’s name says “Used 2 times”, and strip pages are labeled “2 and 3”, as they are named.
+- `large-book.spec.ts` turns the pages of an analyzed book of 440 pages, and in a second test measures memory during the first analysis of 1,000 photos. Set `LARGE_BOOK` to a book file to measure that one instead.
+- The analysis runs in two processes of its own, each started again after 50 photos. On Linux the system GLib that Electron loads clashes with the one inside sharp, and every picture leaks about 1 MB. Plain Node does not leak. Windows is not tried. Import and export still use worker threads, so on Linux they likely leak too.
+- Warnings are matched by their kind and facts, not their words, so new wording keeps accepted warnings accepted. `formerText` does this for books saved before.
+- For T-42, `exports.spec.ts` changed, because it fixed words the plan has differently: missing photos in the export window. `app.ts` and `check/desk.ts` changed because `capture` now takes every picture at 100% and 200%, light and dark. A picture at 200% in a run at 100% changes the pixel ratio only; `states`, `home`, `photos`, `settings`, `ai` and `windows.spec.ts` also start the app at 200%.
 
 ## Phone import and local model (T-49, T-59)
 
@@ -331,8 +333,8 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Print 40 full-photo pages | 40 s, 712 MB, 213 MB file |
 | Open 440 pages with 1,000 photos of 6 megapixels, machine busy | 2.0 to 3.0 s, first photo after 2.7 to 3.7 s |
 | Turn a page in that book | 36 ms, at most 96. Before: 275 ms, at most 1,091. |
-| Memory after turning all 440 pages | 1,067 to 1,381 MB for all parts of the app once its photos are analyzed. |
-| The same while or just after 1,000 new photos are analyzed | 2,364 MB, over the target of 1.5 GB. The analysis holds about 1 GB in the main process, and it was not given back in that run. Not fixed. |
+| Memory after turning all 440 pages | 1,056 MB for all parts of the app once its photos are analyzed |
+| Memory during the first analysis of 1,000 photos of 1,600 pixels, turning all pages | at most 1,253 MB in use. It was 2,222 MB. Counting shared memory once for each process gives 1,792 MB. Target 1.5 GB. |
 | Print that book, machine busy | 574 s, 644 MB. The plan has no time target. |
 | Print 440 full-photo pages, machine busy | 448 s, 889 MB, 2.34 GB file |
 | EPUB of 40 and of 120 pages of 24 megapixel photos, machine busy | 38 s and 126 s, 515 and 585 MB, files of 47 and 141 MB |

@@ -111,15 +111,25 @@ export async function answerDialogs(app: ElectronApplication, paths: string[]): 
 }
 
 export async function capture(page: Page, name: string): Promise<void> {
-  const scale = await page.evaluate(() => Math.round(devicePixelRatio * 100))
-  await page.evaluate(
-    () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))),
-  )
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme })
-    await page.screenshot({ path: join('dist/screens', `${name}-${scale}-${colorScheme}.png`) })
+  const own = await page.evaluate(() => devicePixelRatio)
+  const view = await page.context().newCDPSession(page)
+  for (const scale of own === 1 ? [2, 1] : [own]) {
+    if (scale !== own) {
+      const size = { width: 0, height: 0, deviceScaleFactor: scale, mobile: false }
+      await view.send('Emulation.setDeviceMetricsOverride', size)
+    } else await view.send('Emulation.clearDeviceMetricsOverride')
+    await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(scale)
+    await page.evaluate(
+      () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))),
+    )
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      const file = `${name}-${Math.round(scale * 100)}-${colorScheme}.png`
+      await page.screenshot({ path: join('dist/screens', file) })
+    }
+    await page.emulateMedia({ colorScheme: null })
   }
-  await page.emulateMedia({ colorScheme: null })
+  await view.detach()
 }
 
 export async function fitsWindow(page: Page): Promise<boolean> {
