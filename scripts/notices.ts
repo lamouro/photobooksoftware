@@ -24,11 +24,16 @@ const allowed = new Set([
   'Zlib',
 ])
 
+const fits = (choices: string) =>
+  choices.split(' OR ').some((choice) => choice.split(' AND ').every((id) => allowed.has(id)))
+
 export function isAllowed(license: string): boolean {
-  return license
-    .replace(/^\((.*)\)$/, '$1')
-    .split(' OR ')
-    .some((choice) => choice.split(' AND ').every((id) => allowed.has(id)))
+  const group = /\(([^()]*)\)/
+  let rest = license
+  while (group.test(rest)) {
+    rest = rest.replace(group, (_group, choices: string) => (fits(choices) ? 'MIT' : 'unfit'))
+  }
+  return fits(rest)
 }
 
 const matches = (list: string[] | undefined, value: string) =>

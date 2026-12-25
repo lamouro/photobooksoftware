@@ -25,8 +25,10 @@ Electron 45.8.2, TypeScript 7.1.2, React 19.3.1, Konva 10.14 with react-konva 19
 - PDFKit writes CMYK images, embedded fonts and the PDF/X-3 entries. A full 10 by 8 inch photo page takes about 3 seconds to convert.
 - The safeStorage async functions are used, because the older ones are going away in Electron 46.
 
-Nothing has run on Windows yet. The GitHub Windows job is where that happens.
+The app runs on Windows only in the GitHub Windows job. No real PC has been used.
 
 ## Finished items
 
-None yet.
+- M1 (T-01, T-02): the workspace with `packages/core` and `apps/desktop`, the commands above, an app window that opens to an empty Home, and a Windows setup file and zip with checksums. The Windows job installs, opens, upgrades and uninstalls it.
+- `npm run check` also fails on private details in files, in git history and in commit addresses. It needs a full clone. The build stops at a part with a license that does not fit.
+- The page has no network access. Requests are cancelled in `closeOff`, and WebRTC, which skips that, is blocked by the `Connection-Allowlist` header in `serve`. The addresses in that header are left open on purpose, because a narrower list replaces the page with an error page when a link is refused.

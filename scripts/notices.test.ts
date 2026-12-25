@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { expect, test } from 'vitest'
 import { isAllowed, licenseProblems, shippedPackages } from './notices.ts'
 
@@ -7,6 +11,8 @@ test.each([
   '(MIT OR GPL-3.0-only)',
   'Apache-2.0 AND LGPL-3.0-or-later',
   'GPL-2.0-only OR MIT AND ISC',
+  '(MIT OR GPL-3.0-only) AND (ISC OR GPL-2.0-only)',
+  '((MIT AND ISC) OR GPL-3.0-only)',
 ])('%s fits', (license) => {
   expect(isAllowed(license)).toBe(true)
 })
@@ -16,6 +22,8 @@ test.each([
   'AGPL-3.0-or-later',
   'MIT AND GPL-3.0-only',
   '(MIT OR ISC) AND GPL-3.0-only',
+  '(MIT OR ISC) AND (GPL-3.0-only OR GPL-2.0-only)',
+  '((MIT OR ISC) AND (GPL-3.0-only OR AGPL-3.0-only))',
   'SEE LICENSE IN LICENSE.md',
   'UNLICENSED',
   '',
@@ -50,3 +58,20 @@ test('only parts for 64-bit Windows count as shipped', () => {
   }).map(([path]) => path)
   expect(names).toEqual(['node_modules/any', 'node_modules/windows', 'node_modules/not-mac'])
 })
+
+test.each(['build.ts', 'dist.ts'])(
+  '%s stops at a part with an unfit license',
+  (script) => {
+    const folder = mkdtempSync(join(tmpdir(), 'license-'))
+    const packages = { 'node_modules/copyleft': { license: 'GPL-3.0-only' } }
+    writeFileSync(join(folder, 'package-lock.json'), JSON.stringify({ packages }))
+    const { status, stderr } = spawnSync(process.execPath, [resolve('scripts', script)], {
+      cwd: folder,
+      encoding: 'utf8',
+    })
+    rmSync(folder, { recursive: true, force: true })
+    expect(status).toBe(1)
+    expect(stderr).toContain('node_modules/copyleft has a license that does not fit: GPL-3.0-only')
+  },
+  30_000,
+)

@@ -1,0 +1,127 @@
+{
+ "findings": [
+  {
+   "title": "The network block misses WebRTC: script in the page window can send UDP to any address",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/index.ts",
+   "line": 48,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Everything else is blocked in code and tested.",
+   "repro_path": ".loop/repros/M1-redteam-1/webrtc.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M1-redteam-1/webrtc.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The license check accepts a part that is only available under GPL when its license expression has two groups",
+   "severity": "minor",
+   "file": "scripts/notices.ts",
+   "line": 29,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "A new part with a license that does not fit stops the build.",
+   "repro_path": ".loop/repros/M1-redteam-2/license.ts",
+   "repro_cmd": "node .loop/repros/M1-redteam-2/license.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Home folder names and private email addresses that remain in git history are never looked for",
+   "severity": "minor",
+   "file": "scripts/check-repository.ts",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-redteam-3/history.ts",
+   "repro_cmd": "node .loop/repros/M1-redteam-3/history.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Pushes to a branch without a ready pull request are not scanned",
+   "severity": "minor",
+   "file": ".github/workflows/ci.yml",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "Every push is scanned first, and commits use a GitHub no-reply address.",
+   "repro_path": ".loop/repros/M1-redteam-4/pushes.py",
+   "repro_cmd": "python3 .loop/repros/M1-redteam-4/pushes.py",
+   "same_mistake": [
+    ".github/workflows/security.yml:4"
+   ]
+  },
+  {
+   "title": "A home folder whose name starts with a non-English letter passes the private-details check",
+   "severity": "minor",
+   "file": "scripts/private-details.ts",
+   "line": 2,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-redteam-5/names.ts",
+   "repro_cmd": "node .loop/repros/M1-redteam-5/names.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "The network block misses WebRTC: script in the page window can send UDP to any address",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/index.ts",
+   "line": 48,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Everything else is blocked in code and tested.",
+   "repro_path": ".loop/repros/M1-redteam-1/webrtc.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M1-redteam-1/webrtc.ts",
+   "same_mistake": [],
+   "output": "[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\n[plugin builtin:vite-transform] Failed to load tsconfig 'tsconfig.base.json': Tsconfig not found\nfetch blocked: true\nlistener outside the app received 5 UDP packets and 0 TCP connections"
+  },
+  {
+   "title": "The license check accepts a part that is only available under GPL when its license expression has two groups",
+   "severity": "minor",
+   "file": "scripts/notices.ts",
+   "line": 29,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "A new part with a license that does not fit stops the build.",
+   "repro_path": ".loop/repros/M1-redteam-2/license.ts",
+   "repro_cmd": "node .loop/repros/M1-redteam-2/license.ts",
+   "same_mistake": [],
+   "output": "(MIT OR ISC) AND (GPL-3.0-only OR GPL-2.0-only): accepted, build goes on"
+  },
+  {
+   "title": "Home folder names and private email addresses that remain in git history are never looked for",
+   "severity": "minor",
+   "file": "scripts/check-repository.ts",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-redteam-3/history.ts",
+   "repro_cmd": "node .loop/repros/M1-redteam-3/history.ts",
+   "same_mistake": [],
+   "output": "in a current file: found; in history: missed"
+  },
+  {
+   "title": "Pushes to a branch without a ready pull request are not scanned",
+   "severity": "minor",
+   "file": ".github/workflows/ci.yml",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "Every push is scanned first, and commits use a GitHub no-reply address.",
+   "repro_path": ".loop/repros/M1-redteam-4/pushes.py",
+   "repro_cmd": "python3 .loop/repros/M1-redteam-4/pushes.py",
+   "same_mistake": [
+    ".github/workflows/security.yml:4"
+   ],
+   "output": ".github/workflows/security.yml: scans a push to any branch: False\n.github/workflows/ci.yml: scans a push to any branch: False"
+  },
+  {
+   "title": "A home folder whose name starts with a non-English letter passes the private-details check",
+   "severity": "minor",
+   "file": "scripts/private-details.ts",
+   "line": 2,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-redteam-5/names.ts",
+   "repro_cmd": "node .loop/repros/M1-redteam-5/names.ts",
+   "same_mistake": [],
+   "output": "Emile: found\nÉmile: missed\nŁukasz: missed\n李雷: missed"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

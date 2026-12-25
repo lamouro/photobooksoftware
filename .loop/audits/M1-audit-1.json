@@ -1,0 +1,158 @@
+{
+ "findings": [
+  {
+   "title": "The page can still send network packets through WebRTC: the block covers only webRequest, so a STUN address is reached",
+   "severity": "major",
+   "file": "apps/desktop/src/main/index.ts",
+   "line": 48,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Everything else is blocked in code and tested.",
+   "repro_path": ".loop/repros/M1-audit-1/webrtc.ts",
+   "repro_cmd": "node scripts/bundle.ts && xvfb-run -a node .loop/repros/M1-audit-1/webrtc.ts",
+   "same_mistake": [
+    "PRIVACY.md:5"
+   ]
+  },
+  {
+   "title": "CI and its secret scan run only for pushes to main and non-draft pull requests, so other pushes are not scanned or tested",
+   "severity": "minor",
+   "file": ".github/workflows/ci.yml",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "Every push is scanned first, and commits use a GitHub no-reply address.",
+   "repro_path": ".loop/repros/M1-audit-1/every_push.py",
+   "repro_cmd": "python3 .loop/repros/M1-audit-1/every_push.py",
+   "same_mistake": [
+    ".github/workflows/ci.yml:20"
+   ]
+  },
+  {
+   "title": "The private details check never looks at commit addresses, so commits from a private email address pass; two already in history did",
+   "severity": "minor",
+   "file": "scripts/check-repository.ts",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-audit-1/commit_address.py",
+   "repro_cmd": "python3 .loop/repros/M1-audit-1/commit_address.py",
+   "same_mistake": []
+  },
+  {
+   "title": "Home folder names that start with an accented or non-Latin letter are not found",
+   "severity": "minor",
+   "file": "scripts/private-details.ts",
+   "line": 2,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-audit-1/home_folder.ts",
+   "repro_cmd": "node .loop/repros/M1-audit-1/home_folder.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A license made of two bracketed groups is accepted when one group does not fit",
+   "severity": "minor",
+   "file": "scripts/notices.ts",
+   "line": 29,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "A new part with a license that does not fit stops the build.",
+   "repro_path": ".loop/repros/M1-audit-1/license_groups.ts",
+   "repro_cmd": "node .loop/repros/M1-audit-1/license_groups.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "npm run build and npm run dist package a part with an unfit license; only npm run check looks",
+   "severity": "minor",
+   "file": "scripts/package-app.ts",
+   "line": 14,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "A new part with a license that does not fit stops the build.",
+   "repro_path": ".loop/repros/M1-audit-1/build_license.py",
+   "repro_cmd": "python3 .loop/repros/M1-audit-1/build_license.py",
+   "same_mistake": [
+    "scripts/dist.ts:27"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "The page can still send network packets through WebRTC: the block covers only webRequest, so a STUN address is reached",
+   "severity": "major",
+   "file": "apps/desktop/src/main/index.ts",
+   "line": 48,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Everything else is blocked in code and tested.",
+   "repro_path": ".loop/repros/M1-audit-1/webrtc.ts",
+   "repro_cmd": "node scripts/bundle.ts && xvfb-run -a node .loop/repros/M1-audit-1/webrtc.ts",
+   "same_mistake": [
+    "PRIVACY.md:5"
+   ],
+   "output": "4 packets left the page for an address not on the list"
+  },
+  {
+   "title": "CI and its secret scan run only for pushes to main and non-draft pull requests, so other pushes are not scanned or tested",
+   "severity": "minor",
+   "file": ".github/workflows/ci.yml",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "Every push is scanned first, and commits use a GitHub no-reply address.",
+   "repro_path": ".loop/repros/M1-audit-1/every_push.py",
+   "repro_cmd": "python3 .loop/repros/M1-audit-1/every_push.py",
+   "same_mistake": [
+    ".github/workflows/ci.yml:20"
+   ],
+   "output": "ci.yml skips pushes to every branch but main"
+  },
+  {
+   "title": "The private details check never looks at commit addresses, so commits from a private email address pass; two already in history did",
+   "severity": "minor",
+   "file": "scripts/check-repository.ts",
+   "line": 7,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-audit-1/commit_address.py",
+   "repro_cmd": "python3 .loop/repros/M1-audit-1/commit_address.py",
+   "same_mistake": [],
+   "output": "repository check exit 0 with a commit from a private address"
+  },
+  {
+   "title": "Home folder names that start with an accented or non-Latin letter are not found",
+   "severity": "minor",
+   "file": "scripts/private-details.ts",
+   "line": 2,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "No keys, sign-ins, personal photos, home folder names or private email addresses, in files or in history.",
+   "repro_path": ".loop/repros/M1-audit-1/home_folder.ts",
+   "repro_cmd": "node .loop/repros/M1-audit-1/home_folder.ts",
+   "same_mistake": [],
+   "output": "3 of 3 home folder names were not found"
+  },
+  {
+   "title": "A license made of two bracketed groups is accepted when one group does not fit",
+   "severity": "minor",
+   "file": "scripts/notices.ts",
+   "line": 29,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "A new part with a license that does not fit stops the build.",
+   "repro_path": ".loop/repros/M1-audit-1/license_groups.ts",
+   "repro_cmd": "node .loop/repros/M1-audit-1/license_groups.ts",
+   "same_mistake": [],
+   "output": "a part that always needs GPL or AGPL was accepted"
+  },
+  {
+   "title": "npm run build and npm run dist package a part with an unfit license; only npm run check looks",
+   "severity": "minor",
+   "file": "scripts/package-app.ts",
+   "line": 14,
+   "spec_path": "docs/plan/13-open-source.md",
+   "spec_quote": "A new part with a license that does not fit stops the build.",
+   "repro_path": ".loop/repros/M1-audit-1/build_license.py",
+   "repro_cmd": "python3 .loop/repros/M1-audit-1/build_license.py",
+   "same_mistake": [
+    "scripts/dist.ts:27"
+   ],
+   "output": "build exit 0, unfit part listed as shipped: True"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

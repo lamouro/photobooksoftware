@@ -36,6 +36,7 @@ async function serve(url: string): Promise<Response> {
   if (!found) return new Response(null, { status: 404 })
   const headers = new Headers(found.headers)
   headers.set('Content-Security-Policy', policy)
+  headers.set('Connection-Allowlist', '("*://*:*/*");webrtc=block')
   headers.set('X-Content-Type-Options', 'nosniff')
   return new Response(found.body, { headers })
 }
