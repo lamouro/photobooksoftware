@@ -140,3 +140,8 @@
 {"at": "2026-12-25T18:29:46+00:00", "milestone": "M24", "step": "audit", "file": ".loop/audits/M24-audit-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 0}
 {"at": "2026-12-25T18:30:10+00:00", "milestone": "M25", "step": "audit", "file": ".loop/audits/M25-audit-1.json", "confirmed": 10, "unproven": 0, "dropped": 0, "blocker": 0, "major": 10, "minor": 0}
 {"at": "2026-12-25T18:30:53+00:00", "milestone": "M23", "step": "redteam", "file": ".loop/audits/M23-redteam-1.json", "confirmed": 4, "unproven": 0, "dropped": 0, "blocker": 0, "major": 4, "minor": 0}
+{"at": "2026-12-25T18:15:21+00:00", "milestone": "M8", "step": "redteam", "file": ".loop/audits/M8-redteam-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 0, "minor": 1}
+{"at": "2026-12-25T18:15:26+00:00", "milestone": "M8", "step": "audit", "file": ".loop/audits/M8-audit-1.json", "confirmed": 3, "unproven": 0, "dropped": 0, "blocker": 0, "major": 3, "minor": 0}
+{"at": "2026-12-25T18:15:26+00:00", "milestone": "M22", "step": "redteam", "file": ".loop/audits/M22-redteam-1.json", "confirmed": 0, "unproven": 0, "dropped": 0, "blocker": 0, "major": 0, "minor": 0}
+{"at": "2026-12-25T18:15:27+00:00", "milestone": "M22", "step": "audit", "file": ".loop/audits/M22-audit-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 0}
+{"at": "2026-12-25T18:15:29+00:00", "milestone": "M15", "step": "audit", "file": ".loop/audits/M15-audit-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 0}

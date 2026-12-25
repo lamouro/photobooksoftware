@@ -1,0 +1,35 @@
+{
+ "findings": [
+  {
+   "title": "A free run on the local model carries on at Anthropic, paid and without its own consent or cost question, when the service is changed in another window meanwhile",
+   "severity": "major",
+   "file": "apps/desktop/src/main/ai/requests.ts",
+   "line": 129,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Every run shows an estimated cost first",
+   "repro_path": ".loop/repros/M22-audit-1/switch-service.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M22-audit-1/vitest.config.ts switch-service",
+   "same_mistake": [
+    "apps/desktop/src/main/ai/requests.ts:136"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A free run on the local model carries on at Anthropic, paid and without its own consent or cost question, when the service is changed in another window meanwhile",
+   "severity": "major",
+   "file": "apps/desktop/src/main/ai/requests.ts",
+   "line": 129,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Every run shows an estimated cost first",
+   "repro_path": ".loop/repros/M22-audit-1/switch-service.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M22-audit-1/vitest.config.ts switch-service",
+   "same_mistake": [
+    "apps/desktop/src/main/ai/requests.ts:136"
+   ],
+   "output": "p/repros/M22-audit-1/switch-service.case.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 43\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m a run started on this PC never goes on at a paid service on the internet\u001b[39m\u001b[32m 41\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M22-audit-1/switch-service.case.ts\u001b[2m > \u001b[22ma run started on this PC never goes on at a paid service on the internet\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected [ '127.0.0.1', 'api.anthropic.com' ] to deeply equal [ '127.0.0.1' ]\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[2m  [\u001b[22m\n\u001b[2m    \"127.0.0.1\",\u001b[22m\n\u001b[31m+   \"api.anthropic.com\",\u001b[39m\n\u001b[2m  ]\u001b[22m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M22-audit-1/switch-service.case.ts:\u001b[2m78:22\u001b[22m\u001b[39m\n    \u001b[90m 76|\u001b[39m   \u001b[35mawait\u001b[39m \u001b[34mask\u001b[39m(\u001b[32m'run'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'session'\u001b[39m\u001b[33m,\u001b[39m request)\n    \u001b[90m 77|\u001b[39m   vi\u001b[33m.\u001b[39m\u001b[34munstubAllGlobals\u001b[39m()\n    \u001b[90m 78|\u001b[39m   \u001b[34mexpect\u001b[39m([\u001b[33m...\u001b[39masked])\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m([\u001b[32m'127.0.0.1'\u001b[39m])\n    \u001b[90m   |\u001b[39m                      \u001b[31m^\u001b[39m\n    \u001b[90m 79|\u001b[39m })\n    \u001b[90m 80|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 18:15:26\n\u001b[2m   Duration \u001b[22m 1.00s\u001b[2m (transform 69%, import 26%, tests 5%, worker 1%)\u001b[22m"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
