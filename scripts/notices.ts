@@ -3,10 +3,16 @@ import { basename, dirname } from 'node:path'
 import electron from 'electron/package.json' with { type: 'json' }
 import { bundledFaces, Fonts } from '../packages/text/src/index.ts'
 import { nsisVersion } from './nsis.ts'
+import { partFolder } from './parts.ts'
 
 export type LockEntry = {
   version?: string
   license?: string
+  resolved?: string
+  integrity?: string
+  dependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
+  optional?: boolean
   dev?: boolean
   link?: boolean
   os?: string[]
@@ -28,6 +34,23 @@ const allowed = new Set([
   'Zlib',
 ])
 
+const replaceable: Record<string, { license: string; notices: string[]; source: string[] }> = {
+  'libheif-js': {
+    license: 'LGPL-3.0',
+    notices: ['libheif-wasm/LICENSE'],
+    source: [
+      'https://github.com/catdad-experiments/libheif-js',
+      'https://github.com/strukturag/libheif',
+      'https://github.com/strukturag/libde265',
+    ],
+  },
+  '@img/sharp-win32-x64': {
+    license: 'Apache-2.0 AND LGPL-3.0-or-later',
+    notices: ['README.md', 'versions.json'],
+    source: ['https://github.com/lovell/sharp-libvips', 'https://github.com/libvips/libvips'],
+  },
+}
+
 export function isAllowed(license: string): boolean {
   return license
     .replace(/^\((.*)\)$/, '$1')
@@ -41,28 +64,47 @@ const fontLicenses = {
 }
 
 const matches = (list: string[] | undefined, value: string) =>
-  !list || list.includes(value) || (list[0]?.startsWith('!') && !list.includes(`!${value}`))
+  !list ||
+  list.includes(value) ||
+  (list.some((each) => each.startsWith('!')) && !list.includes(`!${value}`))
+
+const nameOf = (path: string) =>
+  path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)
+
+export const needs = ({ dependencies, optionalDependencies }: LockEntry): string[] =>
+  Object.keys({ ...dependencies, ...optionalDependencies })
 
 export function shippedPackages(packages: Record<string, LockEntry>): [string, LockEntry][] {
-  return Object.entries(packages).filter(
-    ([path, entry]) =>
-      path.includes('node_modules/') &&
-      !entry.dev &&
-      !entry.link &&
-      matches(entry.os, 'win32') &&
-      matches(entry.cpu, 'x64'),
+  const entries = Object.entries(packages)
+  const ships = ([path, entry]: [string, LockEntry]): boolean =>
+    !entry.dev &&
+    matches(entry.os, 'win32') &&
+    matches(entry.cpu, 'x64') &&
+    (!entry.optional ||
+      entries.some((other) => needs(other[1]).includes(nameOf(path)) && ships(other)))
+  return entries.filter(
+    ([path, entry]) => path.includes('node_modules/') && !entry.link && ships([path, entry]),
+  )
+}
+
+function fits(path: string, license: string): boolean {
+  return (
+    replaceable[nameOf(path)]?.license === license ||
+    (isAllowed(license) && !license.includes('LGPL'))
   )
 }
 
 export function licenseProblems(packages: Record<string, LockEntry>): string[] {
   return shippedPackages(packages)
-    .filter(([, { license }]) => !license || !isAllowed(license))
+    .filter(([path, { license }]) => !license || !fits(path, license))
     .map(([path, { license }]) => `${path} has a license that does not fit: ${license ?? 'none'}`)
 }
 
 export function lockedPackages(): Record<string, LockEntry> {
   return JSON.parse(readFileSync('package-lock.json', 'utf8')).packages
 }
+
+const textOf = (file: string) => readFileSync(file, 'utf8').replaceAll('\r', '').trim()
 
 function licenseText(folder: string): string {
   const own = `packages/text/licenses/${basename(folder)}.txt`
@@ -73,7 +115,7 @@ function licenseText(folder: string): string {
   if (!files.length) throw new Error(`${folder} has no license text to include`)
   return files
     .toSorted()
-    .map((file) => readFileSync(`${folder}/${file}`, 'utf8').replaceAll('\r', '').trim())
+    .map((file) => textOf(`${folder}/${file}`))
     .join('\n\n')
 }
 
@@ -92,12 +134,24 @@ function fontParts(): Part[] {
   })
 }
 
+function partText(path: string, entry: LockEntry): string {
+  const folder = partFolder(path, entry)
+  const separate = replaceable[nameOf(path)]
+  if (!separate) return licenseText(folder)
+  return [
+    licenseText(folder),
+    ...separate.notices.map((file) => textOf(`${folder}/${file}`)),
+    `The app uses this part unchanged. It is installed as separate files in resources/app.asar.unpacked/node_modules/${nameOf(path)}, which you may replace with your own build. The GNU Lesser General Public License and the GNU General Public License are printed in full under libheif-js. Source code:`,
+    ...separate.source,
+  ].join('\n\n')
+}
+
 export function notices(): string {
   const packages: Part[] = shippedPackages(lockedPackages()).map(([path, entry]) => ({
-    name: path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length),
+    name: nameOf(path),
     version: entry.version ?? '',
     license: entry.license ?? '',
-    text: licenseText(path),
+    text: partText(path, entry),
   }))
   const parts: Part[] = [
     {

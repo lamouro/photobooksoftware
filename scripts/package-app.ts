@@ -6,6 +6,7 @@ import electron from 'electron/package.json' with { type: 'json' }
 import { product } from '../packages/core/src/index.ts'
 import { appFolder, bundleApp } from './bundle-app.ts'
 import { checkContents } from './contents.ts'
+import { copyParts } from './copy-parts.ts'
 import { notices } from './notices.ts'
 
 export const unpackedFolder = `dist/${product.name}-win32-x64`
@@ -13,6 +14,7 @@ const extras = 'dist/extras'
 
 export async function packageApp(version: string): Promise<void> {
   await bundleApp(version)
+  copyParts(appFolder)
   mkdirSync(extras, { recursive: true })
   copyFileSync('LICENSE', `${extras}/LICENSE.txt`)
   writeFileSync(`${extras}/THIRD-PARTY-NOTICES.txt`, notices())
@@ -33,7 +35,7 @@ export async function packageApp(version: string): Promise<void> {
     extraResource: ['LICENSE.txt', 'THIRD-PARTY-NOTICES.txt', 'book.ico'].map(
       (file) => `${extras}/${file}`,
     ),
-    asar: { unpack: '**/*.{node,dll}' },
+    asar: { unpack: '{**/*.{node,dll},**/node_modules/libheif-js/**}' },
     prune: false,
     overwrite: true,
     quiet: true,

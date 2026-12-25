@@ -93,3 +93,33 @@ T-03, T-04 and T-05 are built in M2 and wait for their audit. The kill test in t
 - `put` runs in the main process and takes about 5 ms for a 0.3 MB original with its preview and thumbnail here. A very large file holds the main process for longer.
 - An original that is no longer placed is deleted after 30 days only if its source file is still there with the same fingerprint. Network paths are never touched on their own, so those originals stay.
 - After `window.books.compact`, start a new editor, because undo could ask for photos that are gone.
+## Photos (M6)
+
+`packages/photos` has three entries. The main process uses `@photobook/photos`. Only workers use `@photobook/photos/picture`, because it loads the image engine. `packages/photos/src/worker.ts` is bundled to `dist/app/photos/worker.js`.
+
+- `importPhotos(paths, options)` takes files and folders and hands each finished photo to `options.add`, one call per photo. It waits for `add` before that worker goes on, and a failure there stops the import and is thrown. `options.has(fingerprint)` says what the book already holds. The fingerprint is the SHA-256 of the file, in hex.
+- From the main process, `worker` is `join(import.meta.dirname, '../photos/worker.js')`.
+- The result lists every file as added, duplicate, skipped with a reason, or cancelled. Words for the screen belong in the app.
+- `fromRawPreview` and `tooSmallToPrint` come beside the `Photo` record, which has no field for them. `tooSmallToPrint` can be worked out from the size. `fromRawPreview` has to be stored if the label should last.
+- `openPicture(bytes)` gives an upright full-size sharp picture that still has its color profile, for export.
+- Previews are JPG, or WebP when the photo has see-through parts.
+- sharp ignores `withIccProfile` on 16-bit input, and `withMetadata` after `withIccProfile` replaces the profile. Go through 8 bits and call `withMetadata` first.
+- `npm run check` and `npm run build` on Linux fetch the Windows sharp package into `node_modules/.cache/windows-parts`, checked against the lock file.
+- `packages/photos/tests/make-heic-samples.ts` draws the 12 HEIC samples and needs `heif-enc`.
+
+Measured on the shared 4-core build machine while other work was running:
+
+| What | Result |
+| --- | --- |
+| Decode one 12-megapixel HEIC, real iPhone 7 photo | 1.0 to 1.7 seconds |
+| Decode one 12-megapixel HEIC, made with heif-enc | 0.8 to 1.3 seconds |
+| Decode one 48-megapixel HEIC, made with heif-enc | 2.2 to 2.9 seconds |
+| Import 150 HEIC of 12 megapixels, 3 workers | 104 seconds, 760 MB at most |
+| Import 150 JPG of 12 megapixels, 3 workers | 14 seconds, so about 46 seconds for 500 |
+| Import 12 HEIC of 48 megapixels | 41 seconds, 783 MB at most |
+
+Proposed target for 500 HEIC photos of 12 megapixels: 8 minutes. The measured pace gives about 6 minutes. The plan is not changed; the owner decides.
+
+Not tested: a real camera raw file, a real OneDrive file, anything on Windows. Raw files are tested with made-up ones.
+
+Still open for T-13 until the book file is joined: the file and folder windows and dropping (IMP-1), dropping onto a page (IMP-2), and showing thumbnails and the summary (IMP-3, IMP-6).

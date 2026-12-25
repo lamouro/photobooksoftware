@@ -1,0 +1,120 @@
+import { createHash } from 'node:crypto'
+import { open, readFile, stat } from 'node:fs/promises'
+import { parentPort } from 'node:worker_threads'
+import sharp, { type Sharp } from 'sharp'
+import { dateInName, dateInPhoto } from './dates.ts'
+import { details } from './details.ts'
+import { identify } from './kind.ts'
+import { measure, photoKind, type Source, upright } from './picture.ts'
+import type { Answer, Job, Prepared, Request, SkipReason } from './messages.ts'
+
+const previewSize = 1600
+const thumbnailSize = 320
+const smallestRawPreview = 1600
+const largestPicture = 2 ** 28
+const largestSidecar = 1024 * 1024
+const headSize = 4096
+
+type Held = { job: Job; bytes: Buffer; source: Source | undefined }
+
+const port = parentPort
+let held: Held | undefined
+
+const skipped = (reason: SkipReason): Answer => ({ kind: 'skipped', reason })
+
+async function readHead(path: string): Promise<Buffer> {
+  const file = await open(path)
+  try {
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(headSize), 0, headSize, 0)
+    return buffer.subarray(0, bytesRead)
+  } finally {
+    await file.close()
+  }
+}
+
+async function prepare(job: Job): Promise<Answer> {
+  const head = await readHead(job.path).catch(() => undefined)
+  if (!head) return skipped('unreadable')
+  if (head.length === 0) return skipped('empty')
+  const first = identify(head)
+  if (!first) return skipped('not-a-photo')
+  if (first === 'video' || first === 'document') return skipped(first)
+  const bytes = await readFile(job.path).catch(() => undefined)
+  if (!bytes) return skipped('unreadable')
+  const kind = photoKind(bytes)
+  if (!kind || kind === 'video' || kind === 'document') return skipped('not-a-photo')
+  const source = await measure(bytes, kind).catch(() => undefined)
+  held = { job, bytes, source }
+  return {
+    kind: 'found',
+    fingerprint: createHash('sha256').update(bytes).digest('hex'),
+    memory: source ? source.width * source.height * (kind === 'heic' ? 14 : 4) : 0,
+  }
+}
+
+async function dateBeside(path: string | undefined): Promise<string | null> {
+  if (!path) return null
+  const { size } = await stat(path)
+  if (size > largestSidecar) return null
+  const seconds = Number(JSON.parse(await readFile(path, 'utf8'))?.photoTakenTime?.timestamp)
+  return seconds ? dateInPhoto(new Date(seconds * 1000).toISOString(), 'Z') : null
+}
+
+async function dated(
+  job: Job,
+  inPhoto: string | null,
+): Promise<Pick<Prepared, 'takenAt' | 'dateFrom'>> {
+  if (inPhoto) return { takenAt: inPhoto, dateFrom: 'photo' }
+  const beside = await dateBeside(job.sidecar).catch(() => null)
+  if (beside) return { takenAt: beside, dateFrom: 'sidecar' }
+  const named = dateInName(job.name)
+  if (named) return { takenAt: named, dateFrom: 'filename' }
+  const { mtime } = await stat(job.path)
+  return { takenAt: mtime.toISOString(), dateFrom: 'file' }
+}
+
+async function finish({ job, bytes, source }: Held): Promise<Answer> {
+  if (!source) return skipped('damaged')
+  const { kind, width, height } = source
+  if (kind === 'raw' && Math.max(width, height) < smallestRawPreview) return skipped('raw-preview')
+  if (width * height > largestPicture) return skipped('too-large')
+  const picture = (await upright(source)).resize(previewSize, previewSize, {
+    fit: 'inside',
+    withoutEnlargement: true,
+  })
+  const { hasAlpha } = await sharp(bytes)
+    .metadata()
+    .catch(() => ({ hasAlpha: false }))
+  const save = (from: Sharp) =>
+    (hasAlpha ? from.webp({ quality: 85 }) : from.jpeg({ quality: 85 })).toBuffer()
+  const preview = await save(picture)
+  const thumbnail = await save(
+    sharp(preview).resize(thumbnailSize, thumbnailSize, {
+      fit: 'inside',
+      withoutEnlargement: true,
+    }),
+  )
+  const { takenAt, ...rest } = await details(source)
+  return {
+    kind: 'done',
+    ...rest,
+    ...(await dated(job, takenAt)),
+    width,
+    height,
+    fromRawPreview: kind === 'raw',
+    original: bytes,
+    preview,
+    thumbnail,
+  }
+}
+
+async function answer(request: Request): Promise<Answer> {
+  if (request !== 'go') return prepare(request)
+  const current = held
+  held = undefined
+  return current ? finish(current).catch(() => skipped('damaged')) : skipped('damaged')
+}
+
+sharp.concurrency(1)
+sharp.cache(false)
+port?.on('message', async (request: Request) => port.postMessage(await answer(request)))

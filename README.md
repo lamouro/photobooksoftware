@@ -31,7 +31,9 @@ npm run app
 | `npm run build` | The Windows app, unpacked, in `dist/Photo Book-win32-x64` |
 | `npm run dist` | The setup file, zip and checksums, in `dist/release`. Takes about five minutes. |
 
-The first run downloads Electron, and the first setup file downloads the installer maker, NSIS. Both are checked against fixed checksums.
+The first run downloads Electron, and the first setup file downloads the installer maker, NSIS. On Linux, the first check or build also downloads the Windows files of the image engine. All are checked against fixed checksums.
+
+The sample photos in `packages/photos/samples` are drawn by `packages/photos/tests/make-heic-samples.ts`, which needs `heif-enc` from libheif.
 
 ## Help and ideas
 
