@@ -165,7 +165,9 @@ export const text = {
   notCompacted: 'The book couldn’t be compacted, and nothing was lost. Try again.',
   compacted: (freed: number, kept: number) =>
     [
-      `The book file is ${(freed / 1024 ** 2).toFixed(1)} MB smaller.`,
+      freed < 1024 ** 2 / 10
+        ? 'The book file was already compact.'
+        : `The book file is ${(freed / 1024 ** 2).toFixed(1)} MB smaller.`,
       ...(kept
         ? [`${count(kept, 'photo')} stayed, because no other copy was found on this PC.`]
         : []),

@@ -431,8 +431,8 @@ export function Editor({
   }
 
   const press = useEffectEvent((event: KeyboardEvent) => {
-    const isInDialog = document.querySelector('dialog[open]') !== null
-    if (isInDialog || isTyping(event.target) || event.defaultPrevented || event.altKey) return
+    const isElsewhere = document.querySelector('dialog[open], .menu:popover-open') !== null
+    if (isElsewhere || isTyping(event.target) || event.defaultPrevented || event.altKey) return
     if (runKey(event)) event.preventDefault()
   })
   const useClipboard = useEffectEvent((event: ClipboardEvent) => {

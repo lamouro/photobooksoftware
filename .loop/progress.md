@@ -9,23 +9,24 @@ All of this is joined into one app:
 | Milestone | Tasks | State |
 | --- | --- | --- |
 | M1 | T-01, T-02 | shipped |
-| M2 book files, M4 text and page drawing | T-03 to T-05, T-08, T-09 | built, waiting for audit |
-| M3 windows and settings, M5 print, M6 photo reader, M7 library | T-06, T-07, T-10, T-11, T-12 to T-15 | built, waiting for audit |
+| M2 book files, M4 text and page drawing, M6 photo reader | T-03 to T-05, T-08, T-09, T-12, T-13 | audited, fixes joined |
+| M3 windows and settings, M5 print, M7 library | T-06, T-07, T-10, T-11, T-14, T-15 | built, waiting for audit |
 | M9 and M10 new book, editor, frames, arranging | T-18 to T-21 | built, waiting for audit |
+| M17 check, preview, export, printing | T-29, T-35, T-36, T-37 | built, waiting for audit |
+| M18, M19 AI key and writing help | see `packages/ai` | built, waiting for audit |
 | Layouts, themes, cover shapes, sorting, drafting | T-25, T-26, T-27, T-31, T-34 | code and tests, no screens |
 
-A person can make a book, add photos, place, move and crop them, close the book and find everything again. `apps/desktop/tests/journey.spec.ts` does exactly that.
+A person can make a book, add photos, place, move and crop them, check the book, enter the printer's numbers, preview it, export print files and an Illustrator folder, close the book and find everything again. `apps/desktop/tests/journey.spec.ts` does exactly that, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
 Not connected yet:
 
 - New book hands on `draft`, `theme` or `blank` as the start, and all three open blank pages.
 - Layouts, themes, drafting, photo analysis and custom layouts have no screen. Drawing cover guides (COV-2), the cover preview (COV-9), endpapers (COV-10) and storing custom layouts in the book (LAY-6) are not built.
-- The editor cannot type text or edit the cover.
-- Printing and the Illustrator package have no window (T-36). `order-notes.txt` and exporting a range of pages are not built.
-- Settings that are stored and not used: `autoEnhance` and the print color profile. AI and Google Photos have no settings, and nothing uses the network.
-- There is no sample book, no question about a running export when closing, and no button for a compact or complete copy inside a book.
+- The editor cannot type text or edit the cover. Until typing is joined, `BookWindow` gives `AiTools` `selection={null}`, so the tools list the text boxes of the shown pages.
+- `autoEnhance` is stored and not used. Google Photos is not built.
+- There is no sample book and no fixed-page EPUB.
 
-Never run: a real Windows PC, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
+Never run: a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
 
 ## Commands
 
@@ -45,9 +46,10 @@ On Linux, check and build fetch the Windows sharp package into `node_modules/.ca
 | `packages/render` | One page to a flat list of drawing instructions, and the canvas that draws it |
 | `packages/export` | Print PDF and Illustrator package, from the same list |
 | `packages/photos` | Reading photo files, dates, analysis |
+| `packages/ai` | AI tasks, prompts, reply checks, costs, limits, and the commands that accept a suggestion |
 | `packages/layouts` | Layouts, themes, covers, drafting. Pure code that returns commands. |
 | `apps/desktop/src/main` | Windows, book files, settings, network rules |
-| `apps/desktop/src/renderer` | `ui` shared controls, `setup` new book, `book` the book window, `editor`, `library`, `settings` |
+| `apps/desktop/src/renderer` | `ui` shared controls, `setup` new book, `book` the book window, `editor`, `library`, `check`, `preview`, `export`, `ai`, `settings` |
 
 There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, the cover in core `cover.ts`, the spine estimate in core `setup.ts`, crops in core `crop.ts`, matrices in core `matrix.ts`. Render and layouts do not export them again. Shared controls are only in `renderer/ui`. `renderer/bridges.d.ts` is the one list of what `window` offers.
 
@@ -96,17 +98,22 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - The page uses `window.books`, typed in `src/shared/books.ts`. It never sends a path, because the main process asks with a dialog. It is separate from `window.photobook`, whose keys an accepted test fixes.
 - `library.session(sessionId)` gives a `BookSession`, and `library.own(sender, sessionId)` one that this window may use. `alreadyOpen` names the session to bring forward. `viewing` is `inUse` or `cannotWrite`.
 - Pictures are `app://photobook/photos/<sessionId>/<fingerprint>/thumbnail` or `/preview`.
-- Each row holds JSON with a checksum. The tables `layouts`, `accepted_warnings` and `orders` wait for the milestones that use them. The format number is one more than the length of `upgrades.ts`. After the first release, a change to the stored shape needs a step there.
+- Each row holds JSON with a checksum. `acceptedWarnings`, `orders` and `aiTexts` are rows in `meta`. The table `layouts` waits for the milestone that uses it. The format number is one more than the length of `upgrades.ts`. After the first release, a change to the stored shape needs a step there.
+- `BookFile.open` refuses a file whose tables, indexes, triggers and views are not exactly those in `schema`. Only spacing may differ. A milestone that adds a table changes `schema` and needs an upgrade step that makes the table in older books. The `meta` table must never change, because an older app reads the needed version from it.
 - An open book has a `.pbook-lock` file beside it. If one is left behind, `crashedAt` has the time.
-- Backups end in `.backup` and are in `Backups` in the app's data folder.
+- Backups end in `.backup` and are in `Backups` in the app's data folder. They are ordered by `changedAt`, which only ever grows, never by the clock. A packed backup may hold up to 64 MB of text.
+- After opening, `session.checking` reads every needed original once in the background. A damaged one then counts as missing in `originalsMissing()` and `has`, and `put` or `storeOriginal` replaces it.
 - The fingerprint is the SHA-256 of the original file, in lowercase hex. `session.photos` has `put`, `read(fingerprint, kind)`, `parts`, `has` and `keys` for `thumbnail`, `preview` and `original`. Store bytes first, then the record.
 - Saving stores the original of every placed photo. `originalsMissing()` lists what could not be found. An original that is no longer placed goes after 30 days, only if its source file is still there.
-- After `window.books.compact`, start a new editor, because undo could ask for photos that are gone.
+- After `window.books.compact`, `BookWindow` starts a new editor, because undo could ask for photos that are gone.
 
 ## Photos (packages/photos)
 
 - The main process uses `@photobook/photos`. Only workers use `@photobook/photos/picture`, because it loads the image engine. The worker is `dist/app/photos/worker.js`.
 - `importPhotos(paths, options)` calls `options.add` once per photo and waits for it. The result lists every file as added, duplicate, skipped with a reason, or cancelled.
+- The caller reserves memory before a worker reads a file. When the file and its decoded picture need more, the worker answers `needs`, and the file is read again once there is room. Anything that would not fit alone is skipped as `too-large`: files over 512 MB, HEIC files over 256 MB, and HEIC pictures over about 76 megapixels.
+- Every worker step has the time limit. It is ten times longer for a file that is still in the cloud.
+- A real link inside a chosen folder is skipped with the reason `link`. A cloud file that Windows reports as a link is imported.
 - `openPicture(bytes)` gives an upright full-size picture with its color profile, and `openPicture(bytes, true)` leaves that profile unconverted.
 - `analysePhotos` measures in the worker. `analysis.faces` stays empty until T-32.
 - sharp ignores `withIccProfile` on 16-bit input, and `withMetadata` after it replaces the profile. Go through 8 bits and call `withMetadata` first.
@@ -126,16 +133,40 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 ## Book window and editor
 
 - `BookWindow` makes the editor with `createEditor`, shows the bars for importing, saving and damage, and gives `sessionId`, `readOnly`, `importer` and `sources` through `useBook()`.
-- `Editor` takes `editor`, `sessionId`, `settings`, `renderLibrary({ place, showPage })` and `onFiles(files)`, and optionally `readOnly`, `tabs` for the left panel, `actions` for the top bar and `onHome`. New panels for layouts and themes go in `tabs`.
+- `Editor` takes `editor`, `sessionId`, `settings`, `renderLibrary(tools)` and `onFiles(files)`, and optionally `readOnly`, `renderTabs(tools)` for more tabs in the left panel, `renderActions(tools)` for the top bar, `renderSide(tools)` for a panel that covers the right panel, `status` for the status bar, `tabsKey` and `onHome`. `tools` is `{ pageIds, place, showPage, enterSize }`. New panels for layouts and themes go in `renderTabs`, which `BookWindow` fills.
+- `BookTools` holds the Preview (F5), Check, File menu and Export (Ctrl+E) buttons and every window they open. The editor's own keys stay quiet while a dialog or a menu is open.
 - `settings` drives units, guides, the three kinds of snapping and the arrow step. Ctrl+; turns the guides over for this window only.
 - `NewBook` takes `units`, `onBack` and `onCreated(opened, start)`.
 - `<Library editor onPlace onShowPage>` is the Photos tab. `library/dragging.ts` is the only code that knows how photos travel in a drag. A file drop on the canvas places what `importer.drop(files)` returns, which includes photos the book already had, and stops there so the window does not add the files again.
 - An import's summary can reach the page before its last photo records. `useImport` waits for `sentIds` before it gives IDs out. Keep that.
 - The library draws only the rows in view (`useRows`). Do not subscribe `PhotoGrid` to anything that changes while scrolling.
 - The canvas works in spread coordinates: points with the fold at 0, so the left page has negative x. Core `spread.ts` turns them into page coordinates, and `changeOnSpread` moves an object to the page that holds its center, with its group and caption.
+- CSS is shared by all screens, so a class name belongs to one file.
 - A gesture returns a `Preview` with commands for every pointer move. The canvas draws the book with them applied and commits once, on release.
 - The list for screen readers over the canvas selects on focus, and the editor's keys work from it.
 - `Menu` keeps `key={index}`. With the name as the key, a menu whose names change on a click stays open.
+
+## Check, preview and export screens
+
+- `useCheck(book, sessionId, isFull)` gives `{ warnings, failed, busy }`. A fix is `editor.edit(fix.commands)`; accepting is `editor.edit([acceptWarning(book, warning)])`. It looks for missing originals again when a photo's path changes.
+- Export stops while a warning has `blocks: 'print'`. A new book with estimated sizes is blocked until the printer's numbers are entered. `blocks: 'cover'` only leaves the cover out.
+- The main process exports the saved book, so every export goes through `beforeExport`, which is `editor.flush`.
+- `useRun` holds the window with `holdWindow` while files are made. `BookWindow` asks `isHeld()` before it lets the window close.
+- `window.exporting` is typed in `src/shared/exports.ts`. `answerExports(library, ownProfile)` answers it, and `ownProfile` gives the color profile from Settings or null.
+- `acceptCaptions` and `placeIntro` fill `aiTexts` with the text as it was suggested, under a photo or story ID. CHK-16 uses it to find an AI text that nobody changed. A suggestion that was typed over before accepting is not recorded.
+
+## AI with the person's own key
+
+- Only the main process imports `@photobook/ai/claude`, which wraps the official library. `main/ai/` holds the key, choices, spending and finished captions, in the `AI` folder of the app's data.
+- The page never gets the key. Paste key makes the main process read the clipboard. The page sees the last 4 characters.
+- `AiTools` is the whole tab: the link to add a key, consent, costs and suggestions. Keep `pageIds` the same array between renders. The first of them gets the intro. `selection` is `{ storyId, from, to }` with `{ paragraph, offset }` ends, or null. `onEdit(commands, name)` is one `editor.edit`, so each accept is one undo.
+- `onShowPhotos(ids)` fills the `suggested` prop of `Library`, which becomes a filter.
+- The run lives outside the component, so changing tabs does not lose it, but edits typed into a suggestion are lost.
+- `packages/ai/no-webhooks` stands in for `standardwebhooks`, whose dependency has a license that is not allowed.
+- `packages/ai/src/models.ts` is the one price table, with the date shown on screen.
+- App tests answer `https` inside the app with `protocol.handle`, and on Linux need `--password-store=basic`.
+- Assumed: $5 a book until changed; the test button counts toward the month only; finished captions are reused for the same photo and wording; batches of 8, titles up to 12 photos, choosing the first 200 by date; accepting a caption fills its linked box when that is empty.
+- The promise that the real cost stays within 20% of the estimate was checked with made-up usage only, so it needs one real run.
 
 ## Export (packages/export)
 
@@ -158,7 +189,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 ## Tests and tools
 
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.
-- The editor tests run in `tests/editor/harness.html`, which is never shipped. `desk.ts` opens a real book file in it.
+- The editor tests run in `tests/editor/harness.html`, and the check, preview and export tests in `tests/check/harness.html`. Neither is shipped. `desk.ts` opens a real book file in it.
 - App tests run one at a time. They share one screen, and a window opened by another test takes the focus and ends a drag. `scripts/test-app.ts` fetches Electron before the first test, so the download does not use up its time.
 - Electron needs `--no-sandbox` here. The flag belongs in tests only.
 - better-sqlite3 has no Windows build for Electron 45, so `node:sqlite` is used. The safeStorage async functions are the ones to use, because the others go away in Electron 46.

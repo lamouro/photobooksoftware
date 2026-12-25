@@ -26,6 +26,7 @@
   color: var(--text);
   font: inherit;
   text-align: start;
+  white-space: nowrap;
 }
 
 .menu button:hover:enabled {

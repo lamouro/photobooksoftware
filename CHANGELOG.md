@@ -13,5 +13,9 @@
 - The photo reader opens JPG, PNG, WebP, HEIC, HEIF, TIFF, AVIF, BMP, GIF and the preview inside camera raw files, skips duplicates, and says why a file was skipped.
 - New book: six sizes, four covers, paper, and printer profiles with exact measurements.
 - The page editor: zoom, rulers, guides, photo frames with cropping, borders, shadows and looks, snapping, aligning, groups, layers, and copy and paste between books.
-- Print PDF (PDF/X-3, CMYK or RGB, checked again after writing) and an Adobe Illustrator package can be made from a book. No screen uses them yet.
+- Book check: finds missing or soft photos, text that doesn’t fit, and sizes that are still estimates, shows the page, and offers a fix.
+- Preview of the finished book, with print colors.
+- Export: print PDF (PDF/X-3, CMYK or RGB, checked again after writing), an Adobe Illustrator package, a smaller PDF to share, pictures, and a complete copy for another PC.
+- Send to a printer lists what to choose and check there and notes your orders. Print at home prints pages, two to a sheet, or a booklet.
+- From inside a book you can restore a backup or make the book file smaller. Closing a book during an export asks whether to wait or cancel.
 - Layouts for pages, spreads and covers, themes, and drafting a whole book from photos are written and tested. No screen uses them yet.
