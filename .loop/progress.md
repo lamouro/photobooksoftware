@@ -54,6 +54,9 @@ None yet.
 - From the main process, `worker` is `join(import.meta.dirname, '../photos/worker.js')`.
 - The result lists every file as added, duplicate, skipped with a reason, or cancelled. Words for the screen belong in the app.
 - `fromRawPreview` and `tooSmallToPrint` come beside the `Photo` record, which has no field for them. `tooSmallToPrint` can be worked out from the size. `fromRawPreview` has to be stored if the label should last.
+- The caller reserves memory before a worker reads a file. When the file and its decoded picture need more, the worker answers `needs`, and the file is read again once there is room. Anything that would not fit alone is skipped as `too-large`: files over 512 MB, HEIC files over 256 MB, and HEIC pictures over about 76 megapixels.
+- Every worker step has the time limit. It is ten times longer for a file that is still in the cloud.
+- A real link inside a chosen folder is not followed. It is listed as skipped with the reason `link`. A cloud file that Windows reports as a link is imported.
 - `openPicture(bytes)` gives an upright full-size sharp picture that still has its color profile, for export.
 - Previews are JPG, or WebP when the photo has see-through parts.
 - sharp ignores `withIccProfile` on 16-bit input, and `withMetadata` after `withIccProfile` replaces the profile. Go through 8 bits and call `withMetadata` first.

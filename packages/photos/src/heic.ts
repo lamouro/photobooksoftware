@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { MainModule } from 'libheif-js/libheif-wasm/libheif.js'
 import { flatPicture } from './flat.ts'
-import { needsConversion, toStandardRange } from './standard-range.ts'
+import { type ColorCode, needsConversion, toStandardRange } from './standard-range.ts'
 
 type Decoder = MainModule & { HEAPU8: Uint8Array; HEAPU32: Uint32Array }
 
@@ -41,7 +41,7 @@ function withPrimary<T>(
   heif._heif_context_free(context)
   heif._free(data)
   heif._free(scratch)
-  if (heif.HEAPU8.length < keepBelow) current = heif
+  current = heif
   return result
 }
 
@@ -78,12 +78,19 @@ function colorCode(heif: Decoder, handle: number, scratch: number) {
   return code
 }
 
+function colorsOf(heif: Decoder, handle: number, scratch: number) {
+  const profile = colorProfile(heif, handle, scratch)
+  const code = colorCode(heif, handle, scratch)
+  const convert = code && needsConversion(code) && !(profile && code.transfer < 16)
+  return { profile, convert: convert ? code : undefined }
+}
+
+export const conversionFor = (bytes: Buffer): ColorCode | undefined =>
+  withPrimary(bytes, (heif, handle, scratch) => colorsOf(heif, handle, scratch).convert)
+
 export function decodeHeic(bytes: Buffer): Buffer {
-  return withPrimary(bytes, (heif, handle, scratch) => {
-    const profile = colorProfile(heif, handle, scratch)
-    const code = colorCode(heif, handle, scratch)
-    const convert =
-      code && needsConversion(code) && !(profile && code.transfer < 16) ? code : undefined
+  const picture = withPrimary(bytes, (heif, handle, scratch) => {
+    const { profile, convert } = colorsOf(heif, handle, scratch)
     heif._heif_decode_image(scratch, handle, scratch + 16, rgb, convert ? sixteenBit : eightBit, 0)
     check(heif, scratch)
     const image = word(heif, scratch + 16)
@@ -105,4 +112,6 @@ export function decodeHeic(bytes: Buffer): Buffer {
     heif._heif_image_release(image)
     return file
   })
+  if (current && current.HEAPU8.length >= keepBelow) current = undefined
+  return picture
 }

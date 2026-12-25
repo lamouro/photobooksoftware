@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   truncateSync,
   utimesSync,
   writeFileSync,
@@ -20,6 +21,7 @@ import {
   type ImportProgress,
   type ImportResult,
 } from '../src/index.ts'
+import { box, degreesOf, rawFile, tiffBlock } from './files.ts'
 import { mixedCounts, mixedReasons, writeMixedFolder } from './mixed-folder.ts'
 
 let folder = ''
@@ -142,6 +144,113 @@ test('star ratings and captions stored in a photo are kept', async () => {
     expect(photo).toMatchObject({ rating: 4, caption: 'A day out' })
 })
 
+test('codes in a stored caption become the characters they stand for', async () => {
+  const text = 'Mum &amp; Dad &lt;3 &#233;&#xE9; &amp;lt; &#x999999;'
+  const xmp = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${text}</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>`
+  write('a.jpg', await solid(300, 300).withXmp(xmp).jpeg().toBuffer())
+  await run([folder])
+  expect(named('a.jpg')?.photo.caption).toBe('Mum & Dad <3 éé &lt; &#x999999;')
+})
+
+const datedHeic = readFileSync(join(import.meta.dirname, '../samples/dated.heic'))
+const withBrands = (brands: string) => {
+  const head = box('ftyp', Buffer.from(brands, 'latin1'))
+  const bytes = Buffer.concat([head, datedHeic.subarray(28)])
+  const table = bytes.indexOf('iloc') + 12
+  for (const item of [table, table + 18]) {
+    bytes.writeUInt32BE(bytes.readUInt32BE(item + 4) + head.length - 28, item + 4)
+  }
+  return bytes
+}
+
+test('HEIC files of every brand keep their date', async () => {
+  write('phone.heic', datedHeic)
+  write('camera.hif', withBrands('heix\0\0\0\0mif1heixmiaf'))
+  write('many brands.heic', withBrands('heic\0\0\0\0mif1MiHAMiHBheixMiHEMiPrmiafheictmap'))
+  await run([folder])
+  expect(library.size).toBe(3)
+  for (const { photo } of library.values()) {
+    expect(photo).toMatchObject({ takenAt: '2019-05-06T07:08:09+02:00', dateFrom: 'photo' })
+  }
+})
+
+test('a CR3 file keeps its date and place', async () => {
+  const cr3 = Buffer.concat([
+    box('ftyp', Buffer.from('crx \0\0\0\u0001crx isom', 'latin1')),
+    box(
+      'moov',
+      box('CMT1', rawFile(Buffer.alloc(0), 1)),
+      box('CMT2', tiffBlock([[0x9003, 2, Buffer.from('2019:05:06 07:08:09\0')]])),
+      box(
+        'CMT4',
+        tiffBlock([
+          [1, 2, Buffer.from('S\0\0\0')],
+          [2, 5, degreesOf(51, 30)],
+          [3, 2, Buffer.from('E\0\0\0')],
+          [4, 5, degreesOf(7, 15)],
+        ]),
+      ),
+    ),
+    box('mdat', await solid(1800, 1200).jpeg().toBuffer()),
+  ])
+  write('IMG_0001.CR3', cr3)
+  await run([folder])
+  expect(named('IMG_0001.CR3')?.photo).toMatchObject({
+    takenAt: '2019-05-06T07:08:09',
+    dateFrom: 'photo',
+    location: { latitude: -51.5, longitude: 7.25 },
+  })
+})
+
+const sideFile = (timestamp: string) => JSON.stringify({ photoTakenTime: { timestamp } })
+
+test('a numbered side file belongs to the photo with that number', async () => {
+  write('IMG_1.jpg', await jpeg('#111'))
+  write('IMG_1(1).jpg', await jpeg('#222'))
+  write('IMG_2(1).jpg', await jpeg('#333'))
+  write('IMG_3.jpg', await jpeg('#444'))
+  write('IMG_1.jpg.supplemental-metadata.json', sideFile('1000000000'))
+  write('IMG_1.jpg.supplemental-metadata(1).json', sideFile('1500000000'))
+  write('IMG_2.jpg(1).json', sideFile('1500000000'))
+  write('IMG_3.jpg.json', sideFile('0'))
+  await run([folder])
+  const dates = ['IMG_1.jpg', 'IMG_1(1).jpg', 'IMG_2(1).jpg', 'IMG_3.jpg'].map(
+    (name) => named(name)?.photo.takenAt,
+  )
+  expect(dates).toEqual([
+    '2001-09-09T01:46:40Z',
+    '2017-07-14T02:40:00Z',
+    '2017-07-14T02:40:00Z',
+    '1970-01-01T00:00:00Z',
+  ])
+})
+
+test('a linked folder inside a chosen folder is listed with its reason', async () => {
+  const chosen = join(folder, 'chosen')
+  mkdirSync(chosen)
+  mkdirSync(join(folder, 'elsewhere'))
+  write('elsewhere/a.jpg', await jpeg('#111'))
+  write('chosen/b.jpg', await jpeg('#222'))
+  symlinkSync(join(folder, 'elsewhere'), join(chosen, 'album'), 'junction')
+  const result = await run([chosen])
+  expect(result.counts).toEqual({ added: 1, duplicate: 0, skipped: 1, cancelled: 0 })
+  expect(reasons(result)).toEqual({ link: 1 })
+  expect(result.outcomes[0]?.path).toBe(join(chosen, 'album'))
+})
+
+test('pictures and files that would not fit in memory are refused before they are decoded', async () => {
+  const wide = Buffer.from(datedHeic)
+  wide.writeUInt32BE(16320, wide.indexOf('ispe') + 8)
+  wide.writeUInt32BE(12240, wide.indexOf('ispe') + 12)
+  write('wide.heic', wide)
+  truncateSync(write('long.heic', datedHeic), 600_000_000)
+  truncateSync(write('long.jpg', await jpeg()), 1_100_000_000)
+  write('good.jpg', await jpeg())
+  const result = await run([folder])
+  expect(reasons(result)).toEqual({ 'too-large': 3 })
+  expect(result.counts.added).toBe(1)
+}, 30_000)
+
 test('the date comes from the photo, then the side file, then the name, then the file', async () => {
   const dated = await solid(300, 300)
     .withExif({ IFD2: { DateTimeOriginal: '2001:01:01 01:01:01' } })
@@ -260,6 +369,12 @@ test('a worker that dies or hangs loses only its own file', async () => {
   }
   const dead = await run([join(folder, 'a.jpg')], { worker: fakeWorker('process.exit(3)') })
   expect(reasons(dead)).toEqual({ damaged: 1 })
+})
+
+test('a file that hangs while it is being read loses only itself', async () => {
+  const paths = [write('a.jpg', 'a'), write('b.jpg', 'b')]
+  const result = await run(paths, { worker: fakeWorker(''), timeLimit: 300 })
+  expect(reasons(result)).toEqual({ damaged: 2 })
 })
 
 test('a failure to store stops the import and reaches the caller', async () => {

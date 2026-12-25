@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import sharp from 'sharp'
 import { expect, test } from 'vitest'
 import { openPicture, photoKind } from '../src/picture.ts'
+import { largestJpeg } from '../src/raw.ts'
 import { bitmap, box, drawing, movie, pdf, rawFile } from './files.ts'
 import { expectSame, pixelsOf } from './pixels.ts'
 import { drawScene } from './scene.ts'
 
+const samples = join(import.meta.dirname, '../samples')
 const width = 90
 const height = 61
 const scene = Uint8Array.from(drawScene(width, height, 255).pixels)
@@ -86,6 +90,56 @@ test('a camera raw file opens from its largest JPG, turned upright', async () =>
   const turned = await pixelsOf(drawn.clone().rotate(90))
   expectSame(await open(bytes), turned, 8, 2)
   expect(photoKind(rawFile(large, 6, false))).toBe('tiff')
+})
+
+test.each([1, 2, 3, 4, 5, 6, 7, 8])('a raw file with orientation %i is upright', async (turn) => {
+  const jpeg = await drawn.clone().jpeg({ quality: 98, chromaSubsampling: '4:4:4' }).toBuffer()
+  const tagged = await sharp(jpeg).withMetadata({ orientation: turn }).png().toBuffer()
+  const upright = await pixelsOf(sharp(tagged).autoOrient())
+  expectSame(await open(rawFile(jpeg, turn)), upright, 8, 2)
+})
+
+test('a raw file made of picture starts is searched in one pass', () => {
+  const starts = 200_000
+  const body = Buffer.alloc(starts * 10)
+  for (let n = 0; n < starts; n++) {
+    body.write('ffd8ffe1', n * 6, 'hex')
+    body.writeUInt16BE(Math.min(65532, (starts - n) * 6 - 4), n * 6 + 4)
+    body.write('ffe10002', starts * 6 + n * 4, 'hex')
+  }
+  const from = performance.now()
+  largestJpeg(body)
+  expect(performance.now() - from).toBeLessThan(2000)
+})
+
+test('an HDR AVIF gets the same colors as the same picture in HEIC', async () => {
+  const [avif, heic] = await Promise.all(
+    ['hdr.avif', 'hdr.heic'].map((name) => open(readFileSync(join(samples, name)))),
+  )
+  if (!avif || !heic) throw new Error('No sample')
+  expectSame(avif, heic, 3, 2)
+})
+
+function packedBitmap(depth: 4 | 8, rows: number[]): Buffer {
+  const bytes = bitmap(6, 3, four, { depth })
+  const header = Buffer.from(bytes.subarray(0, 54 + (4 << depth)))
+  header.writeUInt32LE(depth === 8 ? 1 : 2, 30)
+  for (let entry = 0; entry < 4; entry++) header.set([0, 0, entry * 80, 0], 54 + entry * 4)
+  return Buffer.concat([header, Buffer.from(rows)])
+}
+
+test.each([
+  ['8-bit', 8, [3, 1, 3, 2, 0, 0, 0, 5, 1, 2, 3, 2, 1, 0, 0, 0, 0, 2, 4, 0, 2, 3, 0, 1]],
+  [
+    '4-bit',
+    4,
+    [3, 0x11, 3, 0x22, 0, 0, 0, 5, 0x12, 0x32, 0x10, 0, 0, 0, 0, 2, 4, 0, 2, 0x33, 0, 1],
+  ],
+] as const)('a run-length %s BMP opens', async (_name, depth, rows) => {
+  const { data } = await open(packedBitmap(depth, [...rows]))
+  const reds = Array.from({ length: 18 }, (_, pixel) => (data[pixel * 3] ?? 0) / 80)
+  expect(reds).toEqual([0, 0, 0, 0, 3, 3, 1, 2, 3, 2, 1, 0, 1, 1, 1, 2, 2, 2])
+  await expect(open(packedBitmap(depth, rows.slice(0, 8)))).rejects.toThrow()
 })
 
 test('a CR3 file opens and is not taken for a video', async () => {
