@@ -23,7 +23,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm ci
-      - run: lscpu | grep Model; ldd --version | head -1; sysctl vm.mmap_rnd_bits kernel.apparmor_restrict_unprivileged_userns; ulimit -a
+      - run: lscpu | grep Model; ldd --version | head -1; ulimit -s
       - name: vector off
         run: export VIPS_NOVECTOR=1 PROBE="$PWD/a.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" a.txt; true
       - name: fewer random bits
