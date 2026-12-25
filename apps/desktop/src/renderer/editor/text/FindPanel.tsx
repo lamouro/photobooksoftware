@@ -19,6 +19,7 @@ type Props = {
 }
 
 const most = 200
+const withoutFields = (part: string) => part.replaceAll('\ufffc', '…')
 
 export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
   const [wanted, setWanted] = useState('')
@@ -131,9 +132,9 @@ export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
               onClick={() => show(each)}
             >
               <span>
-                {match.before}
+                {withoutFields(match.before)}
                 <strong>{match.found}</strong>
-                {match.after}
+                {withoutFields(match.after)}
               </span>
             </button>
           </li>
