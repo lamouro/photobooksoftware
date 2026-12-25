@@ -5,6 +5,7 @@ import {
   type Color,
   type Command,
   type Crop,
+  type FieldName,
   type Id,
   type Layout,
   type LayoutKind,
@@ -68,6 +69,7 @@ export type ApplyOptions = {
   more?: Id[]
   bySlot?: boolean
   skipEmpty?: boolean
+  keepText?: boolean
   captions?: Captions
   heading?: string
   nextId?: NextId
@@ -96,11 +98,19 @@ type IsMine = (object: PageObject) => boolean
 
 const captionGap = 4
 
+const fieldsIn = (story: Story | undefined): FieldName[] =>
+  (story?.paragraphs ?? []).flatMap(({ runs }) =>
+    runs.flatMap((run) => ('field' in run ? [run.field] : [])),
+  )
+
+export const hasWords = ({ stories }: Book, { storyId }: TextBox): boolean =>
+  isTyped(stories[storyId]) ||
+  fieldsIn(stories[storyId]).some((name) => name !== 'photoCaption' && name !== 'photoDate')
+
 export function captionsOn(book: Book, pages: Page[]): Captions {
   const fields = pages
     .flatMap(({ objects }) => objects.filter(isText))
-    .flatMap(({ storyId }) => book.stories[storyId]?.paragraphs ?? [])
-    .flatMap(({ runs }) => runs.flatMap((run) => ('field' in run ? [run.field] : [])))
+    .flatMap(({ storyId }) => fieldsIn(book.stories[storyId]))
   if (fields.includes('photoCaption')) return 'caption'
   return fields.includes('photoDate') ? 'date' : undefined
 }
@@ -234,13 +244,11 @@ function matchTexts(
   boxes: TextBox[],
   taken: Set<TextBox>,
   heading: string | undefined,
+  isWorthy: (box: TextBox) => boolean,
 ): Map<Placement, TextBox> {
   const matches = new Map<Placement, TextBox>()
   const styleOf = (box: TextBox) => book.stories[box.storyId]?.paragraphs[0]?.styleId
-  const fieldsOf = (box: TextBox) =>
-    book.stories[box.storyId]?.paragraphs.flatMap(({ runs }) =>
-      runs.flatMap((run) => ('field' in run ? [run.field] : [])),
-    ) ?? []
+  const fieldsOf = ({ storyId }: TextBox) => fieldsIn(book.stories[storyId])
   const takesAny = ({ fields }: TextSlot) =>
     !fields.includes('contents') && (heading === undefined || fields.length > 0)
   const passes = [
@@ -249,7 +257,7 @@ function matchTexts(
     ({ fields }: TextSlot, box: TextBox) =>
       !fields.length && heading !== undefined && wordsIn(book.stories[box.storyId]) === heading,
     (slot: TextSlot, box: TextBox) => takesAny(slot) && styleOf(box) === slot.styleId,
-    (slot: TextSlot, box: TextBox) => takesAny(slot) && isTyped(book.stories[box.storyId]),
+    (slot: TextSlot, box: TextBox) => takesAny(slot) && isWorthy(box),
   ]
   for (const suits of passes) {
     for (const placement of placements) {
@@ -372,7 +380,9 @@ export function applyLayouts(book: Book, targets: Target[], options: ApplyOption
   const taken = new Set(
     [...heldBy.values()].flatMap((item) => (item?.caption ? [item.caption] : [])),
   )
-  const matches = matchTexts(book, placements, boxes, taken, heading)
+  const isWorthy = (box: TextBox) =>
+    options.keepText ? hasWords(book, box) : isTyped(stories[box.storyId])
+  const matches = matchTexts(book, placements, boxes, taken, heading, isWorthy)
   const reused = new Set([
     ...matches.values(),
     ...[...captionsOf.values()].flatMap((caption) => (caption?.at && caption.box) || []),
@@ -458,8 +468,7 @@ export function applyLayouts(book: Book, targets: Target[], options: ApplyOption
     else addPhoto(placement, slot)
   }
 
-  const isLeft = (object: PageObject) =>
-    isText(object) && !reused.has(object) && isTyped(stories[object.storyId])
+  const isLeft = (object: PageObject) => isText(object) && !reused.has(object) && isWorthy(object)
   const commands: Command[] = newStories.length ? [{ type: 'putStories', stories: newStories }] : []
   const remove = (page: Page, objects: PageObject[]) => {
     const objectIds = objects.map(({ id }) => id)

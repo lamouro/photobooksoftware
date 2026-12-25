@@ -46,6 +46,7 @@ import './design.css'
 import { FileInput } from './FileInput.tsx'
 import { saveFile } from './files.ts'
 import { NameDialog } from './NameDialog.tsx'
+import { PhotoCount } from './PhotoCount.tsx'
 import { allLayouts, savedLayouts, useSavedLayouts } from './saved.ts'
 import { pageName } from '../text.ts'
 import { text } from './text.ts'
@@ -213,6 +214,7 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
           </Button>
         </div>
       )}
+      <PhotoCount desk={desk} />
       {!isCover && (
         <div className="design-tools">
           <IconButton

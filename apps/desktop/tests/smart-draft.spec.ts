@@ -61,16 +61,17 @@ test('added photos are analysed, enhanced and drafted with their faces in view',
   const paths = await shootPeople(info.outputPath('camera'), 24)
   await home.getByRole('button', { name: 'New book' }).first().click()
   await home.getByLabel('Title').fill('Our people')
-  await home.getByRole('radio', { name: /Draft it from my photos/ }).check()
+  await home.getByRole('radio', { name: /Sort my photos into pages/ }).check()
   const page = await newWindow(app, () => home.getByRole('button', { name: 'Create book' }).click())
   await answerDialogs(app, paths)
-  const dialog = page.getByRole('dialog', { name: 'Draft my book' })
+  const dialog = page.getByRole('dialog', { name: 'Auto-sort' })
   await dialog.getByRole('button', { name: 'Add photos' }).click()
+  await dialog.getByText('More choices').click()
   await dialog.getByRole('switch', { name: /blurry/i }).uncheck()
-  const start = dialog.getByRole('button', { name: 'Draft my book' })
+  const start = dialog.getByRole('button', { name: 'Sort into pages' })
   await expect(start).toBeEnabled({ timeout: 60_000 })
   await start.click()
-  await expect(page.getByText(/^Drafted \d+ pages/)).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/^Sorted \d+ photos/)).toBeVisible({ timeout: 60_000 })
   await expect
     .poll(() => Object.values(savedBook(info).photos).filter(isAnalysed).length, {
       timeout: 90_000,

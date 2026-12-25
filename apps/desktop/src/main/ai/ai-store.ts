@@ -22,6 +22,7 @@ type SavedCaption = { wording: string; options: Option[] }
 const startingChoices: AiChoices = { model: 'claude-opus-5-6', limit: 5, hasAgreed: false }
 export const isChoices = isPart({
   model: isOneOf(...modelIds),
+  pickModel: isOneOf(...modelIds),
   limit: orNull(isNumber(0, 10_000)),
   hasAgreed: isFlag,
   service: isOneOf('claude', 'ollama'),

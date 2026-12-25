@@ -22,6 +22,7 @@ All of this is joined into one app:
 | Magazines, notebooks, wall art, EPUB, PDF check, barcodes | T-53 to T-58 | built, waiting for audit |
 | M20, M21 messages, accessibility, sample book, help, large books | T-42, T-43, T-45, T-46 | built, waiting for audit |
 | M22 phone import, local AI model | T-49, T-59 | built, waiting for audit |
+| M26 photos on each page, best photos with Claude Haiku | T-61, T-62 | built, waiting for audit |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
@@ -210,6 +211,14 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Sorting: `blurryPhotos`, `photoStacks`, `scorePhotos` and `similarPhotos` read the analysis. Blur limits follow the usual sharpness of photos with the same pixel size.
 - `applyLayout` with `skipEmpty` leaves out the subtitle and author boxes when the book has none. Drafting and resizing use it.
 - Drafting: `planDraft` for the numbers before drafting, then `draftBook`, `redoSpread`, `autoflow`. The caller keeps the choices and the seed.
+
+## Auto-sort and best photos (T-61, T-62)
+
+- In the code a sorted book is still a draft. `DraftChoices.perPage` holds the numbers. `page-sizes.ts` cuts the photos into pages, `fill.ts` picks a layout for each, `one-page.ts` changes one page (`changePhotoCount`, `tryAnother`).
+- `choices.picked` limits the sort to those photos. `choices.after` sorts only the pages after that page.
+- `pickPhotos` in `pick.ts` gives picked and left-out photos with a reason. `scorePhotos` weighs stars at 50, the AI score at 35 and the PC's measures at 15.
+- `photo.aiScore` is `{ score, reason }`. The history puts paid scores back on every undo and redo, so they cost nothing twice.
+- `renderer/ai/useSending.tsx` holds the agreement and the question above $1 for every AI request. `editor/design/scoring.ts` saves scores after each batch.
 
 ## Panels: draft, pages, layouts, themes, cover and size (T-24 to T-27, T-30, T-34)
 

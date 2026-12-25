@@ -1,5 +1,6 @@
 import type { Problem, RunEnding, SkipReason, Task, Waiting, Wording } from '@photobook/ai'
 import type { AiEstimate, AiService, PastedKey } from '../../shared/ai.ts'
+import type { Tool } from './tasks.ts'
 import { text } from '../text.ts'
 
 const dollars = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' })
@@ -48,7 +49,7 @@ const smallPhotos = (photos: number): string =>
 export function sentParts(task: Task, { photos }: AiEstimate): string[] {
   if (task.kind === 'tidy') return ['The selected text, and nothing else']
   if (task.kind === 'fit') return ['The selected text, and how many characters fit']
-  if (task.kind === 'choose') return [smallPhotos(photos)]
+  if (task.kind === 'choose' || task.kind === 'pick') return [smallPhotos(photos)]
   const { notes, style, examples, language } = task.wording
   return [
     ...(photos ? [smallPhotos(photos)] : []),
@@ -95,7 +96,7 @@ export const words = {
     tidy: 'Tidy my text',
     fit: 'Shorten or lengthen to fit',
     choose: 'Help me choose photos',
-  } satisfies Record<Task['kind'], string>,
+  } satisfies Record<Tool, string>,
   tool: 'What to do',
   addKey: 'Add a key',
   addKeyWhy: 'for written suggestions',
@@ -134,7 +135,8 @@ export const words = {
     notAKey: 'What you copied is not a key. An Anthropic key starts with sk-ant-.',
     notProtected: 'Windows could not encrypt the key, so it was not kept.',
   } satisfies Record<PastedKey, string>,
-  model: 'Model',
+  model: 'Model for writing',
+  pickModel: 'Model for picking the best photos',
   modelPrice: (name: string, input: number, output: number) =>
     `${name}: ${dollars.format(input)} in, ${dollars.format(output)} out`,
   priceNote: (date: string) =>
@@ -204,7 +206,7 @@ export const words = {
     tidy: 'There is no text on this page.',
     fit: 'There is no text on this page.',
     choose: 'Add photos first.',
-  } satisfies Record<Task['kind'], string>,
+  } satisfies Record<Tool, string>,
   full: 'The text already fits and fills the box.',
   textBox: 'Text',
   startOver: 'Also suggest again for photos already done',

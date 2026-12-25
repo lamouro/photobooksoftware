@@ -13,7 +13,10 @@ export const helpText = {
   finish: 'Finish the tour',
   tips: [
     { button: 'Add photos', words: 'Start here. Add your photos, then drag one onto the page.' },
-    { button: 'Draft', words: 'Or let the app arrange all of them. One undo takes it back.' },
+    {
+      button: 'Auto-sort',
+      words: 'Or let the app sort all of them into pages. One undo takes it back.',
+    },
     { button: 'Layouts', words: 'Pick another arrangement for the open page here.' },
     { button: 'Export', words: 'When the book is finished, make the files for a printer here.' },
   ],

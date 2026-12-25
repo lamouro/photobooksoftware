@@ -97,7 +97,7 @@ for (const [index, count] of counts.entries()) {
       ...usualChoices,
       into: 'replace',
       theme: themes[index % themes.length] ?? null,
-      density: (['airy', 'balanced', 'full'] as const)[index % 3] ?? 'balanced',
+      perPage: [[2], usualChoices.perPage, [5, 6]][index % 3] ?? [],
       captions: (['none', 'date', 'caption'] as const)[index % 3] ?? 'none',
       seed: index + 1,
     }
@@ -195,16 +195,16 @@ test('adding to the end leaves every earlier page as it was', () => {
   })
 })
 
-test('too many photos raise the density first, then the lowest scores are left out', () => {
+test('too many photos fill the largest pages first, then the lowest scores are left out', () => {
   const spec = { ...shapes.square, size: '5x5' as const, trim: { width: 360, height: 360 } }
-  const photos = Array.from({ length: 400 }, (_, index) =>
+  const photos = Array.from({ length: 600 }, (_, index) =>
     samplePhoto(index, { rating: (index % 5) + 1 }),
   )
   const book = sampleBook(spec, photos)
   const draft = draftBook(book, { ...usualChoices, into: 'replace' })
-  expect([draft.pages, draft.photos, draft.leftOut.length]).toEqual([80, 320, 80])
+  expect([draft.pages, draft.photos, draft.leftOut.length]).toEqual([80, 427, 173])
   expect(new Set(draft.leftOut.map(({ photoId }) => book.photos[photoId]?.rating))).toEqual(
-    new Set([1]),
+    new Set([1, 2]),
   )
   expect(draft.leftOut.every(({ reason }) => reason === 'noRoom')).toBe(true)
 })
@@ -227,7 +227,7 @@ test('full-page photos open chapters, stay apart and print at 200 DPI', () => {
     if (isFeature && !opens[index] && !opens[index + 1]) expect(features[index + 1]).toBe(false)
   })
   const others = features.filter((isFeature, index) => isFeature && !opens[index]).length
-  expect(others).toBeGreaterThan(spreads.length / 16)
+  expect(others).toBeGreaterThan(spreads.length / 20)
   expect(others).toBeLessThan(spreads.length / 4)
   const small = trip(60, 1).map((photo) => ({
     ...photo,
@@ -271,23 +271,28 @@ test('redoing a spread goes through different layouts and keeps its photos', () 
     book,
     draftBook(book, { ...usualChoices, into: 'replace' }).commands,
   )
+  const openerAt = drafted.pages.findIndex(({ layoutId }) => layoutId === 'chapter-opener') - 1
+  const at = drafted.pages.findIndex(
+    ({ layoutId }, index) =>
+      index % 2 === 1 && layoutId !== 'one-full' && drafted.pages[index + 1]?.layoutId,
+  )
   const seen = new Set<string>()
   for (let turn = 0; turn < 6; turn++) {
-    const next = applyCommands(drafted, redoSpread(drafted, pageId(drafted, 7), turn))
+    const next = applyCommands(drafted, redoSpread(drafted, pageId(drafted, at), turn))
     expect(placedOn(next).toSorted()).toEqual(placedOn(drafted).toSorted())
     seen.add(
       next.pages
-        .slice(7, 9)
+        .slice(at, at + 2)
         .map(({ layoutId }) => layoutId)
         .join(' '),
     )
   }
   expect(seen.size).toBe(6)
-  const opener = applyCommands(drafted, redoSpread(drafted, pageId(drafted, 5), 0))
-  expect(opener.pages[6]).toEqual(drafted.pages[6])
+  const opener = applyCommands(drafted, redoSpread(drafted, pageId(drafted, openerAt), 0))
+  expect(opener.pages[openerAt + 1]).toEqual(drafted.pages[openerAt + 1])
   expect(seen).not.toContain(
     drafted.pages
-      .slice(7, 9)
+      .slice(at, at + 2)
       .map(({ layoutId }) => layoutId)
       .join(' '),
   )

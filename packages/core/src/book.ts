@@ -215,7 +215,10 @@ export type Photo = {
   fromRawPreview?: boolean
   sourceFile?: { bytes: number; modified: number }
   enhance?: number
+  aiScore?: AiScore
 }
+
+export type AiScore = { score: number; reason: string }
 
 export type PhotoAnalysis = {
   sharpness: number

@@ -21,5 +21,11 @@ export async function draftWith(book: Book, choices: DraftChoices): Promise<Draf
   return { ...draft, commands: await withFittedText(book, draft.commands, (id) => before.has(id)) }
 }
 
+export const unlocked = (book: Book): Book => ({
+  ...book,
+  pages: book.pages.map((page) => ({ ...page, locked: false })),
+  cover: { ...book.cover, objects: [], layoutId: null, locked: false },
+})
+
 export const hasPages = ({ pages }: Book): boolean =>
   pages.some(({ objects, background }) => objects.length || background)

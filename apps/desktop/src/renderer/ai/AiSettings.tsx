@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { type ModelId, models, modelIds, pricesRead, type Problem } from '@photobook/ai'
+import {
+  type ModelId,
+  models,
+  modelIds,
+  pricesRead,
+  type Problem,
+  usualPickModel,
+} from '@photobook/ai'
 import type { AiService, AiState, PastedKey } from '../../shared/ai.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
@@ -99,6 +106,12 @@ function ClaudeSettings({ state, blocked }: { state: AiState; blocked: string | 
             setTested(null)
             void window.ai.change({ model: chosen })
           }}
+        />
+        <Select
+          label={words.pickModel}
+          value={state.pickModel ?? usualPickModel}
+          options={choices}
+          onChange={(chosen) => void window.ai.change({ pickModel: chosen })}
         />
         <p className="ai-help">{words.priceNote(pricesRead)}</p>
         <p>{words.keyRetention}</p>

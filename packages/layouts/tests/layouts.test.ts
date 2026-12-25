@@ -50,16 +50,16 @@ const boxes = (book: Book, index: number) =>
     [x, y, width, height].map((value) => Number(value.toFixed(4))),
   )
 
-test('there are 80 page and spread layouts in the planned groups, and 12 cover layouts', () => {
+test('there are 87 page and spread layouts in their groups, and 12 cover layouts', () => {
   const pages = layouts.filter(({ kind }) => kind === 'page').map((item) => photoSlots(item).length)
   const count = (from: number, to = from) =>
     pages.filter((photos) => photos >= from && photos <= to).length
-  expect([0, 1, 2, 3, 4, 5, 6].map((photos) => count(photos))).toEqual([6, 10, 10, 10, 10, 6, 6])
+  expect([0, 1, 2, 3, 4, 5, 6].map((photos) => count(photos))).toEqual([6, 10, 10, 10, 10, 10, 9])
   expect([count(7, 9), count(10, 16)]).toEqual([6, 4])
   expect(layouts.filter(({ kind }) => kind === 'spread')).toHaveLength(12)
   expect(layouts.filter(({ kind }) => kind === 'cover')).toHaveLength(12)
-  expect(new Set(layouts.map(({ id }) => id)).size).toBe(92)
-  expect(new Set(layouts.map(({ name }) => name)).size).toBe(92)
+  expect(new Set(layouts.map(({ id }) => id)).size).toBe(99)
+  expect(new Set(layouts.map(({ name }) => name)).size).toBe(99)
 })
 
 for (const [shape, spec] of Object.entries(shapes)) {
@@ -229,7 +229,7 @@ test('shuffling moves every photo and loses none', () => {
 test('layouts for the photos on the page come first', () => {
   const book = withFour()
   const list = layoutsFor(book, pageId(book, 1), 'page', layouts)
-  expect(list).toHaveLength(68)
+  expect(list).toHaveLength(75)
   expect(list.slice(0, 10).every((layout) => photoSlots(layout).length === 4)).toBe(true)
   expect(layoutsFor(book, pageId(book, 0), 'spread', layouts)).toEqual([])
 })

@@ -8,6 +8,7 @@ import {
   type Id,
   type Layout,
   lookFor,
+  type Photo,
 } from '@photobook/core'
 import { applyLayout, type Applied, type ApplyOptions, photosHeld } from './apply.ts'
 import { findLayout } from './layout.ts'
@@ -73,28 +74,31 @@ export function contentsPage(book: Book, pageId: Id, heading: string): Command[]
 
 const everyInside = (book: Book) => allPages(book).filter(({ kind }) => kind !== 'cover')
 
+export function unusedNear(book: Book, near: Id[]): Id[] {
+  const used = new Set(everyInside(book).flatMap(({ id }) => photosHeld(book, id, 'page')))
+  const times = near.flatMap((id) => {
+    const photo = book.photos[id]
+    return (photo && timeOf(photo)) ?? []
+  })
+  const distance = (photo: Photo) => {
+    const time = timeOf(photo)
+    return typeof time === 'number'
+      ? Math.min(Infinity, ...times.map((other) => Math.abs(other - time)))
+      : Infinity
+  }
+  return Object.values(book.photos)
+    .filter(({ id, hidden }) => !hidden && !used.has(id))
+    .map((photo) => ({ id: photo.id, away: distance(photo) }))
+    .toSorted((a, b) => (a.away === b.away ? 0 : a.away - b.away))
+    .map(({ id }) => id)
+}
+
 export function fillEmpty(book: Book, pageId: Id): Command[] {
   const page = pagesFor(book, pageId, 'page')[0]
   if (!page) return []
   const facing = facingPages(book, pageId) ?? [page]
   const near = facing.flatMap(({ id }) => photosHeld(book, id, 'page'))
-  const used = new Set(everyInside(book).flatMap(({ id }) => photosHeld(book, id, 'page')))
-  const isFree = (id: Id) => !used.has(id) && !book.photos[id]?.hidden
-  const times = near.flatMap((id) => {
-    const photo = book.photos[id]
-    return (photo && timeOf(photo)) ?? []
-  })
-  const distance = (id: Id) => {
-    const photo = book.photos[id]
-    const time = photo && timeOf(photo)
-    return typeof time === 'number'
-      ? Math.min(Infinity, ...times.map((other) => Math.abs(other - time)))
-      : Infinity
-  }
-  const byTime = Object.keys(book.photos)
-    .map((id) => ({ id, away: distance(id) }))
-    .toSorted((a, b) => (a.away === b.away ? 0 : a.away - b.away))
-    .map(({ id }) => id)
+  const unused = unusedNear(book, near)
   const wanted = [
     ...new Set([
       ...trayOf(
@@ -102,9 +106,9 @@ export function fillEmpty(book: Book, pageId: Id): Command[] {
         facing.map(({ id }) => id),
       ),
       ...near.flatMap((id) => similarPhotos(book, id)),
-      ...byTime,
+      ...unused,
     ]),
-  ].filter(isFree)
+  ].filter((id) => unused.includes(id))
   const objects = page.objects
     .filter(isFrame)
     .filter((frame) => !frame.photoId && !frame.locked && !isPartOf(facing, frame))

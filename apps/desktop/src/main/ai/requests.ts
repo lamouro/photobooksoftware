@@ -15,6 +15,7 @@ import {
   type Suggestion,
   type Task,
   type Usage,
+  usualPickModel,
 } from '@photobook/ai'
 import { claude } from '@photobook/ai/claude'
 import { localModels, ollama } from '@photobook/ai/ollama'
@@ -68,6 +69,8 @@ const problemOf = (error: unknown): Problem => {
 }
 
 const isLocal = ({ service }: AiChoices) => service === 'ollama'
+const modelFor = ({ kind }: Task, { model, pickModel }: AiChoices) =>
+  kind === 'pick' ? (pickModel ?? usualPickModel) : model
 
 function changed(): void {
   for (const { webContents } of BrowserWindow.getAllWindows()) webContents.send(channels.changed)
@@ -107,7 +110,7 @@ export function answerAi(
       saved: saved.length,
       cost: isLocal(store.choices)
         ? 0
-        : estimateCost(store.choices.model, task, (id) => book.photos[id]),
+        : estimateCost(modelFor(task, store.choices), task, (id) => book.photos[id]),
     }
   }
 
@@ -129,7 +132,7 @@ export function answerAi(
     try {
       const result = await runTask({
         task,
-        model: choices.model,
+        model: modelFor(task, choices),
         provider: {
           ask: async (model, question) => (await provider(choices)).ask(model, question),
         },

@@ -10,11 +10,13 @@ type Props = {
   words: typeof words
   task: Task
   estimate: AiEstimate
+  isKept: boolean
   onClose: () => void
   onAgree: () => void
 }
 
-export function SendDialog({ step, words, task, estimate, onClose, onAgree }: Props) {
+export function SendDialog(props: Props) {
+  const { step, words, task, estimate, isKept, onClose, onAgree } = props
   const isFirst = step === 'consent'
   return (
     <Dialog
@@ -39,7 +41,7 @@ export function SendDialog({ step, words, task, estimate, onClose, onAgree }: Pr
             ))}
           </ul>
           <p>{words.consentCost(estimate.cost)}</p>
-          <p>{words.consentKeeps}</p>
+          {isKept && <p>{words.consentKeeps}</p>}
           <p>{words.consentNothing}</p>
         </>
       )}

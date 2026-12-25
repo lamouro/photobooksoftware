@@ -21,7 +21,9 @@
 - Export: print PDF (PDF/X-3, CMYK or RGB, checked again after writing), an Adobe Illustrator package, a smaller PDF to share, pictures, and a complete copy for another PC.
 - Send to a printer lists what to choose and check there and notes your orders. Print at home prints pages, two to a sheet, or a booklet.
 - From inside a book you can restore a backup or make the book file smaller. Closing a book during an export asks whether to wait or cancel.
-- Draft a whole book from your photos, and try other versions.
+- Auto-sort: your photos go into finished pages with 1 to 6 photos each or a mix, and you can try other versions or sort only the later pages again.
+- Change how many photos a page holds with one click, or try another arrangement of the same photos.
+- Pick the best photos on this PC or with Claude Haiku and your own key. You see every pick with its reason and can move any photo before sorting.
 - Layouts for pages, spreads and covers, 12 themes, backgrounds, page numbers, running headers, chapters and a contents page. Save your own layouts and themes.
 - The cover: front, spine and back with guides, a view of the closed book, and a new size or cover for a finished book.
 - Type on the page and the cover, with styles, lists, columns, automatic text, emoji, the fonts installed in Windows, and find and replace.

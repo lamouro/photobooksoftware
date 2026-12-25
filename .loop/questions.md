@@ -49,3 +49,8 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Trade books hold 24 to 480 pages, as the print company's public page on trade books says. The fold margin of 0.375, 0.5 and 0.625 in at up to 150, 300 and 500 pages and the spine of 0.002252 in for each page, plus 0.187 in for a hard cover, are the public numbers of another print company, so they are estimates here. The other text margins (0.5 in outside, 0.75 in top and bottom, 0.25 in more at the fold) and a hard cover 0.25 in larger than the page are our own. T-52. Nothing waits.
 - Black and white pages print text and shapes with black ink alone. Photos turn gray but still use all four inks. T-52. A black-only photo needs a gray print profile.
 - The 1.5 GB memory target is read as memory in use, with parts shared between the app’s processes counted once. Counted once for each process, the first analysis of 1,000 photos reaches 1.8 GB. T-46. Nothing waits.
+- The last page of a chapter may hold one photo more than the chosen number, so that no lone photo or blank page follows. T-61. Nothing waits.
+- Auto-sort places no photo across the fold, because every page then keeps its exact number. T-61. Nothing waits.
+- Seven layouts were added for 5 and 6 photos, so there are 87 page and spread layouts instead of the 80 planned. T-61. Nothing waits.
+- With no number moved, picking keeps half of the photos. Stars count more than the AI score, and the AI score more than the PC's measures. T-62. Nothing waits.
+- "Choose photos" in Writing help keeps using the writing model. Only the pick in Auto-sort uses Claude Haiku. T-62. Nothing waits.

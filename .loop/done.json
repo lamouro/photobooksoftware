@@ -2025,7 +2025,7 @@
       "depends_on": [],
       "strict": false,
       "replaces_tests": [],
-      "status": "todo"
+      "status": "doing"
     },
     {
       "id": "T-62",
@@ -2058,7 +2058,7 @@
       "depends_on": [],
       "strict": true,
       "replaces_tests": [],
-      "status": "todo"
+      "status": "doing"
     },
     {
       "id": "T-63",

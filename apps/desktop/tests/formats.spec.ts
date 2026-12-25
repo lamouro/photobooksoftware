@@ -199,7 +199,7 @@ test('wall art is exported as one file', async ({ started }, info) => {
   await expect(page.getByRole('radio', { name: 'Print as wall art' })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'E-book' })).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: 'Draft', exact: true, includeHidden: true }),
+    page.getByRole('button', { name: 'Auto-sort', exact: true, includeHidden: true }),
   ).toBeDisabled()
   await capture(page, 'export-wall')
   await inDialog(page, 'Export').click()

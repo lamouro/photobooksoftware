@@ -17,6 +17,15 @@ export {
   respace,
   shufflePhotos,
 } from './apply.ts'
+export { changePhotoCount, photoCount, tryAnother } from './one-page.ts'
+export {
+  type Pick,
+  pickPhotos,
+  type PickReason,
+  unscored,
+  usablePhotos,
+  type Weighed,
+} from './pick.ts'
 export { changeSpec, paintPanel, withCover } from './cover.ts'
 export {
   layoutFromPage,
@@ -32,6 +41,7 @@ export {
   type DraftChoices,
   type DraftPlan,
   type LeftOut,
+  photosToSort,
   planDraft,
   redoSpread,
   usualChoices,

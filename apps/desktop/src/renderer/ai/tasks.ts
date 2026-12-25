@@ -21,13 +21,16 @@ import {
 import { words } from './words.ts'
 
 export type TextTarget = { selection: TextSelection; paragraphs: string[] }
+export type Tool = Exclude<TaskKind, 'pick'>
 export type Asked = {
-  kind: TaskKind
+  kind: Tool
   scope: string
   onlyMissing: boolean
   wording: Omit<Wording, 'examples'>
   amount: number
 }
+
+export const toolOf = (kind: TaskKind): Tool => (kind === 'pick' ? 'choose' : kind)
 
 export const textOf = (book: Book, selection: TextSelection): string[] => {
   const story = book.stories[selection.storyId]

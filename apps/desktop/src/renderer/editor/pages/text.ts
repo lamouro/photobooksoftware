@@ -101,5 +101,5 @@ export const text = {
   note: (page: number) => `Note for page ${page}`,
   noteHelp: 'Only for you. Never printed.',
   lockPage: (page: number) => `Lock page ${page}`,
-  lockHelp: 'Drafting and theme changes leave a locked page alone.',
+  lockHelp: 'Auto-sort and theme changes leave a locked page alone.',
 }
