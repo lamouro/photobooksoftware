@@ -11,6 +11,7 @@ export type SkipReason =
   | 'too-large'
   | 'link'
   | 'unsafe'
+  | 'no-file'
 
 export type ImportProgress = {
   done: number

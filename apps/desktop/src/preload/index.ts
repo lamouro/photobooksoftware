@@ -5,7 +5,7 @@ import { type Bridge, channels } from '../shared/bridge.ts'
 import { type EditingBridge, editingChannels } from '../shared/editing.ts'
 import { type GoogleBridge, googleChannels } from '../shared/google.ts'
 import { type HomeBridge, homeChannels } from '../shared/home.ts'
-import { photoChannels, type PhotosBridge } from '../shared/photos.ts'
+import { type ImportSummary, photoChannels, type PhotosBridge } from '../shared/photos.ts'
 import { type SettingsBridge, settingsChannels } from '../shared/settings.ts'
 
 function listen(channel: string, work: (value: never) => void): () => void {
@@ -68,14 +68,30 @@ const home: HomeBridge = {
   onChange: (work) => listen(homeChannels.changed, work),
 }
 
+const nothingAdded: ImportSummary = {
+  added: 0,
+  duplicates: 0,
+  skipped: [],
+  cancelled: 0,
+  failure: null,
+  photoIds: [],
+  albums: [],
+  sentIds: [],
+  lastPhotos: [],
+}
+
 const photos: PhotosBridge = {
   choose: (id, kind) => ipcRenderer.invoke(photoChannels.choose, id, kind),
-  addDropped: (id, files) =>
-    ipcRenderer.invoke(
-      photoChannels.add,
-      id,
-      files.map((file) => webUtils.getPathForFile(file)).filter(Boolean),
-    ),
+  addDropped: async (id, files) => {
+    const paths = files.map((file) => webUtils.getPathForFile(file)).filter(Boolean)
+    const skipped = files.flatMap((file) =>
+      webUtils.getPathForFile(file) ? [] : [{ name: file.name, reason: 'no-file' as const }],
+    )
+    const summary: ImportSummary = paths.length
+      ? await ipcRenderer.invoke(photoChannels.add, id, paths)
+      : nothingAdded
+    return { ...summary, skipped: [...summary.skipped, ...skipped] }
+  },
   cancel: (id) => ipcRenderer.invoke(photoChannels.cancel, id),
   check: (id) => ipcRenderer.invoke(photoChannels.check, id),
   find: (id) => ipcRenderer.invoke(photoChannels.find, id),

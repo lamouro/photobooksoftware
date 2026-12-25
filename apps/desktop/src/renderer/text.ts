@@ -45,6 +45,7 @@ const skipReasons: Record<SkipReason, string> = {
   'too-large': 'The photo is too large to open',
   link: 'It’s a link to a file somewhere else',
   unsafe: 'It isn’t safe to unpack',
+  'no-file': 'It isn’t saved on this PC. Save it to a folder, then add it from there.',
 }
 
 const notSaved: Record<SaveFailure, string> = {

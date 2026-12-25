@@ -72,6 +72,30 @@ test('photos are added by window, folder and drop, and duplicates are counted', 
   await expectPhotos(again, 8)
 })
 
+test('a dropped picture that is no file on this PC is named, and the rest is added', async ({
+  started,
+}, info) => {
+  const failed: string[] = []
+  started.app.process().stderr?.on('data', (data: Buffer) => failed.push(String(data)))
+  const book = await makeInWindow(started, 'Trip')
+  const panel = book.getByRole('complementary', { name: 'Photos and layouts' })
+  await panel.evaluate((element) => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(new File(['words'], 'from-a-page.jpg', { type: 'image/jpeg' }))
+    for (const type of ['dragover', 'drop'])
+      element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
+  })
+  await expect(book.getByText('0 added, 1 couldn’t be read')).toBeVisible()
+  await book.getByRole('button', { name: 'See which' }).click()
+  await expect(book.getByRole('dialog').getByRole('listitem')).toHaveText(
+    'from-a-page.jpgIt isn’t saved on this PC. Save it to a folder, then add it from there.',
+  )
+  await book.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await dropFiles(book, panel, await shoot(info.outputPath('camera'), 1))
+  await expect(book.getByText('1 added', { exact: true })).toBeVisible()
+  expect(failed.join('')).not.toContain('photos:add')
+})
+
 test('photos dropped on a page are added and placed, and survive losing their folder', async ({
   started,
 }, info) => {
