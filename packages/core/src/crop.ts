@@ -47,6 +47,19 @@ export const plainCrop: Crop = {
   fit: 'cover',
 }
 
+export function partCrop(photo: Size, whole: Box, part: Box, crop: Crop): Crop {
+  const { x, y, scale } = placePhoto(photo, whole, crop)
+  const least = Math.max(part.width / photo.width, part.height / photo.height)
+  const across = part.x + part.width / 2 - whole.x - whole.width / 2
+  const down = part.y + part.height / 2 - whole.y - whole.height / 2
+  return {
+    ...crop,
+    x: x + across / scale / photo.width,
+    y: y + down / scale / photo.height,
+    zoom: Math.max(1, scale / least),
+  }
+}
+
 const settled = (photo: Size, frame: Size, crop: Crop): Crop => {
   const { x, y } = placePhoto(photo, frame, crop)
   return { ...crop, x, y }

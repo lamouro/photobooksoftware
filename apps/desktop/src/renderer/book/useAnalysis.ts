@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { Editor, Id } from '@photobook/core'
+import { type Editor, type Id, isAnalysed } from '@photobook/core'
 import type { AnalysisProgress } from '../../shared/photos.ts'
 
 export type Analysis = { progress: AnalysisProgress | null }
@@ -11,7 +11,9 @@ export function useAnalysis(editor: Editor, sessionId: Id, isPaused: boolean): A
   const [isRunning, setRunning] = useState(false)
   const [failed, setFailed] = useState<ReadonlySet<Id>>(new Set())
   const isStarted = useRef(false)
-  const waiting = Object.values(photos).filter(({ id, analysis }) => !analysis && !failed.has(id))
+  const waiting = Object.values(photos).filter(
+    (photo) => !isAnalysed(photo) && !failed.has(photo.id),
+  )
   const total = waiting.length
 
   useEffect(

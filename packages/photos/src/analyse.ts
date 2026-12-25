@@ -1,5 +1,5 @@
 import { availableParallelism } from 'node:os'
-import type { Id, Photo, PhotoAnalysis } from '@photobook/core'
+import { type Id, isAnalysed, type Photo, type PhotoAnalysis } from '@photobook/core'
 import { Helper } from './helper.ts'
 
 export type AnalyseOptions = {
@@ -17,7 +17,7 @@ export async function analysePhotos(
   photos: Photo[],
   { worker, read, save, ready, signal = new AbortController().signal }: AnalyseOptions,
 ): Promise<{ analysed: number; failed: Id[] }> {
-  const waiting = photos.filter(({ analysis }) => !analysis)
+  const waiting = photos.filter((photo) => !isAnalysed(photo))
   const queue = waiting.values()
   const failed: Id[] = []
   let analysed = 0

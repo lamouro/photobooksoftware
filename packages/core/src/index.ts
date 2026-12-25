@@ -55,6 +55,7 @@ export {
 export {
   flipCrop,
   panCrop,
+  partCrop,
   type PlacedPhoto,
   placePhoto,
   plainCrop,
@@ -89,11 +90,13 @@ export {
 export {
   addObject,
   type Added,
+  cropOn,
   dropPhotos,
   fillWith,
   foldBand,
   frameAt,
   hasFaceAtFold,
+  isAnalysed,
   type NewKind,
   plainLook,
   swapPhotos,
@@ -123,6 +126,7 @@ export {
   type Step,
   undo,
 } from './history.ts'
+export { backgroundCrop, frameCrop } from './auto-crop.ts'
 export { type Band, countLostFaces, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 export { orderChecklist, orderNotes } from './order.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'
@@ -194,6 +198,7 @@ export {
   spreadPages,
   spreadsOf,
   trimBox,
+  facingPages,
 } from './spread.ts'
 export { fromPoints, points, toPoints, type Unit } from './units.ts'
 export { isBook, isChange, isCustomLayout, isSpec, isTheme } from './valid.ts'

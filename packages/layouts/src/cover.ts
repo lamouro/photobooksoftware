@@ -8,7 +8,6 @@ import {
   type Command,
   coverGeometry,
   type CoverGeometry,
-  type Crop,
   type Id,
   newId,
   type ObjectValues,
@@ -16,6 +15,7 @@ import {
   panelAt,
   plainCrop,
   type Sheet,
+  smartCrop,
 } from '@photobook/core'
 import { plainFrame } from './objects.ts'
 
@@ -132,7 +132,8 @@ export function paintPanel(
     hidden: false,
     name: label,
   }
-  const crop: Crop = background?.kind === 'photo' ? background.crop : plainCrop
+  const photo = background?.kind === 'photo' ? book.photos[background.photoId] : undefined
+  const crop = photo ? smartCrop(photo, box) : plainCrop
   return [
     ...(old.length ? [{ type: 'deleteObjects' as const, pageId, objectIds: old }] : []),
     ...(background

@@ -81,7 +81,7 @@ export class PagePainter {
     const { canvas, context } = newCanvas(picture.width, picture.height)
     context.drawImage(picture, 0, 0)
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height)
-    applyLook(pixels.data, 4, look)
+    applyLook(pixels.data, 4, look, pixels.width)
     context.putImageData(pixels, 0, 0)
     return canvas
   }

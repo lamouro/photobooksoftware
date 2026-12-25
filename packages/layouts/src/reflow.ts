@@ -8,11 +8,12 @@ import {
   type Layout,
   type ObjectValues,
   type PageObject,
+  partCrop,
   smartCrop,
   type Spacing,
 } from '@photobook/core'
 import { arrange } from './layout.ts'
-import { isFrame, isText, pagesFor, partCrop } from './objects.ts'
+import { isFrame, isText, pagesFor } from './objects.ts'
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.5
 

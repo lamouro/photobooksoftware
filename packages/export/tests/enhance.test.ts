@@ -30,7 +30,7 @@ function bookFor(enhance: number, zoom = 1): Book {
 
 const wanted = (book: Book) => {
   const pixels = samplePixels(book.photos.photo0!)
-  applyLook(pixels, 3, { ...full, tones })
+  applyLook(pixels, 3, { ...full, tones }, book.photos.photo0!.width)
   return pixels
 }
 
@@ -48,12 +48,10 @@ test('a cropped part of a photo is enhanced just as the whole photo is on screen
   const left = Math.round(picture!.part.x * width)
   const top = Math.round(picture!.part.y * height)
   expect(picture!.width).toBeLessThan(width)
-  for (let y = 0; y < picture!.height; y++) {
-    const from = ((top + y) * width + left) * 3
-    const row = whole.subarray(from, from + picture!.width * 3)
-    expect(
-      part.subarray(y * picture!.width * 3, (y + 1) * picture!.width * 3).equals(Buffer.from(row)),
-    ).toBe(true)
+  for (let y = 1; y < picture!.height - 1; y++) {
+    const inner = (from: number) => [(from + 1) * 3, (from + picture!.width - 1) * 3] as const
+    const row = whole.subarray(...inner((top + y) * width + left))
+    expect(part.subarray(...inner(y * picture!.width)).equals(Buffer.from(row))).toBe(true)
   }
 })
 

@@ -69,6 +69,18 @@ test('the File menu compacts, copies, prints and restores', async ({ started }, 
   await expect(restored).toHaveTitle(/Trip.*Saved$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await closeWindow(app, restored)
+
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('books:restore')
+    ipcMain.handle('books:restore', () => ({ opened: false, reason: 'full' }))
+  })
+  await chooseFile(page, 'Restore a backup')
+  await inDialog(page, 'Open this backup').click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+    'There’s no space left on this drive, so the backup can’t be opened.',
+  )
+  await capture(page, 'book-backup-refused')
+  await inDialog(page, 'Cancel').click()
   await closeWindow(app, page)
 })
 

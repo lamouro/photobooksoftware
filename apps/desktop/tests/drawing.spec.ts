@@ -56,7 +56,7 @@ async function drawBoth(home: Page, book: Book, scale: number, wantInk: boolean)
       const photo = photos.find(({ id }) => id === photoId)
       if (!photo) throw new Error(`There is no photo ${photoId}`)
       const pixels = samplePixels(photo)
-      applyLook(pixels, 3, look)
+      applyLook(pixels, 3, look, photo.width)
       return png(photo.width, photo.height, pixels)
     },
   })

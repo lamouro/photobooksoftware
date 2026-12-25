@@ -289,7 +289,10 @@ export function resizeBook(
     }
     const pages = pagesFor(working, page.id, layout.kind)
     const captions = captionsOn(working, pages)
-    const applied = applyLayout(working, page.id, layout, captions ? { captions } : {}).commands
+    const applied = applyLayout(working, page.id, layout, {
+      skipEmpty: true,
+      ...(captions && { captions }),
+    }).commands
     for (const { id } of pages) done.add(id)
     commands.push(...applied)
     working = applyCommands(working, applied)

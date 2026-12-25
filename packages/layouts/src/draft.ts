@@ -4,6 +4,7 @@ import {
   type Book,
   type Command,
   coverGeometry,
+  facingPages,
   type Id,
   type Layout,
   type Page,
@@ -26,7 +27,7 @@ import { withCover } from './cover.ts'
 import { coverLayouts } from './cover-layouts.ts'
 import { cutFaces, type Density, dpiIn, Filler, type Option } from './fill.ts'
 import { arrange, findLayout, photoSlots } from './layout.ts'
-import { facingPages, isFrame, isPartOf, isText, isTyped, type NextId } from './objects.ts'
+import { isFrame, isPartOf, isText, isTyped, type NextId } from './objects.ts'
 import { pageLayouts } from './page-layouts.ts'
 import { blurryPhotos, photoStacks, scorePhotos } from './quality.ts'
 import { field, makeLayouts } from './slots.ts'
@@ -358,7 +359,11 @@ function coverCommands(
     })
   const best = choices.toSorted((a, b) => b.value - a.value)[0]
   return best
-    ? applyLayout(book, cover.id, best.layout, { photoIds: [best.photo.id], nextId }).commands
+    ? applyLayout(book, cover.id, best.layout, {
+        photoIds: [best.photo.id],
+        skipEmpty: true,
+        nextId,
+      }).commands
     : []
 }
 
@@ -418,6 +423,7 @@ export function draftBook(book: Book, choices: DraftChoices): Draft {
       photoIds,
       bySlot: true,
       captions: choices.captions,
+      skipEmpty: true,
       nextId,
     }).commands
   const pageAt = (index: number | undefined): Id | undefined =>

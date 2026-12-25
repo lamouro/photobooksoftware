@@ -49,7 +49,7 @@ async function readPhotos(photos: Record<string, string>) {
     const context = blankCanvas(original.width, original.height)
     context.drawImage(original, 0, 0)
     const image = context.getImageData(0, 0, original.width, original.height)
-    applyLook(image.data, 4, look)
+    applyLook(image.data, 4, look, image.width)
     context.putImageData(image, 0, 0)
     return context.canvas
   }

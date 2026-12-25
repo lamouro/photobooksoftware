@@ -2,6 +2,7 @@ import {
   type Book,
   type Color,
   type Crop,
+  cropOn,
   flipCrop,
   hasFaceAtFold,
   foldBand,
@@ -178,7 +179,15 @@ export function FramePanel({
               label={text.flipDown}
               onClick={() => changeCrop((now) => flipCrop(now, 'down'))}
             />
-            <Button kind="quiet" onClick={() => changeCrop(({ fit }) => ({ ...plainCrop, fit }))}>
+            <Button
+              kind="quiet"
+              onClick={() =>
+                changeCrop(({ fit }, item) => {
+                  const own = photoOf(item)
+                  return { ...(own ? cropOn(book, spread, item.id, own) : plainCrop), fit }
+                })
+              }
+            >
               {text.resetCrop}
             </Button>
           </div>

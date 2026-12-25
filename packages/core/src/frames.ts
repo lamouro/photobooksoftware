@@ -2,6 +2,7 @@ import type {
   Book,
   Box,
   Color,
+  Crop,
   Id,
   Look,
   PageObject,
@@ -30,6 +31,7 @@ import {
   spreadPages,
   trimBox,
 } from './spread.ts'
+import { frameCrop } from './auto-crop.ts'
 import { bindingLoss, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 
 export const plainLook: Look = {
@@ -42,6 +44,8 @@ export const plainLook: Look = {
 }
 
 export const usualEnhance = 0.7
+
+export const isAnalysed = ({ analysis }: Photo): boolean => Boolean(analysis?.tones)
 
 export const lookFor = (photo: Photo | undefined, look = plainLook): Look => ({
   ...look,
@@ -155,6 +159,12 @@ function frameForPhoto(book: Book, spread: Spread, photoId: Id, at: Point) {
   return { pageId: page.id, frame: newFrame(book, box, photoId, smartCrop(photo, box)) }
 }
 
+export function cropOn(book: Book, spread: Spread, id: Id, photo: Photo): Crop {
+  const page = spreadPages(spread).find(({ objects }) => objects.some((item) => item.id === id))
+  const frame = page?.objects.find((item) => item.id === id)
+  return page && frame?.kind === 'photo' ? frameCrop(book, page, frame, photo) : plainCrop
+}
+
 export function dropPhotos(
   book: Book,
   spread: Spread,
@@ -180,7 +190,7 @@ export function dropPhotos(
     if (placed && placed.object.kind === 'photo') {
       const { pageId, object } = placed
       const photo = book.photos[photoId]!
-      const crop = smartCrop(photo, object, foldIn(book, object))
+      const crop = cropOn(book, spread, object.id, photo)
       added.ids.push(object.id)
       added.commands.push({
         type: 'changeObjects',

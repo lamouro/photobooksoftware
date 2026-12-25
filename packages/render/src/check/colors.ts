@@ -53,7 +53,7 @@ function pixelAt({ width, height, data }: Pixels, x: number, y: number): Rgb | n
 export function withLook(pixels: Pixels, item: PhotoItem): Pixels {
   if (!changesPixels(item.look)) return pixels
   const data = pixels.data.slice()
-  applyLook(data, 4, item.look)
+  applyLook(data, 4, item.look, pixels.width)
   return { ...pixels, data }
 }
 

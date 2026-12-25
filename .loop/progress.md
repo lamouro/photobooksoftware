@@ -15,6 +15,8 @@ All of this is joined into one app:
 | M17 check, preview, export, printing | T-29, T-35, T-36, T-37 | built, waiting for audit |
 | M18, M19 AI key and writing help | see `packages/ai` | built, waiting for audit |
 | M11 and side panel | T-22, T-23, T-28 | built, waiting for audit |
+| M8 Google download and Google Photos | T-16, T-17 | built, waiting for audit |
+| M16 faces, smart crop, Enhance | T-32, T-33 | built, waiting for audit |
 | M12 to M15 pages, layouts, themes, cover, sorting, drafting | T-24 to T-27, T-30, T-31, T-34 | built, waiting for audit |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
@@ -22,10 +24,9 @@ A person can draft a book from photos or start blank, change layouts, themes, ba
 Not built:
 
 - Spell check (TXT-8), "continue on the next page" (T-50), font collections and variable fonts from Windows, country flag emoji.
-- `autoEnhance` is stored and not used (T-33). Faces (T-32), a sample book and a fixed-page EPUB.
-- A drafted book without a subtitle or author keeps those empty boxes, and the check warns about each one.
+- A sample book and a fixed-page EPUB.
 
-Never run: a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
+Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
 
 ## Commands
 
@@ -89,7 +90,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - An object that reaches over the fold is drawn on both pages. One that reaches no further than the inside bleed is not, so a layout's spread photo, which is two frames on facing pages with one `groupId`, is never drawn twice.
 - A place in text is a paragraph and an offset. The offset counts characters of the stored runs, before capitals, and a field counts as one. Lines that do not fit stay in `lines` with `fits: false`, and `overflow` says how much is missing.
 - Photo fields fill in only for the text box that a frame names in `captionId`.
-- `applyLook` covers filters and four sliders and ignores `enhance`, which T-33 adds.
+- `applyLook` covers filters and four sliders and `enhance`. It needs the width of the picture, because Enhance also sharpens.
 
 ## Book files (apps/desktop/src/main/books)
 
@@ -113,7 +114,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Every worker step has the time limit. It is ten times longer for a file that is still in the cloud.
 - A real link inside a chosen folder is skipped with the reason `link`. A cloud file that Windows reports as a link is imported.
 - `openPicture(bytes)` gives an upright full-size picture with its color profile, and `openPicture(bytes, true)` leaves that profile unconverted.
-- `analysePhotos` measures in the worker. `analysis.faces` stays empty until T-32.
+- `analysePhotos` measures in the worker. A photo is analysed when `isAnalysed` is false, which includes one analysed before `tones` existed.
 - sharp ignores `withIccProfile` on 16-bit input, and `withMetadata` after it replaces the profile. Go through 8 bits and call `withMetadata` first.
 - `packages/photos/tests/make-heic-samples.ts` draws the HEIC samples and needs `heif-enc`.
 
@@ -197,6 +198,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Themes: `themes`, `applyTheme`, `recolorTheme`, `themeFromBook`, `writeThemeFile`, `readThemeFile`, `contrast`, `hardToRead`.
 - Cover: `spineText`, `changeSpec`, `paintPanel`. Pass commands that change the page count through `withCover`, so the cover follows the new spine.
 - Sorting: `blurryPhotos`, `photoStacks`, `scorePhotos` and `similarPhotos` read the analysis. Blur limits follow the usual sharpness of photos with the same pixel size.
+- `applyLayout` with `skipEmpty` leaves out the subtitle and author boxes when the book has none. Drafting and resizing use it.
 - Drafting: `planDraft` for the numbers before drafting, then `draftBook`, `redoSpread`, `autoflow`. The caller keeps the choices and the seed.
 
 ## Panels: draft, pages, layouts, themes, cover and size (T-24 to T-27, T-30, T-34)
@@ -225,14 +227,13 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 
 ## Faces, smart crop and Enhance (T-32, T-33)
 
-This replaces three older lines here: `autoEnhance` is now used, `applyLook` now covers `enhance`, and `analysis.faces` is now filled.
-
 - Faces: `packages/photos/src/faces.ts` runs the tiny detector weights of @vladmandic/face-api 1.7.15 in the picture worker. Its sums are in `mixer.wat`. After changing that file, compile it with `wabt` into `assets/mixer.wasm`. `scripts/bundle-app.ts` copies the assets.
 - Without the asset files, or when the detector fails, `faces` is empty and everything else works.
-- Optional additions to the book: `analysis.detail`, `analysis.tones` and `photo.enhance`. A photo analyzed without `tones` cannot be enhanced until it is analyzed again.
-- Nothing here calls `analysePhotos` from the app. The panels branch does that, and its worker then finds faces and tones by itself.
-- `smartCrop` picks a new crop, `keepFaces` moves an existing one, `countLostFaces` counts cut faces. Placing, layouts, reflow, drafting and swaps use them. `firstCrop` in layouts still uses the middle, so page backgrounds should move to `smartCrop`.
-- A photo placed before its analysis is done keeps the middle crop.
+- Optional additions to the book: `analysis.detail`, `analysis.tones` and `photo.enhance`. Without `tones` a photo cannot be enhanced.
+- `smartCrop` picks a new crop, `keepFaces` moves an existing one, `countLostFaces` counts cut faces. Placing, layouts, reflow, drafting and swaps use them. `frameCrop` and `backgroundCrop` in core `auto-crop.ts` give the first crop of a frame or a background, with both halves of a photo across the fold matching. Reset crop uses `cropOn`.
+- When an analysis arrives, `recrop` renews every crop that still equals the automatic one from before it, so a crop changed by hand stays. Locked frames and pages stay too. It adds no undo step, and undo and redo apply it again to the older pages they bring back.
+- Blur is measured on the faces when there are any, on the sharpest one of at least half the size of the largest. Otherwise it is measured on the whole photo.
+- Sharpening changes a value by at most 10 of 255 and works on the pixels of each picture, so it is finer in print than on screen.
 - Enhance: `describePage` adds the photo's `tones` to the look when `enhance` is over 0, so the page, the print PDF, pictures and Illustrator all get it from `applyLook`. `usualEnhance` is 0.7.
 - Book check: a face is reported as cut when 10 to 90% of it is outside the frame.
 

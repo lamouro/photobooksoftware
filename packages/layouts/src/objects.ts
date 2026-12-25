@@ -1,16 +1,14 @@
 import {
   type Book,
   type Box,
-  type Crop,
   type Id,
   type Page,
   type PageObject,
-  type Photo,
   type PhotoFrame,
   type Story,
   type TextBox,
   type Theme,
-  placePhoto,
+  facingPages,
   plainCrop,
   plainLook,
 } from '@photobook/core'
@@ -54,38 +52,6 @@ export const isTyped = (story: Story | undefined): boolean =>
   story?.paragraphs.some(({ runs }) =>
     runs.some((run) => 'text' in run && /[\p{L}\p{N}]/u.test(run.text)),
   ) ?? false
-
-const share = (value: number) => Math.min(1, Math.max(0, value))
-
-export function firstCrop({ width, height, analysis }: Photo): Crop {
-  const faces = analysis?.faces ?? []
-  if (!faces.length) return { ...plainCrop, y: height > width ? 0.42 : 0.5 }
-  const left = Math.min(...faces.map(({ x }) => x))
-  const top = Math.min(...faces.map(({ y }) => y))
-  const right = Math.max(...faces.map((face) => face.x + face.width))
-  const bottom = Math.max(...faces.map((face) => face.y + face.height))
-  return { ...plainCrop, x: share((left + right) / 2), y: share((top + bottom) / 2) }
-}
-
-export function partCrop(photo: Photo, whole: Box, part: Box, crop: Crop): Crop {
-  const { x, y, scale } = placePhoto(photo, whole, crop)
-  const least = Math.max(part.width / photo.width, part.height / photo.height)
-  const across = part.x + part.width / 2 - whole.x - whole.width / 2
-  const down = part.y + part.height / 2 - whole.y - whole.height / 2
-  return {
-    ...crop,
-    x: x + across / scale / photo.width,
-    y: y + down / scale / photo.height,
-    zoom: Math.max(1, scale / least),
-  }
-}
-
-export function facingPages(book: Book, pageId: Id): [Page, Page] | null {
-  const index = book.pages.findIndex(({ id }) => id === pageId)
-  const left = index % 2 ? index : index - 1
-  const [first, second] = [book.pages[left], book.pages[left + 1]]
-  return index > 0 && first && second ? [first, second] : null
-}
 
 export const pagesFor = (book: Book, pageId: Id, kind: 'page' | 'spread' | 'cover'): Page[] => {
   if (kind === 'spread') return facingPages(book, pageId) ?? []

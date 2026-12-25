@@ -29,6 +29,11 @@ const notOpened: Record<Exclude<NotOpened['reason'], 'alreadyOpen' | 'newer'>, s
   full: 'There’s no space left on this drive, so the book can’t be opened.',
 }
 
+const notRestored: Partial<Record<NotOpened['reason'], string>> = {
+  damaged: 'This backup is damaged. Choose another one.',
+  full: 'There’s no space left on this drive, so the backup can’t be opened.',
+}
+
 const skipReasons: Record<SkipReason, string> = {
   unreadable: 'It couldn’t be opened',
   empty: 'The file is empty',
@@ -131,6 +136,9 @@ export const text = {
   firstPage: 'Page 1',
   loading: 'Loading',
   restore: 'Open this backup',
+  whyNotRestored: ({ reason }: NotOpened) =>
+    notRestored[reason] ??
+    'This backup can’t be opened. Check that you may write to the book’s folder.',
 
   savedStatus: { saved: 'Saved', saving: 'Saving', failed: 'Not saved' },
   notSaved: (reason: SaveFailure) => notSaved[reason],

@@ -44,7 +44,6 @@ export {
   type Placement,
   spacingOf,
 } from './layout.ts'
-export { firstCrop, partCrop } from './objects.ts'
 export { isSameShape, resizeBook, type Resized } from './resize.ts'
 export { applyTheme, contrast, hardToRead, recolorTheme, themeFromBook } from './theme.ts'
 export { fillEmpty, layOut, takeFromTray, trayOf, withTray } from './tray.ts'

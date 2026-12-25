@@ -86,7 +86,7 @@ test('matrices apply from right to left', () => {
 
 const changed = (change: Partial<Look>) => {
   const pixels = Uint8Array.from([200, 100, 50, 7])
-  applyLook(pixels, 4, { ...look, ...change })
+  applyLook(pixels, 4, { ...look, ...change }, 1)
   return [...pixels]
 }
 

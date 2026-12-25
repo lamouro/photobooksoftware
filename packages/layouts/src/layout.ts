@@ -10,11 +10,11 @@ import {
   type PhotoSlot,
   type Spacing,
   bleedBox,
+  facingPages,
   pageSheet,
   type Sheet,
   coverGeometry,
 } from '@photobook/core'
-import { facingPages } from './objects.ts'
 
 type Ground = { sheet: Sheet; left: number; pageId: Id }
 type Room = { safe: Box; bleed: Box; grounds: Ground[] }

@@ -1,7 +1,16 @@
-import { applyCommands, type Book, type Command, type Id, type Layout } from '@photobook/core'
+import {
+  applyCommands,
+  type Book,
+  type Command,
+  facingPages,
+  frameCrop,
+  type Id,
+  type Layout,
+  lookFor,
+} from '@photobook/core'
 import { applyLayout, type Applied, type ApplyOptions, photosHeld } from './apply.ts'
 import { photoSlots } from './layout.ts'
-import { facingPages, firstCrop, isFrame, isPartOf, pagesFor } from './objects.ts'
+import { isFrame, isPartOf, pagesFor } from './objects.ts'
 import { similarPhotos, timeOf } from './quality.ts'
 
 export function trayOf(book: Book, pageIds: Id[]): Id[] {
@@ -93,7 +102,9 @@ export function fillEmpty(book: Book, pageId: Id): Command[] {
     .filter((frame) => !frame.photoId && !frame.locked && !isPartOf(facing, frame))
     .flatMap((frame, index) => {
       const photo = book.photos[wanted[index] ?? '']
-      return photo ? [[frame.id, { photoId: photo.id, crop: firstCrop(photo) }] as const] : []
+      if (!photo) return []
+      const crop = frameCrop(book, page, frame, photo)
+      return [[frame.id, { photoId: photo.id, crop, look: lookFor(photo, frame.look) }] as const]
     })
   return objects.length
     ? [{ type: 'changeObjects', pageId, objects: Object.fromEntries(objects) }]

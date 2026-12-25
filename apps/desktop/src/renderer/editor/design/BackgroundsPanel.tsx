@@ -1,17 +1,15 @@
 import {
   type Background,
+  backgroundCrop,
   blankPage,
-  bleedBox,
   type Book,
   type Color,
   type Command,
   type Page,
-  pageSheet,
   type Photo,
-  sideOf,
   spreadPages,
 } from '@photobook/core'
-import { firstCrop, paintPanel, partCrop } from '@photobook/layouts'
+import { paintPanel } from '@photobook/layouts'
 import { patternNames } from '@photobook/render'
 import { useCallback, useState } from 'react'
 import { photoAddress } from '../../book/address.ts'
@@ -34,17 +32,6 @@ const paper: Color = { space: 'cmyk', c: 0, m: 0, y: 0, k: 0 }
 const ink: Color = { space: 'cmyk', c: 0, m: 0, y: 0, k: 100 }
 const pairs = <T extends string>(names: Record<T, string>) => Object.entries(names) as [T, string][]
 const keyOf = (value: unknown) => JSON.stringify(value)
-
-function acrossCrop(book: Book, pages: Page[], page: Page, photo: Photo) {
-  const { trim } = book.spec
-  const [left, right] = pages.map((item) => {
-    const box = bleedBox(pageSheet(book, item))
-    return sideOf(book, item) === 'left' ? box : { ...box, x: box.x + trim.width }
-  })
-  if (!left || !right) return firstCrop(photo)
-  const whole = { ...left, width: right.x + right.width - left.x }
-  return partCrop(photo, whole, page === pages[0] ? left : right, firstCrop(photo))
-}
 
 type SwatchProps = {
   book: Book
@@ -129,12 +116,11 @@ export function BackgroundsPanel({ desk }: { desk: Desk }) {
   const usePhoto = (photo: Photo) => {
     const fade = shown.kind === 'photo' ? shown.fade : 0
     const plain = { kind: 'photo', photoId: photo.id, fade } as const
-    if (isCover) paint({ ...plain, crop: firstCrop(photo) })
+    if (isCover) paint({ ...plain, crop: backgroundCrop(book, page, photo) })
     else
       put((target) => ({
         ...plain,
-        crop:
-          wanted === 'both' && isAcross ? acrossCrop(book, pages, target, photo) : firstCrop(photo),
+        crop: backgroundCrop(book, target, photo, wanted === 'both' && isAcross),
       }))
   }
   const setFade = (fade: number) =>

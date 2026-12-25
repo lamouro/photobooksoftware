@@ -121,6 +121,20 @@ test('analysis waits when asked, can stop, and goes on with what is left', async
   expect(photos.filter(({ analysis }) => analysis)).toHaveLength(23)
 })
 
+test('a photo analysed before tones were measured is analysed again, and only that one', async () => {
+  const preview = await asPreview(await sharpScene(3))
+  const { tones, ...older } = await analysePicture(preview)
+  const [old, done] = [photo('old', older), photo('done', { ...older, tones: tones! })]
+  const saved: Record<string, PhotoAnalysis> = {}
+  await analysePhotos([old, done], {
+    worker,
+    read: () => preview,
+    save: (id, analysis) => (saved[id] = analysis),
+  })
+  expect(Object.keys(saved)).toEqual(['old'])
+  expect(saved.old?.tones).toEqual(tones)
+})
+
 test('one photo takes under 150 milliseconds', async () => {
   const preview = await asPreview(await sharpScene(2))
   await analysePicture(preview)

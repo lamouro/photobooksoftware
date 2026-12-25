@@ -19,10 +19,12 @@ import {
   type TextSlot,
   type Theme,
   coverGeometry,
+  facingPages,
   foldIn,
   keepFaces,
   lookFor,
   panelAt,
+  partCrop,
   plainCrop,
   smartCrop,
 } from '@photobook/core'
@@ -39,13 +41,11 @@ import {
   spacingOf,
 } from './layout.ts'
 import {
-  facingPages,
   isFrame,
   isPartOf,
   isText,
   isTyped,
   type NextId,
-  partCrop,
   plainFrame,
   plainStyle,
   plainText,
@@ -58,6 +58,7 @@ export type ApplyOptions = {
   photoIds?: Id[]
   more?: Id[]
   bySlot?: boolean
+  skipEmpty?: boolean
   captions?: 'date' | 'caption' | 'none'
   nextId?: NextId
 }
@@ -125,6 +126,14 @@ function keptStyle(book: Book, old: PhotoFrame | undefined, slot: PhotoSlot) {
 const paperOf = (theme: Theme | null): Color =>
   theme?.colors[0] ?? { space: 'cmyk', c: 0, m: 0, y: 0, k: 0 }
 
+const isBlank = (book: Book, { fields }: TextSlot) =>
+  fields.length > 0 &&
+  fields.every(
+    (name) =>
+      (name === 'bookSubtitle' && !book.subtitle.trim()) ||
+      (name === 'author' && !book.author.trim()),
+  )
+
 const storyFor = (
   id: Id,
   { styleId, fields, align }: Pick<TextSlot, 'styleId' | 'fields' | 'align'>,
@@ -164,7 +173,13 @@ function matchTexts(
 ): Map<Placement, TextBox> {
   const matches = new Map<Placement, TextBox>()
   const styleOf = (box: TextBox) => book.stories[box.storyId]?.paragraphs[0]?.styleId
+  const fieldsOf = (box: TextBox) =>
+    book.stories[box.storyId]?.paragraphs.flatMap(({ runs }) =>
+      runs.flatMap((run) => ('field' in run ? [run.field] : [])),
+    ) ?? []
   const passes = [
+    ({ fields }: TextSlot, box: TextBox) =>
+      fields.length > 0 && fieldsOf(box).join() === fields.join(),
     (slot: TextSlot, box: TextBox) => styleOf(box) === slot.styleId,
     (_slot: TextSlot, box: TextBox) => isTyped(book.stories[box.storyId]),
   ]
@@ -256,6 +271,7 @@ export function applyLayout(
     if (!part) return
     const frame = slot.captionOf === null ? undefined : frames[slot.captionOf]
     const old = frame ? heldBy.get(frame)?.caption : matches.get(placement)
+    if (options.skipEmpty && !old && isBlank(book, slot)) return
     addText(part, (frame && captionsOf.get(frame)) ?? old?.id ?? nextId(), old, slot, {
       angle: slot.angle,
       verticalAlign: slot.verticalAlign,

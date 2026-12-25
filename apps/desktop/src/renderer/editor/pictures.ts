@@ -19,7 +19,7 @@ export function withLook(bitmap: ImageBitmap, look: ShownLook): Promise<ImageBit
   if (!context) throw new Error('No canvas')
   context.drawImage(bitmap, 0, 0)
   const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height)
-  applyLook(pixels.data, 4, look)
+  applyLook(pixels.data, 4, look, pixels.width)
   return createImageBitmap(pixels)
 }
 

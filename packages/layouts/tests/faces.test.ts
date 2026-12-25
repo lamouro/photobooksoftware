@@ -1,4 +1,12 @@
-import { applyCommands, countLostFaces, type Photo, type PhotoFrame } from '@photobook/core'
+import {
+  applyCommands,
+  type Book,
+  changePhotosQuietly,
+  countLostFaces,
+  type Photo,
+  type PhotoFrame,
+  startHistory,
+} from '@photobook/core'
 import { expect, test } from 'vitest'
 import {
   applyLayout,
@@ -85,4 +93,36 @@ test('a photo across the fold keeps a face out of the binding', () => {
   expect(
     frames.map((frame) => countLostFaces(photo, frame, frame.crop)).toSorted((a, b) => a - b),
   ).toEqual([0, 1])
+})
+
+const cropsIn = (book: Book) =>
+  book.pages.flatMap(({ objects }) =>
+    objects.flatMap((object) => (object.kind === 'photo' ? [object.crop] : [])),
+  )
+
+test('faces found after a layout was applied move both halves of a photo across the fold', () => {
+  const late = { ...analysis, tones: { low: 0, high: 255, middle: 120, red: 1, blue: 1 } }
+  const photos = [0, 1, 2, 3].map((index) => samplePhoto(index, { width: 3000, height: 3000 }))
+  const start = sampleBook(shapes.portrait, photos)
+  const id = pageId(start, 1)
+  const photoIds = photos.map((photo) => photo.id)
+  const known = Object.fromEntries(photoIds.map((photoId) => [photoId, { analysis: late }]))
+  let moved = 0
+  for (const layout of layouts.filter(({ kind }) => kind === 'spread')) {
+    const apply = (book: Book) =>
+      applyCommands(book, applyLayout(book, id, layout, { photoIds }).commands)
+    const [early, right] = [
+      apply(start),
+      cropsIn(apply(changePhotosQuietly(startHistory(start), known).book)),
+    ]
+    const arrived = cropsIn(changePhotosQuietly(startHistory(early), known).book)
+    expect(arrived).toHaveLength(right.length)
+    for (const [index, crop] of arrived.entries()) {
+      expect(crop.x).toBeCloseTo(right[index]!.x, 5)
+      expect(crop.y).toBeCloseTo(right[index]!.y, 5)
+      expect(crop.zoom).toBeCloseTo(right[index]!.zoom, 5)
+    }
+    if (JSON.stringify(arrived) !== JSON.stringify(cropsIn(early))) moved++
+  }
+  expect(moved).toBeGreaterThan(3)
 })

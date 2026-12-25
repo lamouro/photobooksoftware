@@ -11,12 +11,14 @@ import {
   plainCrop,
   smartCrop,
 } from '@photobook/core'
-import { draftBook, usualChoices } from '@photobook/layouts'
+import { blurryPhotos, draftBook, usualChoices } from '@photobook/layouts'
+import sharp from 'sharp'
 import { beforeAll, expect, test } from 'vitest'
 import wabt from 'wabt'
 import { samplePhoto, shapes } from '../../layouts/tests/samples.ts'
 import { analysePicture } from '../src/analysis.ts'
 import { loadFinder } from '../src/faces.ts'
+import { sharpScene } from './labeled-scenes.ts'
 import { type FaceScene, faceScene } from './face-scenes.ts'
 
 const near = (found: Box, wanted: Box) =>
@@ -57,6 +59,36 @@ test('most faces are found, and nothing else is taken for one', () => {
   )
   expect(wrong).toEqual([])
 })
+
+test('a photo with a soft face looks blurry even when the rest is sharp', async () => {
+  const finder = loadFinder()
+  const soft: Photo[] = []
+  for (const [index, { bytes, people, width, height }] of scenes.slice(0, 16).entries()) {
+    const parts = await Promise.all(
+      people.map(async (face) => {
+        const left = Math.floor(Math.max(0, face.x - face.width * 0.4) * width)
+        const top = Math.floor(Math.max(0, face.y - face.height * 0.4) * height)
+        const size = {
+          width: Math.min(width - left, Math.ceil(face.width * width * 1.8)),
+          height: Math.min(height - top, Math.ceil(face.height * height * 1.8)),
+        }
+        const cut = sharp(bytes).extract({ left, top, ...size })
+        return { left, top, input: await cut.blur(4).png().toBuffer() }
+      }),
+    )
+    const sharpBehind = await sharp(await sharpScene(index + 1))
+      .resize(width, height, { fit: 'cover' })
+      .toBuffer()
+    const picture = await sharp(sharpBehind).composite(parts).jpeg({ quality: 90 }).toBuffer()
+    const analysis = await analysePicture(picture, finder)
+    if (analysis.faces.length) soft.push(samplePhoto(100 + index, { analysis }))
+  }
+  expect(soft.length).toBeGreaterThan(6)
+  const sizes = { width: 4000, height: 3000 }
+  const flagged = blurryPhotos([...photos, ...soft].map((photo) => ({ ...photo, ...sizes })))
+  expect(soft.filter(({ id }) => flagged.has(id)).length / soft.length).toBeGreaterThanOrEqual(0.9)
+  expect(photos.filter(({ id }) => flagged.has(id)).length / count).toBeLessThanOrEqual(0.05)
+}, 60_000)
 
 const frames = [
   [300, 300],

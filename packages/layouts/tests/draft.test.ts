@@ -309,3 +309,26 @@ test('autoflow fills one layout in order and reports what does not fit', () => {
   expect(over.placed).toHaveLength(80)
   expectAccounted(tight, applyCommands(tight, over.commands), over)
 })
+
+const fieldsOn = (next: Book, page: Book['cover'] | undefined) =>
+  (page?.objects ?? []).flatMap((object) =>
+    object.kind === 'text'
+      ? (next.stories[object.storyId]?.paragraphs ?? []).flatMap(({ runs }) =>
+          runs.flatMap((run) => ('field' in run ? [run.field] : [])),
+        )
+      : [],
+  )
+
+test.each([
+  ['', '', ['bookTitle']],
+  ['', 'Ada', ['author', 'bookTitle']],
+  ['By the sea', 'Ada', ['author', 'bookSubtitle', 'bookTitle']],
+])('a draft with subtitle “%s” and author “%s” leaves no empty box', (subtitle, author, wanted) => {
+  const book = { ...sampleBook(shapes.portrait, trip(40, 1)), subtitle, author }
+  for (let seed = 1; seed <= 12; seed++) {
+    const { commands } = draftBook(book, { ...usualChoices, into: 'replace', seed })
+    const next = applyCommands(book, commands)
+    expect(fieldsOn(next, next.pages[0]).toSorted()).toEqual(wanted)
+    for (const field of fieldsOn(next, next.cover)) expect(wanted).toContain(field)
+  }
+})

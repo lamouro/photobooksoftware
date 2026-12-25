@@ -60,6 +60,6 @@ export async function preparePicture(
     .raw({ depth: 'uchar' })
     .toBuffer()
   const { colors, alpha } = split(pixels)
-  applyLook(colors, 3, item.look)
+  applyLook(colors, 3, item.look, size.width)
   return { part, ...size, image: sharp(colors, { raw: { ...size, channels: 3 } }), alpha }
 }

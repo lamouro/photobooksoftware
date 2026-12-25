@@ -44,6 +44,7 @@ const mostBlack = 30
 const leastWhite = 215
 const usualMiddle = { least: 0.36, most: 0.6 }
 const curveLimits = { least: 0.72, most: 1.15 }
+const sharpening = { ignored: 2, share: 0.4, most: 10 }
 const colorShift = { ignored: 0.03, share: 0.6, most: 0.06 }
 
 function balance(ratio: number): number {
@@ -66,10 +67,34 @@ function enhanced({ low, high, middle, red, blue }: Tones, strength: number): Fl
   )
 }
 
+function sharpen(
+  pixels: Uint8Array | Uint8ClampedArray,
+  channels: 3 | 4,
+  width: number,
+  strength: number,
+): void {
+  const grays = new Float32Array(pixels.length / channels)
+  for (let index = 0, at = 0; index < grays.length; index++, at += channels) {
+    grays[index] = brightnessOf([pixels[at] ?? 0, pixels[at + 1] ?? 0, pixels[at + 2] ?? 0])
+  }
+  const gray = (at: number) => grays[at] ?? 0
+  for (let at = width + 1; at < grays.length - width - 1; at++) {
+    if (at % width === 0 || at % width === width - 1) continue
+    const around = gray(at - 1) + gray(at + 1) + gray(at - width) + gray(at + width)
+    const edge = gray(at) - around / 4
+    if (Math.abs(edge) < sharpening.ignored) continue
+    const change = between(edge * sharpening.share, -sharpening.most, sharpening.most) * strength
+    for (let channel = at * channels; channel < at * channels + 3; channel++) {
+      pixels[channel] = between(Math.round((pixels[channel] ?? 0) + change), 0, 255)
+    }
+  }
+}
+
 export function applyLook(
   pixels: Uint8Array | Uint8ClampedArray,
   channels: 3 | 4,
   look: ShownLook,
+  width: number,
 ): void {
   if (!changesPixels(look)) return
   const filter = filters[look.filter]
@@ -85,4 +110,5 @@ export function applyLook(
       pixels[index + channel] = Math.min(255, Math.max(0, Math.round(tone(value))))
     }
   }
+  if (look.tones) sharpen(pixels, channels, width, look.enhance)
 }

@@ -1,4 +1,4 @@
-import type { Id, PhotoAnalysis } from '@photobook/core'
+import { type Id, isAnalysed, type PhotoAnalysis } from '@photobook/core'
 import { analysePhotos } from '@photobook/photos'
 import type { AnalysisProgress, PhotoChanges } from '../../shared/photos.ts'
 import type { BookSession } from '../books/session.ts'
@@ -16,7 +16,7 @@ export async function analyseBook(
   session: BookSession,
   { onAnalysed, ...options }: Options,
 ): Promise<Id[]> {
-  const photos = Object.values(session.book.photos).filter(({ analysis }) => !analysis)
+  const photos = Object.values(session.book.photos).filter((photo) => !isAnalysed(photo))
   let waiting: PhotoChanges = {}
   let done = 0
   let sentAt = Date.now()

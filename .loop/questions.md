@@ -37,3 +37,5 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Exact duplicates inside a Google download are dropped even when "Skip exact duplicates" is off. T-16. Nothing waits.
 - A closed browser can't be seen by the app, so an early close is told when Google's own time limit passes, or after 10 minutes on the sign-in page. Until then the bar offers to open it again or cancel. T-17. Nothing waits.
 - Google answers the same for an expired and a revoked sign-in. The app calls it revoked when an access token is refused before its time. T-17. Nothing waits.
+- The plan names no settings switch for finding faces, so there is none. T-32. Nothing waits.
+- A photo placed before it was analysed counts as cropped by hand when its crop differs from the automatic one. T-32. Nothing waits.

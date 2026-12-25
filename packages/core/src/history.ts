@@ -1,4 +1,5 @@
 import type { Book, Id, Photo } from './book.ts'
+import { type Analyses, recrop } from './auto-crop.ts'
 import { applyChange, type Change, difference } from './change.ts'
 import { applyCommands, type Command, commandName } from './commands.ts'
 
@@ -8,6 +9,7 @@ export type History = {
   steps: Step[]
   position: number
   merging: { key: string; at: number; before: Book } | null
+  analysed?: Analyses
 }
 export type EditOptions = {
   name?: string
@@ -35,6 +37,7 @@ export function edit(
   const start = merges ? position - 1 : position
   const step = { name, forward: difference(before, book), reverse: difference(book, before) }
   return {
+    ...history,
     book,
     steps: [...history.steps.slice(0, start), step],
     position: start + 1,
@@ -53,7 +56,12 @@ export function jump(history: History, to: number): History {
           .map((step) => step.reverse)
       : steps.slice(history.position, position).map((step) => step.forward)
   return changes.length
-    ? { ...history, position, merging: null, book: changes.reduce(applyChange, history.book) }
+    ? {
+        ...history,
+        position,
+        merging: null,
+        book: recrop(changes.reduce(applyChange, history.book), history.analysed ?? {}),
+      }
     : history
 }
 
@@ -68,12 +76,18 @@ export function changePhotosQuietly(history: History, photos: Record<Id, Partial
   const isShared = ([id]: [Id, unknown]) =>
     !merging || Object.hasOwn(merging.before.photos, id) === Object.hasOwn(book.photos, id)
   const changes = Object.entries(photos)
+  const arrived: Analyses = Object.fromEntries(
+    changes.flatMap(([id, { analysis }]) =>
+      analysis ? [[id, book.photos[id]?.analysis ?? null]] : [],
+    ),
+  )
   return {
     ...history,
-    book: withPhotos(book, changes),
+    book: recrop(withPhotos(book, changes), arrived),
+    analysed: { ...arrived, ...history.analysed },
     merging: merging && {
       ...merging,
-      before: withPhotos(merging.before, changes.filter(isShared)),
+      before: recrop(withPhotos(merging.before, changes.filter(isShared)), arrived),
     },
   }
 }

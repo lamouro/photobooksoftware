@@ -30,6 +30,13 @@ export const spreadIndexOf = (book: Book, pageId: Id): number =>
 export const pageLeft = (book: Book, page: Page): number =>
   page.kind === 'page' && sideOf(book, page) === 'left' ? -book.spec.trim.width : 0
 
+export function facingPages(book: Book, pageId: Id): [Page, Page] | null {
+  const index = book.pages.findIndex(({ id }) => id === pageId)
+  const left = index % 2 ? index : index - 1
+  const [first, second] = [book.pages[left], book.pages[left + 1]]
+  return index > 0 && first && second ? [first, second] : null
+}
+
 export const trimBox = (book: Book, page: Page): Box => ({
   x: pageLeft(book, page),
   y: 0,

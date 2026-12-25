@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { Book, Id } from '@photobook/core'
-import type { Backup, OpenReply } from '../shared/books.ts'
+import type { Backup, NotOpened, OpenReply } from '../shared/books.ts'
 import { PagePicture } from './book/PagePicture.tsx'
 import { text } from './text.ts'
+import { Banner } from './ui/Banner.tsx'
 import { Button } from './ui/Button.tsx'
 import { Dialog } from './ui/Dialog.tsx'
 import { Progress } from './ui/Progress.tsx'
@@ -19,6 +20,7 @@ type Found = { sessionId: Id; backups: (Backup & { book: Book | null })[] }
 export function Backups({ title, open, onClose, onOpen }: Props) {
   const [found, setFound] = useState<Found | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
+  const [problem, setProblem] = useState<NotOpened | null>(null)
 
   const refuse = useEffectEvent((reply: OpenReply) => {
     onClose()
@@ -57,6 +59,10 @@ export function Backups({ title, open, onClose, onOpen }: Props) {
   async function restore(): Promise<void> {
     if (!found || chosen === null) return
     const reply = await window.books.restore(found.sessionId, chosen)
+    if (!reply.opened) {
+      setProblem(reply)
+      return
+    }
     onClose()
     await onOpen(reply)
   }
@@ -76,6 +82,7 @@ export function Backups({ title, open, onClose, onOpen }: Props) {
         </>
       }
     >
+      {problem && <Banner kind="bad" message={text.whyNotRestored(problem)} />}
       {found ? (
         <div className="backups">
           {found.backups.map(({ takenAt, pages, book }) => (
@@ -84,7 +91,10 @@ export function Backups({ title, open, onClose, onOpen }: Props) {
                 type="radio"
                 name="backup"
                 checked={takenAt === chosen}
-                onChange={() => setChosen(takenAt)}
+                onChange={() => {
+                  setChosen(takenAt)
+                  setProblem(null)
+                }}
               />
               {book?.pages[0] && (
                 <PagePicture
