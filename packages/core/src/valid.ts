@@ -354,6 +354,7 @@ const photoExtras = {
   sourceFile: isShape({ bytes: length, modified: isNumber(-1e15, 1e15) }),
   enhance: share,
   aiScore: isShape({ score: isNumber(0, 100), reason: name }),
+  aiTried: isFlag,
 }
 export const isPhoto: Guard<Photo> = isShape(photo, photoExtras)
 

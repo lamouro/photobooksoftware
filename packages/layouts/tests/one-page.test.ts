@@ -5,6 +5,7 @@ import {
   type Id,
   isBook,
   type Page,
+  type PhotoFrame,
   startHistory,
   undo,
 } from '@photobook/core'
@@ -25,6 +26,7 @@ import {
 import { arrange } from '../src/layout.ts'
 import { cropLoss } from '../src/apply.ts'
 import { isWordless } from '../src/fill.ts'
+import { photoFrame } from '../../core/tests/sample-book.ts'
 import { pageId, sampleBook, samplePhoto, shapes } from './samples.ts'
 
 const start = Date.UTC(2024, 5, 1, 9)
@@ -221,4 +223,39 @@ test('every count has at least six layouts that suit some photo shape at each bo
       expect(good.length, `${count} on ${name}`).toBeGreaterThanOrEqual(6)
     }
   }
+})
+
+const pageWith = (...frames: Partial<PhotoFrame>[]): Book => {
+  const book = sampleBook()
+  const objects = frames.map((frame, index) => ({
+    ...photoFrame('photo-0'),
+    x: 30 + index * 40,
+    y: 30 + index * 40,
+    ...frame,
+  }))
+  return applyCommands(book, [{ type: 'addObjects', pageId: pageId(book, 3), objects }])
+}
+const countsAfter = (book: Book, wanted: number[]) =>
+  wanted.map((count) => {
+    const next = change(book, 3, count)
+    return photoCount(next, pageOf(next, 3))
+  })
+
+test('a page that holds the same photo twice takes every count', () => {
+  const book = pageWith({}, {}, { photoId: 'photo-1' })
+  expect(countsAfter(book, [1, 2, 3, 4])).toEqual([1, 2, 3, 4])
+  const one = change(book, 3, 1)
+  const shown = heldOn(pageOf(one, 3))
+  const tray = trayOf(one, [pageId(book, 3)])
+  expect([...shown, ...tray].toSorted()).toEqual(['photo-0', 'photo-1'])
+})
+
+test('locked photos and locked empty frames stay and count', () => {
+  const locked = pageWith({ locked: true }, { photoId: 'photo-1' }, { photoId: 'photo-2' })
+  expect(countsAfter(locked, [1, 2, 3, 4])).toEqual([1, 2, 3, 4])
+  const one = change(locked, 3, 1)
+  expect(pageOf(one, 3).objects).toEqual(pageOf(locked, 3).objects.slice(0, 1))
+  expect(trayOf(one, [pageId(locked, 3)])).toEqual(['photo-1', 'photo-2'])
+  const empty = pageWith({}, { photoId: null }, { photoId: null, locked: true })
+  expect(countsAfter(empty, [1, 2, 3, 4])).toEqual([1, 2, 3, 4])
 })

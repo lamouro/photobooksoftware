@@ -1,5 +1,5 @@
 import type { Editor, Id } from '@photobook/core'
-import type { Suggestion } from '@photobook/ai'
+import type { Skipped, Suggestion } from '@photobook/ai'
 import { useEffect, useEffectEvent } from 'react'
 import type { AiEstimate, AiRequest, AiResult } from '../../../shared/ai.ts'
 import { dismissRun, startRun, useRun } from '../../ai/run.ts'
@@ -9,7 +9,7 @@ export type Scoring = {
   score: (request: AiRequest) => Promise<AiResult>
 }
 
-function keepScores(editor: Editor, suggestions: Suggestion[]): void {
+function keepScores(editor: Editor, suggestions: Suggestion[], skipped: Skipped[] = []): void {
   const { photos } = editor.state().history.book
   const fresh = suggestions.flatMap((each) => {
     if (each.kind !== 'choice') return []
@@ -18,7 +18,11 @@ function keepScores(editor: Editor, suggestions: Suggestion[]): void {
     const isKept = !known || (known.aiScore?.score === score && known.aiScore.reason === reason)
     return isKept ? [] : [[photoId, { aiScore: { score, reason } }] as const]
   })
-  if (fresh.length) editor.changePhotosQuietly(Object.fromEntries(fresh))
+  const tried = skipped.flatMap(({ id, reason }) =>
+    reason !== 'unreadable' && photos[id] ? [[id, { aiTried: true }] as const] : [],
+  )
+  const changes = [...tried, ...fresh]
+  if (changes.length) editor.changePhotosQuietly(Object.fromEntries(changes))
 }
 
 export function useScoring(editor: Editor, sessionId: Id): Scoring {
@@ -37,7 +41,7 @@ export function useScoring(editor: Editor, sessionId: Id): Scoring {
       await editor.flush()
       try {
         const result = await startRun(sessionId, request, null)
-        keepScores(editor, result.suggestions)
+        keepScores(editor, result.suggestions, result.skipped)
         return result
       } finally {
         dismissRun()

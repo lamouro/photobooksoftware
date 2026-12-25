@@ -65,3 +65,12 @@ test('a score is saved without a step to undo', async () => {
   expect(saved).toHaveLength(1)
   expect(saved[0]?.photos).toEqual({ [id]: { aiScore } })
 })
+
+test('undo and redo keep that a photo was tried without a score', () => {
+  const start = startHistory(sampleBook())
+  const tried = changePhotosQuietly(edit(start, importing), { [photo.id]: { aiTried: true } })
+  const back = redo(undo(tried))
+  expect(back.book.photos[photo.id]?.aiTried).toBe(true)
+  expect(bookProblem(back.book)).toBeNull()
+  expect(isChange(difference(start.book, back.book))).toBe(true)
+})

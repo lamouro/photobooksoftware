@@ -51,7 +51,7 @@ function sift(photos: Photo[]) {
 }
 
 export const unscored = (photos: Photo[]): Id[] =>
-  sift(photos).usable.flatMap(({ id, aiScore }) => (aiScore ? [] : [id]))
+  sift(photos).usable.flatMap(({ id, aiScore, aiTried }) => (aiScore || aiTried ? [] : [id]))
 
 export const usablePhotos = (photos: Photo[]): number => sift(photos).usable.length
 

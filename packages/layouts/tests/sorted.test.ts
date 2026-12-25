@@ -1,6 +1,16 @@
+import { readFile } from 'node:fs/promises'
 import { applyCommands, type Book, isBook, pageCountProblem, type Photo } from '@photobook/core'
+import { describePage } from '@photobook/render'
+import { Fonts } from '@photobook/text'
 import { expect, test } from 'vitest'
-import { draftBook, type DraftChoices, planDraft, scorePhotos, usualChoices } from '../src/index.ts'
+import {
+  draftBook,
+  type DraftChoices,
+  planDraft,
+  scorePhotos,
+  themes,
+  usualChoices,
+} from '../src/index.ts'
 import { pageId, sampleBook, samplePhoto, shapes } from './samples.ts'
 
 const minutes = 60_000
@@ -205,4 +215,33 @@ test('sorting again from a page leaves it and the pages before it as they are', 
     expect(new Set(placed).size).toBe(120)
     expect(draft.leftOut.every(({ reason }) => reason === 'alreadyUsed')).toBe(true)
   }
+})
+
+const theme = (id: string) => themes.find((each) => each.id === id)!
+
+test('pages that stay look the same when another theme is chosen', async () => {
+  const book = sampleBook(shapes.portrait, photosOf(60, 30))
+  const { next: plain } = make(book, { perPage: [2], theme: theme('gallery-wall') })
+  const first = { ...plain, pageNumbers: { ...plain.pageNumbers, shown: true } }
+  const fonts = new Fonts()
+  for (const { styles = [] } of themes) {
+    await fonts.load(Object.fromEntries(styles.map((style) => [style.id, style])), [], (file) =>
+      readFile(`packages/text/fonts/${file}`),
+    )
+  }
+  const drawn = (from: Book, amount: number) =>
+    from.pages.slice(0, amount).map((page) => describePage(from, page, fonts).items)
+  const night = { perPage: [4], theme: theme('night-drive') }
+  const after = pageId(first, 6)
+  const { next: again, draft } = make(first, { ...night, after })
+  expect(again.theme?.id).toBe('night-drive')
+  expect(drawn(again, 7)).toEqual(drawn(first, 7))
+  expect(drawn(make(again, { ...night, after }).next, 7)).toEqual(drawn(first, 7))
+  expect(make(first, { ...night, after }).draft.commands).toEqual(draft.commands)
+
+  const some = Object.keys(book.photos).slice(0, 20)
+  const { next: half } = make(book, { photoIds: some, theme: theme('gallery-wall') })
+  const { next: whole } = make(half, { ...night, into: 'end' })
+  expect(whole.pages.length).toBeGreaterThan(half.pages.length)
+  expect(drawn(whole, half.pages.length)).toEqual(drawn(half, half.pages.length))
 })

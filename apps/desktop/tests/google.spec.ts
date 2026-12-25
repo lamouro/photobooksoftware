@@ -345,3 +345,22 @@ test('a Google download in two zip files keeps albums and dates', async ({ start
   await expect(book.getByText('3 already here')).toBeVisible()
   expect(readdirSync(info.outputPath('data', 'Unpacked'))).toEqual([])
 })
+
+test('photos are added from Google Photos inside Auto-sort', async ({ started, google }) => {
+  const { app } = started
+  const book = await makeInWindow(started, 'Trip')
+  await signIn(app, book)
+  await book.getByRole('button', { name: 'Auto-sort', exact: true }).click()
+  const dialog = book.getByRole('dialog', { name: 'Auto-sort' })
+  await expect(dialog.getByRole('button', { name: 'Add photos' })).toBeVisible()
+  google.plan.browser = 'closed'
+  await dialog.getByRole('button', { name: 'Add from Google Photos' }).click()
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(2)
+  await capture(book, 'google-auto-sort')
+  await dialog.getByRole('button', { name: 'Cancel' }).first().click()
+  google.plan.browser = 'finish'
+  await dialog.getByRole('button', { name: 'Add from Google Photos' }).click()
+  await expect(dialog.getByText(/^5 photos/)).toBeVisible({ timeout: 60_000 })
+  await dialog.getByText('More choices').click()
+  await expect(dialog.getByRole('button', { name: 'Add from Google Photos' })).toBeEnabled()
+})

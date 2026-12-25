@@ -1,16 +1,17 @@
-import type { AiScore, Book, Id, Photo } from './book.ts'
+import type { Book, Id, Photo } from './book.ts'
 import { type Analyses, recrop } from './auto-crop.ts'
 import { applyChange, type Change, difference } from './change.ts'
 import { applyCommands, type Command, commandName } from './commands.ts'
 
 export type Step = { name: string; forward: Change; reverse: Change }
+type Scored = Pick<Photo, 'aiScore' | 'aiTried'>
 export type History = {
   book: Book
   steps: Step[]
   position: number
   merging: { key: string; at: number; before: Book } | null
   analysed?: Analyses
-  scored?: Record<Id, AiScore>
+  scored?: Record<Id, Scored>
 }
 export type EditOptions = {
   name?: string
@@ -46,17 +47,12 @@ export function edit(
   }
 }
 
-function withScores(book: Book, scored: Record<Id, AiScore>): Book {
+function withScores(book: Book, scored: Record<Id, Scored>): Book {
   const missing = Object.entries(scored).filter(([id]) => {
     const photo = book.photos[id]
-    return photo && !photo.aiScore
+    return photo && !photo.aiScore && !photo.aiTried
   })
-  return missing.length
-    ? withPhotos(
-        book,
-        missing.map(([id, aiScore]) => [id, { aiScore }]),
-      )
-    : book
+  return missing.length ? withPhotos(book, missing) : book
 }
 
 export function jump(history: History, to: number): History {
@@ -105,7 +101,9 @@ export function changePhotosQuietly(history: History, photos: Record<Id, Partial
     scored: {
       ...history.scored,
       ...Object.fromEntries(
-        changes.flatMap(([id, { aiScore }]) => (aiScore ? [[id, aiScore]] : [])),
+        changes.flatMap(([id, { aiScore, aiTried }]): [Id, Scored][] =>
+          aiScore ? [[id, { aiScore }]] : aiTried ? [[id, { aiTried }]] : [],
+        ),
       ),
     },
     merging: merging && {

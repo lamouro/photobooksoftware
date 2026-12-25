@@ -117,3 +117,8 @@ test('the scores decide which photos a sorted book holds', () => {
   for (const { id } of best) expect(picked).toContain(id)
   expect(draftBook(book, { ...choices, picked }).placed.toSorted()).toEqual(picked.toSorted())
 })
+
+test('a photo that was tried without a score is not sent again', () => {
+  const photos = [photo(1), photo(2, { aiTried: true }), photo(3, looked(40))]
+  expect(unscored(photos)).toEqual(['photo-1'])
+})

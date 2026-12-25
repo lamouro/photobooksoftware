@@ -31,7 +31,12 @@ type Kind = {
   align?: ParagraphLook['align'] | null
   list?: ParagraphLook['list']
 }
-type Open = Kind & { runs: { text: string; marks: Marks }[]; newPage: boolean; picture?: number }
+type Open = Kind & {
+  runs: { text: string; marks: Marks }[]
+  hasWords: boolean
+  newPage: boolean
+  picture?: number
+}
 
 const boldWeight = 700
 const mostText = 8_000_000
@@ -49,7 +54,7 @@ const lookOf = ({ bold, italic, underline, capitals, baseline }: Marks): Partial
   ...(baseline && baseline !== 'normal' && { baseline }),
 })
 
-const fresh = (): Open => ({ runs: [], newPage: false })
+const fresh = (): Open => ({ runs: [], hasWords: false, newPage: false })
 
 export class Draft {
   readonly leftOut: ImportedText['leftOut'] = {}
@@ -68,6 +73,7 @@ export class Draft {
     if (!kept) return
     this.weigh(kept.length + weights.run)
     this.open.runs.push({ text: kept, marks })
+    this.open.hasWords ||= kept.trim() !== ''
   }
 
   addPicture(bytes: Uint8Array): void {
@@ -86,7 +92,7 @@ export class Draft {
     const { newPage } = this.open
     const isOnlyBreak = newPage && !this.hasContent(this.open)
     const parts = isOnlyBreak ? this.parts : [...this.parts, this.open]
-    this.done.push(...parts.map((part) => ({ ...part, ...kind })))
+    for (const part of parts) this.done.push({ ...part, ...kind })
     this.parts = []
     this.open = { ...fresh(), newPage: isOnlyBreak }
   }
@@ -113,8 +119,7 @@ export class Draft {
     this.open = fresh()
   }
 
-  private hasContent = ({ runs, picture }: Open) =>
-    picture !== undefined || runs.some(({ text }) => text.trim())
+  private hasContent = ({ hasWords, picture }: Open) => hasWords || picture !== undefined
 
   private paragraph(from: Open, chapterLevel: number): Paragraph {
     const { runs, level, align, list, newPage, picture } = from

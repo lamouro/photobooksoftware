@@ -143,6 +143,58 @@ describe('hostile and broken files', { timeout: 60_000 }, () => {
     expect(performance.now() - start).toBeLessThan(5000)
   })
 
+  test('page breaks without words and with one word each are read in a straight line', () => {
+    const start = performance.now()
+    const blank = readText(rtf(`{\\rtf1 ${'\\page\\~'.repeat(100_000)}The end}`))
+    expect(blank.paragraphs.map(({ look }) => look)).toEqual([{ newPage: true }])
+    const breaks = '<w:r><w:br w:type="page"/><w:t> </w:t></w:r>'.repeat(100_000)
+    expect(readText(word(`<w:p>${breaks}<w:r><w:t>a</w:t></w:r></w:p>`)).paragraphs).toHaveLength(1)
+    const full = readText(rtf(`{\\rtf1 ${'\\page a'.repeat(200_000)}}`))
+    expect(full.paragraphs).toHaveLength(200_000)
+    expect(performance.now() - start).toBeLessThan(15_000)
+  })
+
+  test('empty pieces of text and empty paragraphs under a chain of styles are read in a straight line', () => {
+    const chain = Array.from(
+      { length: 64 },
+      (_, at) =>
+        `<w:style w:styleId="s${at}"><w:basedOn w:val="s${at + 1}"/><w:pPr>${'<w:x/>'.repeat(14)}</w:pPr><w:rPr>${'<w:x/>'.repeat(14)}</w:rPr></w:style>`,
+    )
+    const styles = {
+      'word/styles.xml': `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${chain.join('')}</w:styles>`,
+    }
+    const start = performance.now()
+    const look = '<w:pPr><w:pStyle w:val="s0"/></w:pPr>'
+    const end = '<w:r><w:t>a</w:t></w:r></w:p>'
+    for (const body of [
+      `<w:p>${look}${'<w:r/>'.repeat(1_500_000)}${end}`,
+      `<w:p>${'<w:r><w:rPr><w:rStyle w:val="s0"/></w:rPr></w:r>'.repeat(400_000)}${end}`,
+      `${`<w:p>${look}</w:p>`.repeat(300_000)}<w:p>${end}`,
+    ]) {
+      expect(readText(word(body, styles)).paragraphs.at(-1)?.runs).toEqual([{ text: 'a' }])
+    }
+    expect(performance.now() - start).toBeLessThan(30_000)
+  })
+
+  test('the nearest style decides, and what it leaves open comes from the ones it follows', () => {
+    const styles = {
+      'word/styles.xml': `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:style w:styleId="base"><w:pPr><w:jc w:val="center"/><w:pageBreakBefore/></w:pPr><w:rPr><w:b/><w:i/></w:rPr></w:style>
+        <w:style w:styleId="near"><w:basedOn w:val="base"/><w:pPr><w:pageBreakBefore w:val="0"/></w:pPr><w:rPr><w:b w:val="0"/></w:rPr></w:style></w:styles>`,
+    }
+    const { paragraphs } = readText(
+      word(
+        '<w:p><w:r><w:t>a</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="near"/></w:pPr><w:r><w:t>b</w:t></w:r></w:p>',
+        styles,
+      ),
+    )
+    expect(paragraphs[1]).toEqual({
+      styleId: 'body',
+      look: { align: 'center' },
+      runs: [{ text: 'b', look: { italic: true } }],
+    })
+  })
+
   test.each(['left', 'justify'] as const)(
     '400 KB without a space is laid out in a straight line, %s',
     async (align) => {

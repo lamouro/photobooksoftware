@@ -5,7 +5,16 @@ import photos from '../sample/photos.json' with { type: 'json' }
 import { BookFile } from '../src/main/books/book-file.ts'
 import { pages } from '../src/renderer/help/pages.ts'
 import { helpText } from '../src/renderer/help/text.ts'
-import { bookPath, capture, dropFiles, makeInWindow, newWindow, start, test } from './app.ts'
+import {
+  bookPath,
+  capture,
+  closeWindow,
+  dropFiles,
+  makeInWindow,
+  newWindow,
+  start,
+  test,
+} from './app.ts'
 import { choose, openPageSettings } from './reach.ts'
 
 const slow = { timeout: 30_000 }
@@ -197,7 +206,8 @@ test('the tour shows once beside its buttons and comes back from Help', async ({
     const beside = page.getByRole('button', { name: button, exact: true })
     const target = button === 'Layouts' ? page.getByRole('tab', { name: button }) : beside.last()
     const [tip, near] = [await tour.boundingBox(), await target.boundingBox()]
-    expect(Math.abs(tip!.y - near!.y - near!.height)).toBeLessThan(16)
+    const gap = index ? tip!.y - near!.y - near!.height : near!.y - tip!.y - tip!.height
+    expect(Math.abs(gap)).toBeLessThan(16)
     expect(tip!.x).toBeLessThan(near!.x + near!.width)
     expect(tip!.x + tip!.width).toBeGreaterThan(near!.x)
     await capture(page, `tour-${index + 1}`)
@@ -231,4 +241,34 @@ test('the Help window has every page and works offline', async ({ started: { app
   await home.evaluate(() => window.home.showHelp('crop'))
   await expect(help.getByRole('heading', { level: 2 })).toHaveText('Crop a photo')
   expect(app.windows()).toHaveLength(2)
+})
+
+test('no tour tip covers the card of an empty book', async ({ started: { app, home } }) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [1100, 700],
+    [1920, 1040],
+  ] as const) {
+    await home.evaluate(() => window.settings.change({ tourDone: false }))
+    const page = await makeInWindow({ app, home }, `Trip ${width}`)
+    const frame = await app.browserWindow(page)
+    await frame.evaluate((shown, size) => shown.setSize(...size), [width, height] as [
+      number,
+      number,
+    ])
+    await expect.poll(() => page.evaluate(() => outerWidth)).toBe(width)
+    const tour = page.getByRole('group', { name: helpText.tour })
+    for (const { words } of helpText.tips) {
+      await expect(tour).toContainText(words)
+      const tip = (await tour.boundingBox())!
+      for (const part of await page.locator('.start-card > *').all()) {
+        const box = (await part.boundingBox())!
+        const across = Math.min(tip.x + tip.width, box.x + box.width) - Math.max(tip.x, box.x)
+        const down = Math.min(tip.y + tip.height, box.y + box.height) - Math.max(tip.y, box.y)
+        expect(Math.min(across, down), `${width}: ${words}`).toBeLessThanOrEqual(0)
+      }
+      await tour.getByRole('button').last().click()
+    }
+    await closeWindow(app, page)
+  }
 })

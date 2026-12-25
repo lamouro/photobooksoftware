@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
 import { Message } from '../../ui/Messages.tsx'
 import { DraftDialog, type Place } from './DraftDialog.tsx'
-import { draftWith, hasPages, unlocked } from './drafting.ts'
+import { draftWith, hasPages, photosChosen, unlocked } from './drafting.ts'
 import { text } from './draft-text.ts'
 import { spineNote } from './desk.ts'
 import {
@@ -59,13 +59,12 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
   }
 
   function open(at: number | null) {
-    const chosen = [...selection.current].filter((id) => book.photos[id])
     setChoices((old) => ({
       ...old,
       into: 'replace',
       after: null,
       theme: book.theme ?? old.theme,
-      photoIds: chosen.length ? chosen : null,
+      photoIds: photosChosen(book, selection.current),
       seed: 1,
     }))
     setPlace('book')

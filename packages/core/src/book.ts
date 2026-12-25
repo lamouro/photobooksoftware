@@ -216,6 +216,7 @@ export type Photo = {
   sourceFile?: { bytes: number; modified: number }
   enhance?: number
   aiScore?: AiScore
+  aiTried?: boolean
 }
 
 export type AiScore = { score: number; reason: string }

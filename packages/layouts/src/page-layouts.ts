@@ -1,3 +1,4 @@
+import { findLayout } from './layout.ts'
 import { caption, field, fullBleed, grid, makeLayouts, oval, photo, text } from './slots.ts'
 
 const words = makeLayouts('page', {
@@ -353,3 +354,5 @@ export const pageLayouts = [
   ...many,
   ...contact,
 ]
+
+export const blankLayout = findLayout(pageLayouts, 'blank')!
