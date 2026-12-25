@@ -1,70 +1,19 @@
 import {
   type Book,
-  either,
-  type FieldName,
+  type CustomLayout,
   type Guard,
-  isFlag,
-  isFrameStyle,
-  isId,
-  isListOf,
-  isNumber,
+  isCustomLayout,
   isOneOf,
   isShape,
-  isText as isWords,
   isTheme,
-  isWhole,
+  type LayoutSlot,
   newId,
-  orNull,
   type Page,
   type PageObject,
   type Theme,
 } from '@photobook/core'
-import { boxOf, type Layout, type Share, shareOf, type Slot, spacingOf } from './layout.ts'
+import { boxOf, shareOf, spacingOf } from './layout.ts'
 import { isFrame, isText } from './objects.ts'
-
-export type CustomLayout = Layout & { kind: 'page'; favorite: boolean }
-
-const share = isNumber(-10, 10)
-const isBox: Guard<Share> = (value): value is Share =>
-  isListOf(share, 4)(value) && value.length === 4
-const base = {
-  on: isOneOf('page'),
-  box: isBox,
-  bleed: isFlag,
-  angle: isNumber(-360, 360),
-  overlaps: isFlag,
-}
-const isPhotoSlot = isShape({ ...base, kind: isOneOf('photo'), frame: orNull(isFrameStyle) })
-const isTextSlot = isShape({
-  ...base,
-  kind: isOneOf('text'),
-  styleId: isId,
-  fields: isListOf(
-    isOneOf<FieldName>(
-      'bookTitle',
-      'bookSubtitle',
-      'author',
-      'chapterName',
-      'pageNumber',
-      'photoDate',
-      'photoCaption',
-      'photoFileName',
-    ),
-    10,
-  ),
-  captionOf: orNull(isWhole(0, 100)),
-  panel: isFlag,
-  align: orNull(isOneOf('left', 'center', 'right')),
-  verticalAlign: isOneOf('top', 'middle', 'bottom'),
-  columns: isWhole(1, 4),
-})
-export const isCustomLayout: Guard<CustomLayout> = isShape({
-  id: isId,
-  name: isWords(200),
-  kind: isOneOf('page'),
-  favorite: isFlag,
-  slots: isListOf(either(isPhotoSlot, isTextSlot), 100),
-})
 
 export function layoutFromPage(book: Book, page: Page, name: string): CustomLayout {
   const { gap, margin } = spacingOf(book, page.id)
@@ -79,7 +28,7 @@ export function layoutFromPage(book: Book, page: Page, name: string): CustomLayo
     (object) => !object.hidden && (isFrame(object) || isText(object)),
   )
   const frames = objects.filter(isFrame)
-  const slotFor = (object: PageObject): Slot[] => {
+  const slotFor = (object: PageObject): LayoutSlot[] => {
     const common = {
       on: 'page' as const,
       ...shareOf(boxOf(object), safe, trim, { across: gap, down: isFrame(object) ? gap : 0 }),

@@ -1,0 +1,101 @@
+import { applyCommands, type Book, type Command, type Id, type Layout } from '@photobook/core'
+import { applyLayout, type Applied, type ApplyOptions, photosHeld } from './apply.ts'
+import { photoSlots } from './layout.ts'
+import { facingPages, firstCrop, isFrame, isPartOf, pagesFor } from './objects.ts'
+import { similarPhotos, timeOf } from './quality.ts'
+
+export function trayOf(book: Book, pageIds: Id[]): Id[] {
+  const pages = [book.cover, ...book.pages].filter(({ id }) => pageIds.includes(id))
+  const shown = new Set(pages.flatMap(({ id }) => photosHeld(book, id, 'page')))
+  return [...new Set(pages.flatMap(({ tray }) => tray ?? []))].filter(
+    (id) => !shown.has(id) && Object.hasOwn(book.photos, id),
+  )
+}
+
+const putTray = (book: Book, pageId: Id, tray: Id[]): Command[] => {
+  const now = [book.cover, ...book.pages].find(({ id }) => id === pageId)?.tray ?? []
+  return now.join() === tray.join() ? [] : [{ type: 'changePage', pageId, values: { tray } }]
+}
+
+export function withTray(book: Book, pageIds: Id[], { commands, extra }: Applied): Command[] {
+  const [first, ...rest] = pageIds
+  if (!first || !commands.length) return commands
+  const next = applyCommands(book, commands)
+  const waiting = [...new Set([...trayOf(book, pageIds), ...extra])]
+  const placed = new Set(pageIds.flatMap((id) => photosHeld(next, id, 'page')))
+  return [
+    ...commands,
+    ...putTray(
+      next,
+      first,
+      waiting.filter((id) => !placed.has(id)),
+    ),
+    ...rest.flatMap((id) => putTray(next, id, [])),
+  ]
+}
+
+export function takeFromTray(book: Book, pageIds: Id[], photoId: Id): Command[] {
+  return pageIds.flatMap((id) =>
+    putTray(
+      book,
+      id,
+      trayOf(book, [id]).filter((other) => other !== photoId),
+    ),
+  )
+}
+
+export function layOut(
+  book: Book,
+  pageId: Id,
+  layout: Layout,
+  options: ApplyOptions = {},
+): Command[] {
+  const pageIds = pagesFor(book, pageId, layout.kind).map(({ id }) => id)
+  const room = photoSlots(layout).length - photosHeld(book, pageId, layout.kind).length
+  const more = trayOf(book, pageIds).slice(0, Math.max(0, room))
+  return withTray(book, pageIds, applyLayout(book, pageId, layout, { ...options, more }))
+}
+
+export function fillEmpty(book: Book, pageId: Id): Command[] {
+  const page = pagesFor(book, pageId, 'page')[0]
+  if (!page) return []
+  const facing = facingPages(book, pageId) ?? [page]
+  const near = facing.flatMap(({ id }) => photosHeld(book, id, 'page'))
+  const used = new Set(book.pages.flatMap(({ id }) => photosHeld(book, id, 'page')))
+  const isFree = (id: Id) => !used.has(id) && !book.photos[id]?.hidden
+  const times = near.flatMap((id) => {
+    const photo = book.photos[id]
+    return (photo && timeOf(photo)) ?? []
+  })
+  const distance = (id: Id) => {
+    const photo = book.photos[id]
+    const time = photo && timeOf(photo)
+    return typeof time === 'number'
+      ? Math.min(Infinity, ...times.map((other) => Math.abs(other - time)))
+      : Infinity
+  }
+  const byTime = Object.keys(book.photos)
+    .map((id) => ({ id, away: distance(id) }))
+    .toSorted((a, b) => (a.away === b.away ? 0 : a.away - b.away))
+    .map(({ id }) => id)
+  const wanted = [
+    ...new Set([
+      ...trayOf(
+        book,
+        facing.map(({ id }) => id),
+      ),
+      ...near.flatMap((id) => similarPhotos(book, id)),
+      ...byTime,
+    ]),
+  ].filter(isFree)
+  const objects = page.objects
+    .filter(isFrame)
+    .filter((frame) => !frame.photoId && !frame.locked && !isPartOf(facing, frame))
+    .flatMap((frame, index) => {
+      const photo = book.photos[wanted[index] ?? '']
+      return photo ? [[frame.id, { photoId: photo.id, crop: firstCrop(photo) }] as const] : []
+    })
+  return objects.length
+    ? [{ type: 'changeObjects', pageId, objects: Object.fromEntries(objects) }]
+    : []
+}

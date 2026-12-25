@@ -1,4 +1,4 @@
-import type { SnapKind } from '@photobook/core'
+import type { PanelName, SnapKind } from '@photobook/core'
 
 export const text = {
   home: 'Home',
@@ -34,6 +34,7 @@ export const text = {
     orders.length === 2 ? `Pages ${orders[0]} and ${orders[1]}` : `Page ${orders[0]}`,
   shortPages: (orders: number[]) => orders.join('–'),
   strip: 'Pages',
+  cover: 'Cover',
   nextSpread: 'Next pages (Page Down)',
   previousSpread: 'Previous pages (Page Up)',
   zoom: 'Zoom',
@@ -52,7 +53,16 @@ export const text = {
     bleed: 'Bleed: edge that gets cut off',
     safe: 'Safe area',
     fold: 'Fold',
+    hinge: 'Hinge',
+    barcode: 'Barcode',
   },
+  panels: {
+    backFlap: 'Back flap',
+    back: 'Back',
+    spine: 'Spine',
+    front: 'Front',
+    frontFlap: 'Front flap',
+  } satisfies Record<PanelName, string>,
   snapped: {
     trim: 'Trim',
     bleed: 'Bleed',

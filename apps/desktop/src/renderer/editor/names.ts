@@ -3,10 +3,10 @@ import {
   bounds,
   center,
   type PageObject,
-  pageLeft,
   type Spread,
   spreadObjects,
   spreadPages,
+  trimBox,
 } from '@photobook/core'
 import { text } from './text.ts'
 
@@ -31,12 +31,11 @@ const third = (at: number, size: number) => Math.min(2, Math.max(0, Math.floor((
 
 export function describeObjects(book: Book, spread: Spread) {
   const objects = spreadObjects(book, spread).filter(({ object }) => !object.hidden)
-  const { width, height } = book.spec.trim
   return objects.map(({ object, pageId }) => {
     const alike = objects.filter(({ object: { kind } }) => kind === object.kind)
     const page = spreadPages(spread).find(({ id }) => id === pageId)
     const middle = center(bounds(object))
-    const left = page ? pageLeft(book, page) : 0
+    const { x: left, width, height } = page ? trimBox(book, page) : { x: 0, ...book.spec.trim }
     const place = text.places[third(middle.y, height)]?.[third(middle.x - left, width)] ?? ''
     const index = alike.findIndex(({ object: { id } }) => id === object.id) + 1
     const kind = text.kinds[object.kind]

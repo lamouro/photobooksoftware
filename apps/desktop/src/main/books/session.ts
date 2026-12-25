@@ -276,6 +276,18 @@ export class BookSession {
     return openCopy(this.attached.file, book, this.path, `backup ${time}`, this.shelf)
   }
 
+  async copyWith(change: Change, name: string): Promise<BookSession | NotOpened> {
+    const book = this.changed(change)
+    const { file } = this.attached
+    try {
+      const path = freePath(dirname(this.path), fileNameFor(name))
+      const lostPhotos = await writeCopy(file, book, path, this.shelf)
+      return Object.assign(new BookSession(attach(path, this.shelf), this.shelf), { lostPhotos })
+    } catch (error) {
+      return { opened: false, reason: failureOf(error) === 'full' ? 'full' : 'cannotOpen' }
+    }
+  }
+
   originalsMissing(): Photo[] {
     const needed = photosNeeded(this.book)
     return Object.values(this.book.photos).filter(

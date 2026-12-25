@@ -7,9 +7,12 @@ import type {
   Chapter,
   Color,
   Crop,
+  CustomLayout,
   Edges,
+  FieldName,
   Guide,
   Guides,
+  LayoutShare,
   Line,
   Look,
   Note,
@@ -22,6 +25,7 @@ import type {
   PhotoFrame,
   PrinterProfile,
   Run,
+  RunningHeader,
   Shadow,
   Shape,
   Story,
@@ -148,7 +152,7 @@ const frame = {
   border: orNull(isBorder),
   shadow: orNull(isShadow),
 }
-export const isFrameStyle: Guard<Theme['frame']> = isShape(frame)
+const isFrameStyle: Guard<Theme['frame']> = isShape(frame)
 const isFrame: Guard<PhotoFrame> = isShape({
   ...base,
   ...frame,
@@ -211,7 +215,11 @@ const isPage: Guard<Page> = isShape(
     numberHidden: isFlag,
     objects: isListOf(isPageObject, 10_000),
   },
-  { guides: isListOf(isGuide, 1000), spacing: isShape({ gap: length, margin: length }) },
+  {
+    guides: isListOf(isGuide, 1000),
+    spacing: isShape({ gap: length, margin: length }),
+    tray: isListOf(isId),
+  },
 )
 
 const textLook = {
@@ -241,24 +249,21 @@ export const isStyle: Guard<TextStyle> = isShape({
   text: isTextLook,
   paragraph: isParagraphLook,
 })
+const isField = isOneOf<FieldName>(
+  'bookTitle',
+  'bookSubtitle',
+  'author',
+  'chapterName',
+  'pageNumber',
+  'photoDate',
+  'photoCaption',
+  'photoFileName',
+  'contents',
+)
 const runLook = { look: isPart(textLook) }
 const isRun: Guard<Run> = either(
   isShape({ text: isText(5_000_000) }, runLook),
-  isShape(
-    {
-      field: isOneOf(
-        'bookTitle',
-        'bookSubtitle',
-        'author',
-        'chapterName',
-        'pageNumber',
-        'photoDate',
-        'photoCaption',
-        'photoFileName',
-      ),
-    },
-    runLook,
-  ),
+  isShape({ field: isField }, runLook),
 )
 const isParagraph: Guard<Paragraph> = isShape(
   { styleId: isId, runs: isListOf(isRun) },
@@ -325,6 +330,50 @@ const isPageNumbers: Guard<PageNumbers> = isShape({
   styleId: isId,
 })
 
+const isHeader: Guard<RunningHeader> = isShape({
+  field: isOneOf('bookTitle', 'chapterName'),
+  edge: isOneOf('top', 'bottom'),
+})
+
+const isShare: Guard<LayoutShare> = (value): value is LayoutShare =>
+  isListOf(isNumber(-10, 10), 4)(value) && value.length === 4
+const slot = {
+  on: isOneOf('page'),
+  box: isShare,
+  bleed: isFlag,
+  angle: isNumber(-360, 360),
+  overlaps: isFlag,
+}
+export const isCustomLayout: Guard<CustomLayout> = isShape({
+  id: isId,
+  name: isText(200),
+  kind: isOneOf('page'),
+  favorite: isFlag,
+  slots: isListOf(
+    either(
+      isShape({ ...slot, kind: isOneOf('photo'), frame: orNull(isFrameStyle) }),
+      isShape({
+        ...slot,
+        kind: isOneOf('text'),
+        styleId: isId,
+        fields: isListOf(isField, 10),
+        captionOf: orNull(isWhole(0, 100)),
+        panel: isFlag,
+        align: orNull(isOneOf('left', 'center', 'right')),
+        verticalAlign: isOneOf('top', 'middle', 'bottom'),
+        columns: isWhole(1, 4),
+      }),
+    ),
+    100,
+  ),
+})
+
+const extras = {
+  guides: isGuides,
+  header: orNull(isHeader),
+  layouts: isListOf(isCustomLayout, 1000),
+  endpapers: orNull(isColor),
+}
 const values = {
   title: name,
   subtitle: name,
@@ -339,7 +388,7 @@ const values = {
 }
 
 export const isChange: Guard<Change> = isShape({
-  values: isPart({ ...values, guides: isGuides }),
+  values: isPart({ ...values, ...extras }),
   styles: isRecordOf(orNull(isStyle)),
   stories: isRecordOf(orNull(isStory)),
   photos: isRecordOf(orNull(isPart({ ...photo, ...photoExtras }))),
@@ -358,5 +407,5 @@ export const isBook: Guard<Book> = isShape(
     photos: isRecordOf(isPhoto),
     pages: isListOf(isPage, 10_000),
   },
-  { guides: isGuides },
+  extras,
 )

@@ -1,6 +1,6 @@
-import type { Book, Box, Id, Photo, Side } from '@photobook/core'
+import type { Book, Box, Id, Layout, Photo, Side } from '@photobook/core'
 import { cropLoss } from './apply.ts'
-import { arrange, type Layout, photoSlots, readingOrder } from './layout.ts'
+import { arrange, photoSlots, readingOrder } from './layout.ts'
 
 export type Density = 'airy' | 'balanced' | 'full'
 export type Filled = { layout: Layout | null; photoIds: Id[]; on: 'left' | 'right' | 'both' }

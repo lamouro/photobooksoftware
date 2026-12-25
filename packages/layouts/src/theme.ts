@@ -5,6 +5,7 @@ import {
   type Color,
   type Command,
   type Id,
+  type Layout,
   newId,
   type ObjectValues,
   type Page,
@@ -17,7 +18,7 @@ import {
 } from '@photobook/core'
 import { toRgb } from '@photobook/render'
 import { bleeds } from './apply.ts'
-import { defaultSpacing, findLayout, type Layout } from './layout.ts'
+import { defaultSpacing, findLayout } from './layout.ts'
 import { isFrame, plainStyle } from './objects.ts'
 import { reflow } from './reflow.ts'
 

@@ -8,6 +8,7 @@ import {
   startingGuides,
   writeMeasure,
 } from '@photobook/core'
+import type { ReactNode } from 'react'
 import { MeasureField } from './MeasureField.tsx'
 import { Section } from './Section.tsx'
 import type { EditorSettings } from './settings.ts'
@@ -25,6 +26,7 @@ type Props = {
   onGuidesForAll: (forAll: boolean) => void
   onChange: (commands: Command[], slide?: string) => void
   onMeasurements: () => void
+  children: ReactNode
 }
 
 export function PagePanel({
@@ -36,6 +38,7 @@ export function PagePanel({
   onGuidesForAll,
   onChange,
   onMeasurements,
+  children,
 }: Props) {
   const { locked, grid } = book.guides ?? startingGuides
   const { width, height } = book.spec.trim
@@ -62,6 +65,7 @@ export function PagePanel({
         </p>
         <Button onClick={onMeasurements}>{text.measurements}</Button>
       </Section>
+      {children}
       {precise && (
         <>
           <Section title={text.guideSettings}>

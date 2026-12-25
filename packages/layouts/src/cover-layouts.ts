@@ -1,13 +1,12 @@
-import type { TextSlot } from './layout.ts'
+import type { LayoutShare, TextSlot } from '@photobook/core'
 import { field, fullBleed, makeLayouts, on, oval, photo } from './slots.ts'
-import type { Share } from './layout.ts'
 
 const front = { on: 'front' } as const
-const title = (box: Share, values: Partial<TextSlot> = {}) =>
+const title = (box: LayoutShare, values: Partial<TextSlot> = {}) =>
   field('bookTitle', 'title', box, { ...front, ...values })
-const subtitle = (box: Share, values: Partial<TextSlot> = {}) =>
+const subtitle = (box: LayoutShare, values: Partial<TextSlot> = {}) =>
   field('bookSubtitle', 'subtitle', box, { ...front, ...values })
-const author = (box: Share, values: Partial<TextSlot> = {}) =>
+const author = (box: LayoutShare, values: Partial<TextSlot> = {}) =>
   field('author', 'subtitle', box, { ...front, ...values })
 const low = { verticalAlign: 'bottom' } as const
 const centered = { ...low, align: 'center' } as const

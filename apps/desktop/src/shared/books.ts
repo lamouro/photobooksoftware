@@ -22,6 +22,7 @@ export type OpenReply = OpenedBook | NotOpened
 
 export type MovedReply = SaveReply & { name?: string; lostPhotos?: string[] }
 
+export type BookStart = 'draft'
 export type NewBook = { spec: BookSpec; title: string; author: string }
 
 export const bookChannels = {
@@ -35,6 +36,7 @@ export const bookChannels = {
   restore: 'books:restore',
   compact: 'books:compact',
   close: 'books:close',
+  copyWith: 'books:copy-with',
   show: 'books:show',
   current: 'books:current',
   putCover: 'books:put-cover',
@@ -54,7 +56,8 @@ export type BooksBridge = {
   restore: (sessionId: Id, takenAt: number) => Promise<OpenReply>
   compact: (sessionId: Id) => Promise<{ freed: number; kept: number }>
   close: (sessionId: Id) => Promise<void>
-  show: (sessionId: Id) => Promise<void>
+  copyWith: (sessionId: Id, change: Change, name: string) => Promise<OpenReply>
+  show: (sessionId: Id, start?: BookStart | null) => Promise<void>
   current: () => Promise<OpenedBook | null>
   putCover: (sessionId: Id, picture: Uint8Array | null) => Promise<void>
   showHome: () => Promise<void>

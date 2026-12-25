@@ -1,0 +1,74 @@
+import { expect } from '@playwright/test'
+import { photosOn } from '@photobook/core'
+import { BookFile } from '../src/main/books/book-file.ts'
+import type { Book } from '@photobook/core'
+import { answerDialogs, bookPath, capture, newWindow, test } from './app.ts'
+import { shootHoliday } from './holiday.ts'
+
+const readBook = (path: string): Book => {
+  const file = new BookFile(path, true)
+  const book = file.read(99).book as Book
+  file.close()
+  return book
+}
+
+test('a book is drafted from 40 photos, tried again and taken back', async ({ started }, info) => {
+  const { app, home } = started
+  const paths = await shootHoliday(info.outputPath('camera'), 40)
+  await home.getByRole('button', { name: 'New book' }).first().click()
+  await home.getByLabel('Title').fill('Our summer')
+  await home.getByRole('radio', { name: /Draft it from my photos/ }).check()
+  const page = await newWindow(app, () => home.getByRole('button', { name: 'Create book' }).click())
+  const dialog = page.getByRole('dialog', { name: 'Draft my book' })
+  await expect(dialog.getByText('Add photos to get started')).toBeVisible()
+  await capture(page, 'draft-1-empty')
+  await answerDialogs(app, paths)
+  await dialog.getByRole('button', { name: 'Add photos' }).click()
+  const start = dialog.getByRole('button', { name: 'Draft my book' })
+  await expect(start).toBeEnabled({ timeout: 30_000 })
+  await dialog.getByRole('radio', { name: 'Orchard' }).check()
+  await page.waitForTimeout(500)
+  const plan = dialog.getByText(/^\d+ photos, 3 chapters, about \d+ pages$/)
+  const [photos = '', , pages = ''] = ((await plan.textContent()) ?? '').match(/\d+/g) ?? []
+  expect(Number(photos)).toBeGreaterThan(35)
+  await capture(page, 'draft-2-choices')
+  await start.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText(`Drafted ${pages} pages with ${photos} photos.`)).toBeVisible()
+  await expect(page).toHaveTitle('Our summer – Saved')
+  await page.waitForTimeout(500)
+  await capture(page, 'draft-3-drafted')
+  const drafted = readBook(bookPath(info, 'Our summer'))
+  expect(photosOn(drafted).size).toBe(Number(photos))
+  expect(drafted.theme?.name).toBe('Orchard')
+  for (let turn = 0; turn < 3; turn += 1) {
+    await page.getByRole('button', { name: 'Next pages' }).click()
+  }
+  await page.waitForTimeout(500)
+  await capture(page, 'draft-4-inside')
+
+  await page.getByRole('button', { name: 'Try another' }).click()
+  await expect(page.getByText('Version 2')).toBeVisible()
+  await expect(page).toHaveTitle('Our summer – Saved')
+  expect(readBook(bookPath(info, 'Our summer')).pages).not.toEqual(drafted.pages)
+  await page.getByRole('button', { name: 'Previous version' }).click()
+  await expect(page.getByText('Version 1')).toBeVisible()
+  await expect(page).toHaveTitle('Our summer – Saved')
+  expect(readBook(bookPath(info, 'Our summer')).pages).toEqual(drafted.pages)
+
+  await page.getByRole('button', { name: 'Draft', exact: true }).click()
+  await expect(dialog.getByRole('radio', { name: /A new book/ })).toBeChecked()
+  await page.waitForTimeout(1000)
+  await capture(page, 'draft-5-again')
+  const copy = await newWindow(app, () =>
+    dialog.getByRole('button', { name: 'Draft my book' }).click(),
+  )
+  await expect(copy).toHaveTitle('Our summer – Saved')
+  expect(photosOn(readBook(bookPath(info, 'Our summer (draft)'))).size).toBe(Number(photos))
+
+  await page.keyboard.press('Control+z')
+  await expect(page).toHaveTitle('Our summer – Saved')
+  const undone = readBook(bookPath(info, 'Our summer'))
+  expect(photosOn(undone).size).toBe(0)
+  expect(undone.theme).toBeNull()
+})

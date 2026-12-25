@@ -1,7 +1,9 @@
 import {
+  type Book,
   type BookSize,
   bookSizes,
   type CoverType,
+  createEditor,
   duplicateProfile,
   fitChoices,
   makeSpec,
@@ -12,12 +14,16 @@ import {
   readProfile,
   type SizeId,
   sizeOf,
+  type Theme,
   writeMeasure,
   writeProfile,
 } from '@photobook/core'
-import { type ChangeEvent, type ReactNode, useId, useRef, useState } from 'react'
+import { applyTheme, layouts, themes } from '@photobook/layouts'
+import { type ChangeEvent, type ReactNode, useId, useMemo, useRef, useState } from 'react'
 import type { OpenedBook } from '../../shared/books.ts'
 import type { Settings } from '../../shared/settings.ts'
+import { rememberTheme, useSavedThemes } from '../editor/design/saved.ts'
+import { ThemeCards } from '../editor/design/ThemeCards.tsx'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Field } from '../ui/Field.tsx'
@@ -35,6 +41,7 @@ type Choices = {
   start: Start
   title: string
   profileId: string
+  themeId: string
 }
 type Props = {
   units: Settings['units']
@@ -49,9 +56,19 @@ const firstChoices: Choices = {
   start: 'draft',
   title: '',
   profileId: 'blurb-style',
+  themeId: 'plain-paper',
 }
 const kept = { choices: firstChoices }
 const largest = Math.max(...bookSizes.flatMap(({ trim }) => [trim.width, trim.height]))
+
+const noPhotos: Book['photos'] = {}
+
+async function withTheme(opened: OpenedBook, theme: Theme): Promise<OpenedBook> {
+  const editor = createEditor(opened.book, (change) => window.books.save(opened.sessionId, change))
+  editor.edit(applyTheme(opened.book, theme, layouts))
+  await editor.flush()
+  return { ...opened, book: editor.state().history.book }
+}
 
 type ChoiceProps = {
   group: string
@@ -85,13 +102,18 @@ export function NewBook({ units, onBack, onCreated }: Props) {
   const [isMeasuring, setMeasuring] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [isCreating, setCreating] = useState(false)
+  const everyTheme = [...themes, ...useSavedThemes()]
   const file = useRef<HTMLInputElement>(null)
   const id = useId()
 
   const profiles = allProfiles(saved)
-  const profile = profiles.find((item) => item.id === choices.profileId) ?? profiles[0]!
-  const { size, cover, paper, start } = choices
-  const spec = makeSpec({ size, cover, paper, profile })
+  const { size, cover, paper, start, profileId } = choices
+  const spec = useMemo(() => {
+    const all = allProfiles(saved)
+    const chosen = all.find((item) => item.id === profileId) ?? all[0]!
+    return makeSpec({ size, cover, paper, profile: chosen })
+  }, [size, cover, paper, saved, profileId])
+  const { profile } = spec
   const { least, most } = pageLimits(spec)
 
   const choose = (values: Partial<Choices>) => {
@@ -109,11 +131,14 @@ export function NewBook({ units, onBack, onCreated }: Props) {
     const reply = await window.books
       .create({ spec, title: choices.title, author: '' })
       .catch(() => null)
-    setCreating(false)
+    const theme = everyTheme.find((item) => item.id === choices.themeId)
     if (reply?.opened) {
+      const opened = start === 'theme' && theme ? await withTheme(reply, theme) : reply
+      if (start === 'theme' && theme) rememberTheme(theme.id)
       kept.choices = firstChoices
-      onCreated(reply, start)
+      onCreated(opened, start)
     } else setProblem(reply?.reason === 'full' ? text.full : text.failed)
+    setCreating(false)
   }
 
   function exportProfile() {
@@ -200,6 +225,17 @@ export function NewBook({ units, onBack, onCreated }: Props) {
                 />
               ))}
             </div>
+            {start === 'theme' && (
+              <ThemeCards
+                label={text.theme}
+                spec={spec}
+                photos={noPhotos}
+                sessionId=""
+                themes={everyTheme}
+                chosen={choices.themeId}
+                onChoose={({ id: themeId }) => choose({ themeId })}
+              />
+            )}
           </li>
         </ol>
         <section className="printer" aria-label={text.printer}>
@@ -207,7 +243,7 @@ export function NewBook({ units, onBack, onCreated }: Props) {
             label={text.profile}
             value={profile.id}
             options={profiles.map((item) => [item.id, item.name])}
-            onChange={(profileId) => choose({ profileId })}
+            onChange={(next) => choose({ profileId: next })}
           />
           <Button onClick={() => setMeasuring(true)}>{text.measurements}</Button>
           <Button kind="quiet" onClick={() => keepProfile(duplicateProfile(profile))}>

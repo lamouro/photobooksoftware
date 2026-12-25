@@ -6,7 +6,7 @@ import {
   type Spread,
   spreadObjects,
   spreadPages,
-  spreadsOf,
+  spreadAt,
   type View,
 } from '@photobook/core'
 import {
@@ -64,7 +64,7 @@ export function StatusBar(props: Props) {
   const { book, spread, spreadIndex, view } = props
   const preview = useSyncExternalStore(props.live.subscribe, props.live.get)
   const live = preview?.commands.length ? applyCommands(book, preview.commands) : book
-  const { low, level } = worstQuality(live, spreadsOf(live)[spreadIndex] ?? spread, props.cropping)
+  const { low, level } = worstQuality(live, spreadAt(live, spreadIndex) ?? spread, props.cropping)
   const QualityIcon = icons[level]
   const last = Math.ceil(book.pages.length / 2)
   return (
@@ -72,10 +72,14 @@ export function StatusBar(props: Props) {
       <IconButton
         icon={ChevronLeft}
         label={text.previousSpread}
-        disabled={spreadIndex === 0}
+        disabled={spreadIndex < 0}
         onClick={() => props.onTurn(-1)}
       />
-      <span>{text.pages(spreadPages(spread).map(({ order }) => order + 1))}</span>
+      <span>
+        {spreadIndex < 0
+          ? text.cover
+          : text.pages(spreadPages(spread).map(({ order }) => order + 1))}
+      </span>
       <IconButton
         icon={ChevronRight}
         label={text.nextSpread}

@@ -14,6 +14,7 @@ export type ImportSummary = {
 }
 export type SourceState = { missing: Id[]; changed: Id[] }
 export type PhotoChanges = Record<Id, Partial<Photo>>
+export type AnalysisProgress = { done: number; total: number }
 
 export const photoChannels = {
   choose: 'photos:choose',
@@ -24,6 +25,9 @@ export const photoChannels = {
   check: 'photos:check',
   find: 'photos:find',
   update: 'photos:update',
+  analyse: 'photos:analyse',
+  analysed: 'photos:analysed',
+  hold: 'photos:hold',
 } as const
 
 export type PhotosBridge = {
@@ -33,6 +37,11 @@ export type PhotosBridge = {
   check: (sessionId: Id) => Promise<SourceState>
   find: (sessionId: Id) => Promise<PhotoChanges | null>
   update: (sessionId: Id, photoId: Id) => Promise<Partial<Photo> | null>
+  analyse: (sessionId: Id) => Promise<Id[]>
+  hold: (sessionId: Id, isHeld: boolean) => Promise<void>
+  onAnalysed: (
+    work: (result: { changes: PhotoChanges; progress: AnalysisProgress }) => void,
+  ) => () => void
   onProgress: (work: (progress: ImportProgress) => void) => () => void
   onAdded: (work: (photos: Photo[]) => void) => () => void
 }

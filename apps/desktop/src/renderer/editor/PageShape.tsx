@@ -5,6 +5,7 @@ import {
   type Id,
   type Page,
   pageLeft,
+  sheetOf,
   type Spread,
   spreadPages,
   type View,
@@ -56,7 +57,7 @@ class Drawings {
       page,
       facing,
       left: pageLeft(book, page),
-      drawing: describePage(book, page, fonts),
+      drawing: describePage(book, page, fonts, sheetOf(book, page)),
     }
     this.known.set(page.id, drawn)
     return drawn

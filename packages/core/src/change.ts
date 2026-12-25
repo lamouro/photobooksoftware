@@ -13,6 +13,9 @@ const valueKeys = [
   'pageNumbers',
   'cover',
   'guides',
+  'header',
+  'layouts',
+  'endpapers',
 ] as const satisfies (keyof Book)[]
 
 export type BookValues = Pick<Book, (typeof valueKeys)[number]>

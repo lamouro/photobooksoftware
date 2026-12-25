@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, nativeTheme, screen } from 'electron'
-import { type Id, isId } from '@photobook/core'
-import { bookChannels, type NotOpened } from '../shared/books.ts'
+import { type Id, isId, isOneOf, orNull } from '@photobook/core'
+import { bookChannels, type BookStart, type NotOpened } from '../shared/books.ts'
 import { homeChannels } from '../shared/home.ts'
 import type { Library } from './books/library.ts'
 import { origin } from './files.ts'
@@ -10,6 +10,7 @@ import { background, isPlacement, placeWindow, smallest } from './placement.ts'
 import type { RecentBooks } from './recent.ts'
 import { handle } from './requests.ts'
 
+const isStart = orNull(isOneOf<BookStart>('draft'))
 const mostCoverBytes = 2_000_000
 
 const isCover = (value: unknown): value is Uint8Array | null =>
@@ -99,7 +100,7 @@ export class Windows {
     return problem
   }
 
-  show(id: Id): void {
+  show(id: Id, start: BookStart | null = null): void {
     const open = this.books.get(id)
     if (open) {
       this.bringForward(open)
@@ -113,7 +114,7 @@ export class Windows {
     this.library.move(id, window.webContents)
     this.recent.put(session.path, session.book, Date.now())
     this.homeChanged()
-    void window.loadURL(`${origin}/index.html`)
+    void window.loadURL(`${origin}/index.html${start ? `#${start}` : ''}`)
   }
 
   async openFile(path: string): Promise<void> {
@@ -128,7 +129,7 @@ export class Windows {
   }
 
   private answerRequests(): void {
-    handle(bookChannels.show, [isId], (_sender, id) => this.show(id))
+    handle(bookChannels.show, [isId, isStart], (_sender, id, start) => this.show(id, start))
     handle(bookChannels.current, [], (sender) =>
       sender === this.home?.webContents ? null : this.library.shownIn(sender),
     )

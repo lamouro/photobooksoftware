@@ -65,15 +65,17 @@
 }
 
 .editor-center {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   background: var(--canvas);
 }
 
 .editor-canvas {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -206,33 +208,6 @@
 
 .layers input:hover {
   border-color: var(--control-line);
-}
-
-.page-strip {
-  display: flex;
-  flex: none;
-  gap: var(--space-1);
-  overflow-x: auto;
-  padding: var(--space-2);
-  border-top: 1px solid var(--line);
-  background: var(--surface-2);
-}
-
-.page-strip button {
-  flex: none;
-  min-width: calc(var(--target) * 2);
-  height: var(--control-height);
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.page-strip button[aria-current] {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  font-weight: 600;
 }
 
 .icon-button[aria-pressed='true'] {

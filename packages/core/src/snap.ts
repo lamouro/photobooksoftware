@@ -1,6 +1,7 @@
 import type { Book, Box, Grid, Id, Page } from './book.ts'
 import { bounds } from './boxes.ts'
-import { bleedBox, pageSheet } from './sheet.ts'
+import { coverGeometry, sheetOf } from './cover.ts'
+import { bleedBox } from './sheet.ts'
 import { pageLeft, safeBox, type Spread, spreadObjects, spreadPages, trimBox } from './spread.ts'
 
 export type Axis = 'x' | 'y'
@@ -58,10 +59,18 @@ export function snapTargets(book: Book, spread: Spread, moving: Id[], to: SnapTo
   const { all = [], grid = null } = book.guides ?? {}
   const addPage = (page: Page) => {
     const trim = trimBox(book, page)
-    const bleed = bleedBox(pageSheet(book, page))
+    const bleed = bleedBox(sheetOf(book, page))
     if (grid?.shown && to.grid) for (const box of gridBoxes(trim, grid)) addEdges(box, 'grid')
     if (!to.guides) return
     if (spread.left && spread.right) add('x', 0, 'fold', trim)
+    if (page.kind === 'cover') {
+      const { panels, safe, shown } = coverGeometry(book)
+      for (const name of shown) {
+        add('x', panels[name].x, 'fold', trim)
+        addEdges(safe[name], 'safe')
+      }
+      addMiddle(panels.front, 'center')
+    }
     addEdges(trim, 'trim')
     addMiddle(trim, 'center')
     addEdges(safeBox(book, page), 'safe')

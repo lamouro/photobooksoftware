@@ -1,12 +1,14 @@
 import {
   type Book,
   type Box,
-  type FieldName,
   type Id,
+  type Layout,
+  type LayoutArea,
+  type LayoutShare,
+  type LayoutSlot,
   type PageObject,
+  type PhotoSlot,
   type Spacing,
-  type TextBox,
-  type Theme,
   bleedBox,
   pageSheet,
   type Sheet,
@@ -14,28 +16,10 @@ import {
 } from '@photobook/core'
 import { facingPages } from './objects.ts'
 
-export type Area = 'page' | 'left' | 'right' | 'both' | 'front' | 'back' | 'cover'
-export type Share = [x: number, y: number, width: number, height: number]
-type SlotBase = { on: Area; box: Share; bleed: boolean; angle: number; overlaps: boolean }
-export type PhotoSlot = SlotBase & { kind: 'photo'; frame: Partial<Theme['frame']> | null }
-export type TextSlot = SlotBase & {
-  kind: 'text'
-  styleId: Id
-  fields: FieldName[]
-  captionOf: number | null
-  panel: boolean
-  align: 'left' | 'center' | 'right' | null
-  verticalAlign: TextBox['verticalAlign']
-  columns: number
-}
-export type Slot = PhotoSlot | TextSlot
-export type LayoutKind = 'page' | 'spread' | 'cover'
-export type Layout = { id: Id; name: string; kind: LayoutKind; slots: Slot[] }
-
 type Ground = { sheet: Sheet; left: number; pageId: Id }
 type Room = { safe: Box; bleed: Box; grounds: Ground[] }
 export type Part = { pageId: Id; box: Box }
-export type Placement = { slot: Slot; whole: Box; parts: Part[] }
+export type Placement = { slot: LayoutSlot; whole: Box; parts: Part[] }
 
 const usualSide = 576
 const usualSpacing = { gap: 9, margin: 36 }
@@ -43,13 +27,15 @@ const usualSpacing = { gap: 9, margin: 36 }
 export const photoSlots = ({ slots }: Layout): PhotoSlot[] =>
   slots.filter((slot) => slot.kind === 'photo')
 
-export function defaultSpacing({ spec, theme, pageNumbers, styles }: Book): Spacing {
+export function defaultSpacing({ spec, theme, pageNumbers, header, styles }: Book): Spacing {
   const { trim, profile } = spec
   const scale = Math.min(trim.width, trim.height) / usualSide
   const { gap, margin = usualSpacing.margin } = theme ?? usualSpacing
   const number = styles[pageNumbers.styleId]
   const numberRoom =
-    pageNumbers.shown && number ? number.text.size * number.paragraph.lineSpacing + 6 : 0
+    (pageNumbers.shown || header) && number
+      ? number.text.size * number.paragraph.lineSpacing + 6
+      : 0
   return {
     gap: gap * scale,
     margin: Math.max(margin * scale, profile.safeMargin + numberRoom),
@@ -66,7 +52,7 @@ const inside = ({ width, height }: Sheet['trim'], margin: number): Box => ({
   height: height - 2 * margin,
 })
 
-function roomFor(book: Book, pageId: Id, area: Area, asked: number): Room {
+function roomFor(book: Book, pageId: Id, area: LayoutArea, asked: number): Room {
   const { trim, profile } = book.spec
   const most = Math.min(trim.width, trim.height) / 3
   const margin = Math.min(most, Math.max(asked, profile.safeMargin))
@@ -118,7 +104,11 @@ function roomFor(book: Book, pageId: Id, area: Area, asked: number): Room {
 const tiny = 1e-6
 const isBetween = (edge: number) => edge > 2 * tiny && edge < 1 - 2 * tiny
 
-function fitted({ kind, box: [x, y, width, height], bleed }: Slot, room: Room, gap: number): Box {
+function fitted(
+  { kind, box: [x, y, width, height], bleed }: LayoutSlot,
+  room: Room,
+  gap: number,
+): Box {
   const place = (edge: number, start: 'x' | 'y', size: 'width' | 'height', side: 1 | -1) => {
     const area = bleed && Math.abs(edge - (side > 0 ? 0 : 1)) < tiny / 2 ? room.bleed : room.safe
     return (
@@ -145,7 +135,7 @@ export function arrange(
   spacing: Spacing = spacingOf(book, pageId),
 ): Placement[] {
   const gap = kind === 'cover' ? defaultSpacing(book).gap : spacing.gap
-  const rooms = new Map<Area, Room>()
+  const rooms = new Map<LayoutArea, Room>()
   return slots.map((slot) => {
     const room = rooms.get(slot.on) ?? roomFor(book, pageId, slot.on, spacing.margin)
     rooms.set(slot.on, room)
@@ -168,7 +158,7 @@ export function shareOf(
   safe: Box,
   trim: Sheet['trim'],
   gap: { across: number; down: number },
-): { box: Share; bleed: boolean } {
+): { box: LayoutShare; bleed: boolean } {
   let bleed = false
   const edgesOf = (
     [from, to]: [number, number],
@@ -194,7 +184,7 @@ export function shareOf(
   return { box: [left, top, right - left, bottom - top], bleed }
 }
 
-const opposite: Partial<Record<Area, Area>> = { left: 'right', right: 'left' }
+const opposite: Partial<Record<LayoutArea, LayoutArea>> = { left: 'right', right: 'left' }
 const mirrorMark = '.mirrored'
 
 export function mirrorLayout(layout: Layout): Layout {
