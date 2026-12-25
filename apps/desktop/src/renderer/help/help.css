@@ -15,7 +15,7 @@
 }
 
 .shortcuts {
-  columns: 2;
+  columns: 3 240px;
   column-gap: var(--space-6);
   font-size: var(--type-13);
 }

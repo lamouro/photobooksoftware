@@ -85,6 +85,10 @@ export const exportText = {
     count === 1
       ? 'Fix 1 problem before printing this book.'
       : `Fix ${count} problems before printing this book.`,
+  missing: (count: number) =>
+    `${photos(count)} can’t be found at full size, so the book can’t be printed yet.`,
+  findPhotos: 'Find photos',
+  showPages: 'Show pages',
   noCover:
     'The cover will be left out, because its measurements aren’t ready. You can export it later.',
   showCheck: 'Open the check',

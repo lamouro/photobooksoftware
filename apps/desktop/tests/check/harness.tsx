@@ -57,6 +57,7 @@ function Screens({ first }: { first: Shown }) {
           check={check}
           beforeExport={beforeExport}
           onShowCheck={() => setShown({ name: 'check' })}
+          onFindPhotos={() => events.push('findPhotos')}
           onNext={(files) => setShown({ name: 'printer', files })}
         />
       )

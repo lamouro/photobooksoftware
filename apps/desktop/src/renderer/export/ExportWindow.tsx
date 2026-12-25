@@ -23,6 +23,7 @@ type Props = {
   first?: Kind
   beforeExport: () => Promise<boolean>
   onShowCheck: () => void
+  onFindPhotos?: (() => void) | undefined
   onNext: (files: string[]) => void
   onClose: () => void
 }
@@ -72,6 +73,7 @@ export function ExportWindow(props: Props) {
     first = book.wall ? 'wall' : 'print',
     beforeExport,
     onShowCheck,
+    onFindPhotos,
     onNext,
     onClose,
   } = props
@@ -86,6 +88,8 @@ export function ExportWindow(props: Props) {
   const blocks = (what: 'print' | 'cover') =>
     (check.warnings ?? []).filter(({ blocks: found }) => found === what).length
   const problems = blocks('print')
+  const missing = (check.warnings ?? []).filter(({ help }) => help === 'findPhotos').length
+  const others = problems - missing
   const hasCover = isCoverReady(book) && blocks('cover') === 0
   const choices = choicesFor(kind, options, hasCover)
   const { run, closing, start, reset } = useRun(beforeExport, () =>
@@ -204,8 +208,14 @@ export function ExportWindow(props: Props) {
     >
       <Choices legend={text.what} value={kind} options={offered} onChange={setKind} />
       {isChecked && check.failed && <Banner kind="warn" message={text.checkFailed} />}
-      {isChecked && problems > 0 && (
-        <Banner kind="bad" message={text.blocked(problems)}>
+      {isChecked && missing > 0 && (
+        <Banner kind="bad" message={text.missing(missing)}>
+          {onFindPhotos && <Button onClick={onFindPhotos}>{text.findPhotos}</Button>}
+          <Button onClick={onShowCheck}>{text.showPages}</Button>
+        </Banner>
+      )}
+      {isChecked && others > 0 && (
+        <Banner kind="bad" message={text.blocked(others)}>
           <Button onClick={onShowCheck}>{text.showCheck}</Button>
         </Banner>
       )}

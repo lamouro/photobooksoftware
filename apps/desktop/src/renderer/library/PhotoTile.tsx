@@ -36,13 +36,15 @@ function marksOf({ photo, missing, changed }: Pick<Props, 'photo' | 'missing' | 
 }
 
 export const PhotoTile = memo(function PhotoTile(props: Props) {
-  const { photo, sessionId, uses, selected, active, missing, onPick, onOpen, onDrag } = props
+  const { photo, sessionId, uses, selected, active, missing, onPick, onOpen, onDrag, onShowUse } =
+    props
   const { id, name, favorite, rating } = photo
   const [mark] = marksOf(props)
   const label = [
     name,
     ...(favorite ? [text.favorite] : []),
     ...(rating ? [text.stars(rating)] : []),
+    ...(uses ? [text.usedTimes(uses)] : []),
     ...marksOf(props),
   ].join(', ')
   return (
@@ -57,7 +59,10 @@ export const PhotoTile = memo(function PhotoTile(props: Props) {
       title={name}
       className={active ? 'photo-tile photo-active' : 'photo-tile'}
       draggable
-      onClick={(event) => onPick(id, event)}
+      onClick={(event) => {
+        if ((event.target as Element).closest('.photo-uses')) onShowUse(id)
+        else onPick(id, event)
+      }}
       onDoubleClick={() => onOpen(id)}
       onKeyDown={() => {}}
       onDragStart={(event) => onDrag(id, event)}
@@ -68,7 +73,7 @@ export const PhotoTile = memo(function PhotoTile(props: Props) {
         decoding="async"
         draggable={false}
       />
-      <span className="photo-facts">
+      <span aria-hidden className="photo-facts">
         {favorite && <Heart aria-hidden className="photo-icon photo-favorite" />}
         {rating > 0 && (
           <>
@@ -78,19 +83,9 @@ export const PhotoTile = memo(function PhotoTile(props: Props) {
         )}
       </span>
       {uses > 0 && (
-        <button
-          type="button"
-          tabIndex={-1}
-          className="photo-uses"
-          aria-label={text.timesUsed(uses)}
-          title={text.timesUsed(uses)}
-          onClick={(event) => {
-            event.stopPropagation()
-            props.onShowUse(id)
-          }}
-        >
+        <span aria-hidden className="photo-uses" title={text.timesUsed(uses)}>
           {uses}
-        </button>
+        </span>
       )}
       {mark && (
         <span className="photo-mark">

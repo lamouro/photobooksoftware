@@ -15,7 +15,7 @@ export const fixNames = {
   extend: 'Extend to bleed',
 }
 
-export const messages = {
+const sentences = {
   pageCount: (problem: string) => `${problem}.`,
   photoMissing: (name: string) =>
     `“${name}” can’t be found at full size, so the book can’t be printed yet.`,
@@ -32,7 +32,7 @@ export const messages = {
     `The font ${family} can’t be put in a print file. Choose another font.`,
   overflow: 'This text is longer than its box.',
   poorPhoto: (density: number) =>
-    `This photo is small for this space and will look soft in print (${density} DPI).`,
+    `This photo is small for this space and may look soft in print. It has ${density} DPI.`,
   fairPhoto: (density: number) => `This photo may look a little soft in print (${density} DPI).`,
   textAtEdge: 'This text is very close to an edge and may be cut off.',
   textAtFold: 'This text runs into the fold.',
@@ -60,3 +60,26 @@ export const messages = {
   missingCharacter: (characters: string) =>
     `${characters} can’t be drawn with the fonts in the app. Look at how this prints.`,
 }
+
+export type Message = { key: string; facts: unknown[]; text: string }
+type Told<Sentence> = Sentence extends (...facts: infer Facts) => string
+  ? (...facts: Facts) => Message
+  : Message
+
+export const messages = Object.fromEntries(
+  Object.entries(sentences).map(([key, sentence]) => [
+    key,
+    typeof sentence === 'string'
+      ? { key, facts: [], text: sentence }
+      : (...facts: never[]) => ({
+          key,
+          facts,
+          text: (sentence as (...all: never[]) => string)(...facts),
+        }),
+  ]),
+) as unknown as { [Key in keyof typeof sentences]: Told<(typeof sentences)[Key]> }
+
+export const formerText = ({ key, facts, text }: Message): string =>
+  key === 'poorPhoto'
+    ? `This photo is small for this space and will look soft in print (${String(facts[0])} DPI).`
+    : text

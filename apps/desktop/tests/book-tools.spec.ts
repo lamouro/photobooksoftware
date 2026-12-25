@@ -30,7 +30,7 @@ test('the File menu compacts, copies, prints and restores', async ({ started }, 
   await page.getByRole('button', { name: 'Add photos' }).last().click()
   const photo = page.getByRole('option', { name: 'IMG_1.jpg' })
   await photo.dragTo(page.getByRole('application'))
-  await expect(photo.getByRole('button', { name: /^Used 1 time/ })).toBeVisible()
+  await expect(photo.getByTitle(/^Used 1 time/)).toBeVisible()
   await expect(page).toHaveTitle('Trip – Saved')
   await page.getByRole('button', { name: 'File', exact: true }).click()
   await capture(page, 'book-file-menu')

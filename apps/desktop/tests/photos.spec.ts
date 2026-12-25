@@ -104,7 +104,7 @@ test('photos dropped on a page are added and placed, and survive losing their fo
   const paths = await shoot(folder, 3)
   const book = await makeInWindow(started, 'Trip')
   await dropFiles(book, book.getByRole('application'), paths.slice(0, 1))
-  await expect(book.getByRole('button', { name: 'Used 1 time. Show the page' })).toBeVisible()
+  await expect(book.getByTitle('Used 1 time. Show the page')).toBeVisible()
   await answerDialogs(app, paths)
   await book.getByRole('button', { name: 'Add photos' }).click()
   await expectPhotos(book, 3)
@@ -130,7 +130,7 @@ test('a dropped photo is placed even when its record arrives after the summary',
     }
   })
   await dropFiles(book, book.getByRole('application'), paths)
-  await expect(book.getByRole('button', { name: 'Used 1 time. Show the page' })).toHaveCount(12)
+  await expect(book.getByTitle('Used 1 time. Show the page')).toHaveCount(12)
 })
 
 test('cancel keeps what has finished, and closing the book stops the work', async ({
@@ -315,7 +315,7 @@ for (const scale of [1, 2]) {
       const firstPage = book
         .getByRole('navigation', { name: 'Pages' })
         .getByRole('button', { name: 'Page 1', exact: true })
-      const used = book.getByRole('button', { name: 'Used 1 time. Show the page' })
+      const used = book.getByTitle('Used 1 time. Show the page')
       await expect(used).toBeVisible()
       await book.getByRole('button', { name: 'Next pages' }).click()
       await expect(firstPage).not.toHaveAttribute('aria-current')

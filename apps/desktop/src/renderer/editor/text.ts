@@ -40,8 +40,7 @@ export const text = {
       ? `Pages ${pages.map(({ order }) => order + 1).join(' and ')}`
       : names.join(', ')
   },
-  shortPages: (pages: Page[]) =>
-    pages.map(({ kind, order }) => (kind === 'inside' ? 'Inside' : order + 1)).join('–'),
+  shortPages: (pages: Page[]): string => text.pages(pages).replace(/^Pages? /, ''),
   strip: 'Pages',
   cover: 'Cover',
   nextSpread: 'Next pages (Page Down)',
@@ -86,7 +85,7 @@ export const text = {
   quality: {
     good: (dpi: number) => `${dpi} DPI, prints well`,
     fair: (dpi: number) => `${dpi} DPI, may look a little soft`,
-    poor: (dpi: number) => `${dpi} DPI, will look soft in print`,
+    poor: (dpi: number) => `${dpi} DPI, may look soft in print`,
   },
   lowQuality: (count: number) =>
     count === 1 ? '1 photo may look soft' : `${count} photos may look soft`,

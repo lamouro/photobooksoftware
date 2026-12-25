@@ -141,7 +141,8 @@ export const pages: HelpPage[] = [
   {
     id: 'kinds',
     title: 'Other formats',
-    about: 'Magazines, notebooks and wall art are at the end of the sizes when you press *New book*.',
+    about:
+      'Magazines, notebooks and wall art are at the end of the sizes when you press *New book*.',
     steps: [
       'For a magazine, choose *Magazine, 8.5 × 11 in*. Its title, issue number and date go on the cover, and the covers are printed inside too.',
       'For a notebook or planner, choose one of the notebooks. In the book, choose lines, dots, a grid, weeks or days under *Every page is*. A planner can start on any day.',

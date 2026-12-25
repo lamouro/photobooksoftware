@@ -10,11 +10,6 @@ const slow = { timeout: 60_000 }
 
 type Checker = { run: (options: object) => Promise<AxeResults> }
 
-const accepted: Record<string, RegExp> = {
-  'nested-interactive': /^<div id="photo-[^>]* role="option"/,
-  'label-content-name-mismatch': /^<(div id="photo-|button type="button" class="strip-page")/,
-}
-
 const lineOf = (tab: Locator) =>
   tab.evaluate((element) => getComputedStyle(element).borderBottomColor)
 
@@ -49,12 +44,10 @@ async function problemsOn(page: Page, screen: string): Promise<string[]> {
     )
     found.push(
       ...violations.flatMap(({ id, nodes }) =>
-        nodes
-          .filter(({ html }) => !accepted[id]?.test(html))
-          .map(
-            ({ html, any }) =>
-              `${screen}, ${colorScheme}: ${id}: ${html.slice(0, 140)} ${any[0]?.message.slice(0, 160) ?? ''}`,
-          ),
+        nodes.map(
+          ({ html, any }) =>
+            `${screen}, ${colorScheme}: ${id}: ${html.slice(0, 140)} ${any[0]?.message.slice(0, 160) ?? ''}`,
+        ),
       ),
     )
   }
@@ -148,6 +141,7 @@ test('every screen passes the automatic checks in both themes', async ({ started
   for (const name of [
     'Send to a printer',
     'Print at home',
+    'Check a PDF',
     'Restore a backup',
     'Compact this book',
   ]) {
@@ -159,6 +153,13 @@ test('every screen passes the automatic checks in both themes', async ({ started
   }
   await page.keyboard.press('F1')
   await look(page, 'Shortcuts')
+  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: 'Photos' }).click()
+  await page.getByRole('button', { name: 'Add from a phone' }).click()
+  await look(page, 'Phone, before')
+  await page.getByRole('button', { name: 'Show the code' }).click()
+  await look(page, 'Phone, code')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await home.bringToFront()
   await look(home, 'Home, with a book')
   expect([...new Set(problems)]).toEqual([])

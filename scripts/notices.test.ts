@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from 'vitest'
-import { isAllowed, licenseProblems, shippedPackages } from './notices.ts'
+import { isAllowed, licenseProblems, lockedPackages, shippedPackages } from './notices.ts'
 
 test.each([
   'MIT',
@@ -44,6 +44,13 @@ test('a shipped part with an unfit or missing license is named', () => {
     'node_modules/copyleft has a license that does not fit: GPL-3.0-only',
     'apps/desktop/node_modules/silent has a license that does not fit: none',
   ])
+})
+
+test('axe-core stays a test part, because its license may not ship', () => {
+  const packages = lockedPackages()
+  expect(shippedPackages(packages).filter(([path]) => path.endsWith('/axe-core'))).toEqual([])
+  const { dev: _dev, ...shipped } = packages['node_modules/axe-core']!
+  expect(licenseProblems({ 'node_modules/axe-core': shipped })).toHaveLength(1)
 })
 
 test('only parts for 64-bit Windows count as shipped', () => {

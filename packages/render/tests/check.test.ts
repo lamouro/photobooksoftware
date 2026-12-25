@@ -527,6 +527,16 @@ describe('accepting', () => {
       { accepted: false },
     ])
   })
+  test('new wording does not bring back what was accepted under the old wording', () => {
+    const { book: small } = samples.find(({ name }) => name === 'a photo under 150 DPI')!
+    const [soft] = check(small)
+    expect(soft).toMatchObject({ id: 'CHK-7:frame2', accepted: false })
+    expect(soft!.message).toMatch(
+      /^This photo is small for this space and may look soft in print\. It has \d+ DPI\.$/,
+    )
+    const old = { ...small, acceptedWarnings: { 'CHK-7:frame2': '1nn6okh-s16wk1' } }
+    expect(check(old)).toMatchObject([{ check: 'CHK-7', accepted: true }])
+  })
   test('a stop cannot be accepted', () => {
     const broken = withRuns(clean, 5, [{ text: long }])
     const [stop] = check(broken)

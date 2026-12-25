@@ -51,7 +51,7 @@ import {
   type Rgb,
   shareLosingColor,
 } from './colors.ts'
-import { fixNames, messages, names } from './messages.ts'
+import { fixNames, formerText, type Message, messages, names } from './messages.ts'
 
 export type CheckId = `CHK-${number}`
 export type Fix = { name: string; commands: Command[] }
@@ -80,8 +80,9 @@ export type CheckInput = {
 }
 
 type Place = { page: Page; drawing: PageDrawing }
-type Found = Pick<Warning, 'check' | 'message'> &
+type Found = Pick<Warning, 'check'> &
   Partial<Pick<Warning, 'level' | 'tone' | 'blocks' | 'fixes' | 'help'>> & {
+    message: Message
     page?: Page
     object?: PageObject
     key?: string
@@ -623,7 +624,8 @@ export function checkBook(input: CheckInput): Warning[] {
     .map(({ check, message, page, object, key, about, ...rest }): Warning => {
       const { level = 'warning' } = rest
       const id = `${check}:${key ?? object?.id ?? page?.id ?? 'book'}`
-      const state = fingerprint([message, about])
+      const state = fingerprint([message.key, message.facts, about])
+      const known = [state, fingerprint([formerText(message), about])]
       return {
         id,
         check,
@@ -639,11 +641,11 @@ export function checkBook(input: CheckInput): Warning[] {
             : page.kind === 'inside'
               ? names.inside
               : names.page(book.pages.indexOf(page) + 1),
-        message,
+        message: message.text,
         fixes: rest.fixes ?? [],
         help: rest.help ?? null,
         state,
-        accepted: level === 'warning' && book.acceptedWarnings?.[id] === state,
+        accepted: level === 'warning' && known.includes(book.acceptedWarnings?.[id] ?? ''),
       }
     })
     .toSorted((a, b) => levels[a.level] - levels[b.level] || orderOf(a) - orderOf(b))

@@ -1383,7 +1383,9 @@
       ],
       "depends_on": [],
       "strict": false,
-      "replaces_tests": [],
+      "replaces_tests": [
+        "apps/desktop/tests/exports.spec.ts"
+      ],
       "status": "todo"
     },
     {
@@ -1416,7 +1418,11 @@
       ],
       "depends_on": ["T-42"],
       "strict": false,
-      "replaces_tests": [],
+      "replaces_tests": [
+        "apps/desktop/tests/book-tools.spec.ts",
+        "apps/desktop/tests/journey.spec.ts",
+        "apps/desktop/tests/photos.spec.ts"
+      ],
       "status": "todo"
     },
     {

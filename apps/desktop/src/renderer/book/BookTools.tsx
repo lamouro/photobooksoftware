@@ -37,7 +37,7 @@ type Props = {
 export function BookTools(props: Props) {
   const { editor, pageId, check, screen, onScreen, onCompacted, onShowPage, textChoice, onText } =
     props
-  const { sessionId, readOnly, importer } = useBook()
+  const { sessionId, readOnly, importer, sources } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const [files, setFiles] = useState<string[]>([])
   const [problem, setProblem] = useState<NotOpened | null>(null)
@@ -125,6 +125,7 @@ export function BookTools(props: Props) {
           check={check}
           first={screen === 'copy' ? 'copy' : book.wall ? 'wall' : 'print'}
           onShowCheck={() => onScreen('check')}
+          onFindPhotos={readOnly ? undefined : () => void sources.find()}
           onNext={(made) => {
             setFiles(made)
             onScreen(readOnly ? null : 'printer')

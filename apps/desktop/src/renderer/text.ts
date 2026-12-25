@@ -322,6 +322,7 @@ export const text = {
   removeUsedMessage: (pages: string[]) =>
     `Used on: ${pages.join(', ')}. Those places become empty. The files on your PC are not touched.`,
   stars: (rating: number) => count(rating, 'star'),
+  usedTimes: (amount: number) => `Used ${count(amount, 'time')}`,
   timesUsed: (amount: number) => `Used ${count(amount, 'time')}. Show the page`,
   cannotFind: 'Can’t find original',
   changedFile: 'Changed',

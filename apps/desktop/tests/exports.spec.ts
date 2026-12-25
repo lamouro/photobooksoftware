@@ -140,12 +140,14 @@ test('cancel leaves nothing behind', async ({ desk }) => {
 test('problems stop a print, and only the cover when it has no size', async ({ desk }) => {
   const { page } = desk
   await desk.open({ name: 'export' }, { withoutOriginals: true })
-  await expect(page.getByText(/^Fix \d+ problems? before printing/)).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(
+    page.getByText(/^\d+ photos? can’t be found at full size, so the book can’t be printed yet\.$/),
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/^Fix \d+ problem/)).toHaveCount(0)
+  await expect(button(page, 'Find photos')).toBeVisible()
   await expect(button(page, 'Export')).toBeDisabled()
   await capture(page, 'export-blocked')
-  await button(page, 'Open the check').click()
+  await button(page, 'Show pages').click()
   await expect(page.getByRole('complementary', { name: 'Book check' })).toBeVisible()
   await page.evaluate(() => screens.show({ name: 'export' }))
   await choose(page, 'Open in Illustrator')
