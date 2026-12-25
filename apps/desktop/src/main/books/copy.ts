@@ -1,0 +1,88 @@
+import { closeSync, fsyncSync, openSync, renameSync, rmSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { setImmediate } from 'node:timers/promises'
+import { type Book, newId, type Photo } from '@photobook/core'
+import { BookFile, photosNeeded } from './book-file.ts'
+import { takeLock } from './lock.ts'
+import { fingerprintOf, type PhotoKey, type PhotoStore } from './photo-store.ts'
+import { attempt } from './sqlite.ts'
+
+async function readSource({ sourcePath, fingerprint }: Photo): Promise<Uint8Array | undefined> {
+  if (!sourcePath) return undefined
+  const original = await readFile(sourcePath).catch(() => undefined)
+  return original && fingerprintOf(original) === fingerprint ? original : undefined
+}
+
+const isNearby = ({ sourcePath }: Photo) => sourcePath !== null && !/^[\\/]{2}/.test(sourcePath)
+
+export const hasSource = async (photo: Photo): Promise<boolean> =>
+  isNearby(photo) && (await readSource(photo)) !== undefined
+
+export async function storeOriginal(photos: () => PhotoStore, photo: Photo): Promise<boolean> {
+  if (photos().has(photo.fingerprint, 'original')) return true
+  const original = await readSource(photo)
+  if (original) photos().put(photo.fingerprint, { original })
+  return original !== undefined
+}
+
+async function copyPhotos(source: BookFile | undefined, target: BookFile, book: Book) {
+  const needed = photosNeeded(book)
+  const stored = attempt(() => source?.photos.keys()) ?? []
+  const keys = new Map<string, PhotoKey>([
+    ...stored.map((key) => [`${key.fingerprint}/${key.kind}`, key] as const),
+    ...needed,
+  ])
+  for (const { fingerprint, kind } of keys.values()) {
+    const bytes = attempt(() => source?.photos.read(fingerprint, kind))
+    if (bytes) target.photos.put(fingerprint, { [kind]: bytes })
+    await setImmediate()
+  }
+  const lost = new Set<string>()
+  for (const photo of Object.values(book.photos)) {
+    const { fingerprint, name } = photo
+    const isFound = needed.has(`${fingerprint}/original`)
+      ? target.photos.has(fingerprint, 'original') ||
+        (isNearby(photo) && (await storeOriginal(() => target.photos, photo)))
+      : target.photos.has(fingerprint, 'thumbnail') || target.photos.has(fingerprint, 'preview')
+    if (!isFound) lost.add(name)
+  }
+  return [...lost]
+}
+
+function copyBackups(source: BookFile | undefined, target: BookFile): void {
+  for (const backup of attempt(() => source?.backups()) ?? []) {
+    const data = attempt(() => source?.backup(backup.takenAt))
+    if (data) target.putBackup(backup, data)
+  }
+}
+
+export async function writeCopy(
+  source: BookFile | undefined,
+  book: Book,
+  path: string,
+  { format, version }: { format: number; version: string },
+): Promise<string[]> {
+  const lock = takeLock(path)
+  if (typeof lock === 'string') throw new Error(`The new book cannot be written: ${lock}`)
+  const partial = `${path}.partial`
+  let target: BookFile | undefined
+  try {
+    rmSync(partial, { force: true })
+    target = BookFile.create(partial, { ...book, id: newId() }, format, version)
+    const lost = await copyPhotos(source, target, book)
+    copyBackups(source, target)
+    target.close()
+    const handle = openSync(partial, 'r+')
+    fsyncSync(handle)
+    closeSync(handle)
+    rmSync(`${path}-journal`, { force: true })
+    renameSync(partial, path)
+    return lost
+  } catch (error) {
+    target?.close()
+    rmSync(partial, { force: true })
+    throw error
+  } finally {
+    lock.release()
+  }
+}

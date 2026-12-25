@@ -1,0 +1,329 @@
+import type {
+  Album,
+  Background,
+  Book,
+  BookSpec,
+  Border,
+  Chapter,
+  Color,
+  Crop,
+  Edges,
+  Line,
+  Look,
+  Note,
+  Page,
+  PageNumbers,
+  PageObject,
+  Paragraph,
+  ParagraphLook,
+  Photo,
+  PhotoFrame,
+  PrinterProfile,
+  Run,
+  Shadow,
+  Shape,
+  Story,
+  TextBox,
+  TextLook,
+  TextStyle,
+  Theme,
+} from './book.ts'
+import type { Change } from './change.ts'
+import {
+  either,
+  type Guard,
+  isFlag,
+  isId,
+  isListOf,
+  isNumber,
+  isOneOf,
+  isPart,
+  isRecordOf,
+  isShape,
+  isText,
+  isWhole,
+  orNull,
+} from './guards.ts'
+
+const name = isText(1000)
+const length = isNumber(0)
+const share = isNumber(0, 1)
+const shift = isNumber(-1, 1)
+const channel = isNumber(0, 255)
+const ink = isNumber(0, 100)
+
+const isColor: Guard<Color> = either(
+  isShape({ space: isOneOf('rgb'), r: channel, g: channel, b: channel }),
+  isShape({ space: isOneOf('cmyk'), c: ink, m: ink, y: ink, k: ink }),
+)
+
+const isCrop: Guard<Crop> = isShape({
+  x: share,
+  y: share,
+  zoom: isNumber(1, 4),
+  angle: isNumber(),
+  quarterTurns: isOneOf(0, 1, 2, 3),
+  flipX: isFlag,
+  flipY: isFlag,
+  fit: isOneOf('cover', 'whole'),
+})
+
+const isBackground: Guard<Background> = either(
+  isShape({ kind: isOneOf('color'), color: isColor }),
+  either(
+    isShape({ kind: isOneOf('photo'), photoId: isId, fade: share, crop: isCrop }),
+    isShape({ kind: isOneOf('pattern'), pattern: name, colors: isListOf(isColor, 100) }),
+  ),
+)
+
+const size = isShape({ width: length, height: length })
+const isEdges: Guard<Edges> = isShape({
+  top: length,
+  bottom: length,
+  outside: length,
+  inside: length,
+})
+const isPaper = isOneOf('standard', 'premium', 'layflat')
+
+const isProfile: Guard<PrinterProfile> = isShape({
+  id: isId,
+  name,
+  exportedPage: orNull(size),
+  bleed: isEdges,
+  safeMargin: length,
+  hardcoverSafeMargin: length,
+  exportedCover: orNull(size),
+  spineWidth: orNull(length),
+  flapWidth: orNull(length),
+  hingeWidth: orNull(length),
+  coverWrap: orNull(length),
+  enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
+  color: isOneOf('cmyk', 'rgb'),
+  pageFileLimit: length,
+  coverFileLimit: length,
+  spreads: isFlag,
+  cropMarks: isFlag,
+})
+
+export const isSpec: Guard<BookSpec> = isShape({
+  size: isOneOf('5x5', '7x7', '8x10', '10x8', '12x12', '13x11'),
+  trim: size,
+  cover: isOneOf('softcover', 'hardcover', 'dustjacket', 'layflat'),
+  paper: isPaper,
+  profile: isProfile,
+})
+
+const isBorder: Guard<Border> = isShape({
+  width: length,
+  color: isColor,
+  position: isOneOf('inside', 'outside'),
+})
+const isShadow: Guard<Shadow> = isShape({ kind: isOneOf('soft', 'strong'), opacity: share })
+const isLook: Guard<Look> = isShape({
+  filter: isOneOf('none', 'mono', 'warm', 'cool', 'faded'),
+  brightness: shift,
+  contrast: shift,
+  warmth: shift,
+  saturation: shift,
+  enhance: share,
+})
+
+const base = {
+  id: isId,
+  x: isNumber(),
+  y: isNumber(),
+  width: length,
+  height: length,
+  angle: isNumber(),
+  groupId: orNull(isId),
+  locked: isFlag,
+  hidden: isFlag,
+  name: orNull(name),
+}
+const frame = {
+  shape: isOneOf('rectangle', 'rounded', 'oval'),
+  cornerRadius: isNumber(0, 50),
+  border: orNull(isBorder),
+  shadow: orNull(isShadow),
+}
+const isFrame: Guard<PhotoFrame> = isShape({
+  ...base,
+  ...frame,
+  kind: isOneOf('photo'),
+  photoId: orNull(isId),
+  crop: isCrop,
+  look: isLook,
+  background: orNull(isColor),
+  captionId: orNull(isId),
+})
+const isTextBox: Guard<TextBox> = isShape({
+  ...base,
+  kind: isOneOf('text'),
+  storyId: isId,
+  verticalAlign: isOneOf('top', 'middle', 'bottom'),
+  inset: length,
+  background: orNull(isColor),
+  columns: isWhole(1, 100),
+  columnGap: length,
+})
+const isDrawnShape: Guard<Shape> = isShape({
+  ...base,
+  kind: isOneOf('shape'),
+  shape: isOneOf('rectangle', 'oval'),
+  fill: orNull(isColor),
+  border: orNull(isBorder),
+})
+const isLine: Guard<Line> = isShape({
+  ...base,
+  kind: isOneOf('line'),
+  color: isColor,
+  thickness: length,
+})
+const isPageObject: Guard<PageObject> = either(
+  either(isFrame, isTextBox),
+  either(isDrawnShape, isLine),
+)
+
+const isPage: Guard<Page> = isShape({
+  id: isId,
+  kind: isOneOf('page', 'cover'),
+  order: isWhole(0),
+  layoutId: orNull(isId),
+  background: orNull(isBackground),
+  locked: isFlag,
+  numberHidden: isFlag,
+  objects: isListOf(isPageObject, 10_000),
+})
+
+const textLook = {
+  family: name,
+  weight: isNumber(1, 1000),
+  italic: isFlag,
+  size: isNumber(0.1, 10_000),
+  color: isColor,
+  underline: isFlag,
+  capitals: isFlag,
+  baseline: isOneOf('normal', 'raised', 'lowered'),
+  letterSpacing: isNumber(),
+}
+const paragraphLook = {
+  align: isOneOf('left', 'center', 'right', 'justify'),
+  lineSpacing: isNumber(0, 100),
+  spaceBefore: length,
+  spaceAfter: length,
+  firstLineIndent: isNumber(),
+  list: isOneOf('none', 'bullet', 'number'),
+}
+const isTextLook: Guard<TextLook> = isShape(textLook)
+const isParagraphLook: Guard<ParagraphLook> = isShape(paragraphLook)
+const isStyle: Guard<TextStyle> = isShape({
+  id: isId,
+  name,
+  text: isTextLook,
+  paragraph: isParagraphLook,
+})
+const runLook = { look: isPart(textLook) }
+const isRun: Guard<Run> = either(
+  isShape({ text: isText(5_000_000) }, runLook),
+  isShape(
+    {
+      field: isOneOf(
+        'bookTitle',
+        'author',
+        'chapterName',
+        'pageNumber',
+        'photoDate',
+        'photoCaption',
+        'photoFileName',
+      ),
+    },
+    runLook,
+  ),
+)
+const isParagraph: Guard<Paragraph> = isShape(
+  { styleId: isId, runs: isListOf(isRun) },
+  { look: isPart(paragraphLook) },
+)
+const isStory: Guard<Story> = isShape({ id: isId, paragraphs: isListOf(isParagraph) })
+
+const photo = {
+  id: isId,
+  fingerprint: isId,
+  name,
+  sourceKind: isOneOf('file', 'google', 'phone'),
+  sourcePath: orNull(isText(40_000)),
+  width: length,
+  height: length,
+  takenAt: orNull(isText(100)),
+  dateFrom: orNull(isOneOf('photo', 'sidecar', 'filename', 'file', 'person')),
+  location: orNull(isShape({ latitude: isNumber(-90, 90), longitude: isNumber(-180, 180) })),
+  caption: isText(100_000),
+  rating: isNumber(0, 5),
+  favorite: isFlag,
+  hidden: isFlag,
+  analysis: orNull(
+    isShape({
+      sharpness: isNumber(),
+      brightness: isNumber(),
+      lookalike: name,
+      faces: isListOf(
+        isShape({ x: isNumber(), y: isNumber(), width: length, height: length }),
+        10_000,
+      ),
+    }),
+  ),
+}
+export const isPhoto: Guard<Photo> = isShape(photo)
+
+const isTheme: Guard<Theme> = isShape({
+  id: isId,
+  name,
+  colors: isListOf(isColor, 100),
+  background: orNull(isBackground),
+  frame: isShape(frame),
+  gap: length,
+  layoutIds: isListOf(isId),
+})
+const isAlbum: Guard<Album> = isShape({ id: isId, name, photoIds: isListOf(isId) })
+const isChapter: Guard<Chapter> = isShape({ id: isId, name, startPageId: isId })
+const isNote: Guard<Note> = isShape({ id: isId, pageId: isId, text: isText(1_000_000) })
+const isPageNumbers: Guard<PageNumbers> = isShape({
+  shown: isFlag,
+  position: isOneOf('outside', 'center'),
+  edge: isOneOf('top', 'bottom'),
+  start: isWhole(-1_000_000, 1_000_000),
+  styleId: isId,
+})
+
+const values = {
+  title: name,
+  subtitle: name,
+  author: name,
+  spec: isSpec,
+  theme: orNull(isTheme),
+  albums: isListOf(isAlbum),
+  chapters: isListOf(isChapter),
+  notes: isListOf(isNote),
+  pageNumbers: isPageNumbers,
+  cover: isPage,
+}
+
+export const isChange: Guard<Change> = isShape({
+  values: isPart(values),
+  styles: isRecordOf(orNull(isStyle)),
+  stories: isRecordOf(orNull(isStory)),
+  photos: isRecordOf(orNull(isPart(photo))),
+  pages: isRecordOf(orNull(isPage)),
+  pageIds: orNull(isListOf(isId, 10_000)),
+})
+
+export const isBook: Guard<Book> = isShape({
+  ...values,
+  id: isId,
+  createdAt: isText(100),
+  changedAt: isText(100),
+  styles: isRecordOf(isStyle),
+  stories: isRecordOf(isStory),
+  photos: isRecordOf(isPhoto),
+  pages: isListOf(isPage, 10_000),
+})

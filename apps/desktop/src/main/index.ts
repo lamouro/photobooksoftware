@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, ipcMain, Menu, net, protocol, session } from 'electron'
 import { channels } from '../shared/bridge.ts'
+import { Library } from './books/library.ts'
 import { fileFor, isLocal, origin } from './files.ts'
 
 const renderer = join(import.meta.dirname, '../renderer')
@@ -29,7 +30,9 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.on('window-all-closed', () => app.quit())
 
-async function serve(url: string): Promise<Response> {
+async function serve(url: string, library: Library): Promise<Response> {
+  const photo = library.photo(url)
+  if (photo) return photo
   const file = fileFor(renderer, url)
   if (!file) return new Response(null, { status: 404 })
   const found = await net.fetch(pathToFileURL(file).href).catch(() => undefined)
@@ -50,7 +53,7 @@ function closeOff(): void {
   )
 }
 
-async function openHome(): Promise<void> {
+async function openHome(library: Library): Promise<void> {
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -64,18 +67,24 @@ async function openHome(): Promise<void> {
       sandbox: true,
     },
   })
+  library.watch(window)
   window.once('ready-to-show', () => window.show())
   await window.loadURL(`${origin}/index.html`)
 }
 
 async function start(): Promise<void> {
   closeOff()
-  protocol.handle('app', (request) => serve(request.url))
+  const library = new Library(() => ({
+    booksFolder: join(app.getPath('documents'), 'Photo Books'),
+    backupsFolder: join(app.getPath('userData'), 'Backups'),
+    version: app.getVersion(),
+  }))
+  protocol.handle('app', (request) => serve(request.url, library))
   ipcMain.handle(channels.version, (event) => {
     if (!isLocal(event.senderFrame?.url ?? '')) throw new Error('Unknown sender')
     return app.getVersion()
   })
-  await openHome()
+  await openHome(library)
 }
 
 void app.whenReady().then(start)

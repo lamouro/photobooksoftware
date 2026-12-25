@@ -161,7 +161,13 @@
     "playwright.config.ts",
     "vite.config.ts",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -181,7 +187,13 @@
     "packages/core/",
     "apps/desktop/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-01"
@@ -202,7 +214,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": true,
@@ -220,7 +239,14 @@
     "THIRD-PARTY-NOTICES.md",
     "CHANGELOG.md",
     "packages/core/",
-    "apps/desktop/"
+    "apps/desktop/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-03"
@@ -241,7 +267,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-04"
@@ -262,7 +295,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/render/"
+    "packages/render/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -282,7 +322,14 @@
     "packages/core/",
     "apps/desktop/",
     "packages/photos/",
-    "packages/ai/"
+    "packages/ai/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-06"
@@ -305,7 +352,14 @@
     "apps/desktop/",
     "packages/text/",
     "packages/render/",
-    "packages/export/"
+    "packages/export/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -326,7 +380,14 @@
     "apps/desktop/",
     "packages/text/",
     "packages/render/",
-    "packages/export/"
+    "packages/export/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-08"
@@ -350,7 +411,14 @@
     "packages/text/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -372,7 +440,14 @@
     "packages/text/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-10"
@@ -393,7 +468,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -412,7 +494,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-12"
@@ -433,7 +522,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -452,7 +548,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-14"
@@ -473,7 +576,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -492,7 +602,14 @@
     "CHANGELOG.md",
     "packages/core/",
     "apps/desktop/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-16"
@@ -517,7 +634,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -540,7 +664,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-18"
@@ -565,7 +696,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -588,7 +726,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-20"
@@ -613,7 +758,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -636,7 +788,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-22"
@@ -661,7 +820,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -684,7 +850,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-24"
@@ -709,7 +882,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -732,7 +912,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-26"
@@ -757,7 +944,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -780,7 +974,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-28"
@@ -805,7 +1006,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-29"
@@ -830,7 +1038,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -853,7 +1068,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-31"
@@ -878,7 +1100,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-32"
@@ -903,7 +1132,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -926,7 +1162,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -949,7 +1192,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-35"
@@ -974,7 +1224,14 @@
     "packages/layouts/",
     "packages/render/",
     "packages/export/",
-    "packages/photos/"
+    "packages/photos/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-36"
@@ -997,7 +1254,14 @@
     "apps/desktop/",
     "packages/ai/",
     "packages/photos/",
-    "packages/text/"
+    "packages/text/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": true,
@@ -1018,7 +1282,14 @@
     "apps/desktop/",
     "packages/ai/",
     "packages/photos/",
-    "packages/text/"
+    "packages/text/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-38"
@@ -1041,7 +1312,14 @@
     "apps/desktop/",
     "packages/ai/",
     "packages/photos/",
-    "packages/text/"
+    "packages/text/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1062,7 +1340,14 @@
     "apps/desktop/",
     "packages/ai/",
     "packages/photos/",
-    "packages/text/"
+    "packages/text/",
+    "scripts/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-40"
@@ -1090,7 +1375,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1116,7 +1407,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-42"
@@ -1144,7 +1441,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-43"
@@ -1172,7 +1475,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1198,7 +1507,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-45"
@@ -1226,7 +1541,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-46"
@@ -1254,7 +1575,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-47"
@@ -1282,7 +1609,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": true,
@@ -1308,7 +1641,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1334,7 +1673,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1360,7 +1705,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-50"
@@ -1388,7 +1739,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-51"
@@ -1416,7 +1773,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1442,7 +1805,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-53"
@@ -1470,7 +1839,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-54"
@@ -1498,7 +1873,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [],
    "strict": false,
@@ -1524,7 +1905,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-56"
@@ -1552,7 +1939,13 @@
     "packages/photos/",
     "packages/ai/",
     "scripts/",
-    ".github/"
+    ".github/",
+    "tsconfig.json",
+    "tsconfig.base.json",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".gitattributes",
+    ".gitignore"
    ],
    "depends_on": [
     "T-57"

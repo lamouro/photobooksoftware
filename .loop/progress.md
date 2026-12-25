@@ -29,7 +29,7 @@ Nothing has run on Windows yet. The GitHub Windows job is where that happens.
 
 ## Finished items
 
-None yet.
+T-03, T-04 and T-05 are built in M2 and wait for their audit. The kill test in the real app lost 214 ms at worst over 50 kills. It has not run on Windows yet.
 
 ## Shared shapes
 
@@ -45,3 +45,37 @@ None yet.
 - `lineSpacing` is a multiple of the text size. `letterSpacing` is in thousandths of the text size.
 - Pixels never travel with a `Book`. They are read by photo ID or fingerprint.
 - Dates are ISO strings. `takenAt` has no time zone unless the photo states one.
+
+## Editing a book (packages/core)
+
+- A `Book` is never changed in place. `applyCommands(book, commands)` returns a new one or throws with a reason, and nothing is half applied. It also enforces page limits, value ranges and references.
+- `Command` has 16 types: `changeBook` (title, author, spec, theme, albums, chapters, notes, page numbers, each replaced whole), `addPages`, `deletePages`, `movePages`, `swapPages`, `changePage`, `addObjects`, `changeObjects`, `deleteObjects`, `reorderObjects`, `groupObjects`, `putStories`, `putStyles`, `deleteStyle`, `putPhotos`, `deletePhotos`. In both moves, `to` is the place in the list after the moved items are taken out. The cover's page ID works wherever a page ID does, except to add, delete, move or swap.
+- Commands given together are one undo step and are checked only at the end, so a draft may delete every page and add new ones, and a text box can move between pages without losing its story.
+- Deleting mends the rest: a story whose last box went is deleted, a lost caption is unlinked, notes on a deleted page go, and a chapter moves to the next page left, or goes if another chapter starts there.
+- `createEditor(book, save)` is what a screen uses. It holds the history and saves within 200 ms. `state()` and `subscribe()` fit `useSyncExternalStore`. `edit(commands, { name, merge })`, `undo`, `redo` and `jump(to)` return false while editing is paused after a failed save. `state().failure` says why; `retry()` tries again, and `retry((change) => window.books.saveElsewhere(id, change))` saves somewhere else.
+- One drag shares one `merge.key`, new for each drag. Typing uses the story ID as the key with `pause: 1000`. Undo ends a merge.
+- Results that arrive on their own, such as photo analysis or an import, go through `changePhotosQuietly`. They are saved but are not undo steps, and undo leaves them alone.
+- A new field or kind in `book.ts` must also be added in `valid.ts`. Otherwise every edit that uses it is refused at once.
+- `changedAt` is set by the main process when it saves. The page's copy stays as it was when opened.
+- `createBook` gives eight text styles with fixed IDs: title, subtitle, chapter, heading, body, caption, quote, page-number. Everything else has a random ID from `newId()`.
+
+## Book files (apps/desktop/src/main/books)
+
+- The page uses `window.books` (typed in `src/shared/books.ts`). It is separate from `window.photobook` because an accepted test fixes that one's keys. It never sends a path; the main process asks with a file dialog.
+- The main process opens a book with `library.open(path, webContents)`. `library.session(sessionId)` gives a `BookSession`. A new window needs `library.watch(window)`, so its last change is saved before it closes. The editor screen must call `window.books.onClosing(() => editor.flush())`.
+- `alreadyOpen` names the session to bring forward. `viewing` is `inUse` or `cannotWrite`: offer `saveElsewhere` with `difference(book, book)`, after which the same session can be edited.
+- The page never sees file bytes. Pictures are `app://photobook/photos/<sessionId>/<fingerprint>/thumbnail` or `/preview`, and only JPEG, PNG and WebP are served.
+- Tables have the names in segment 10, each row holding JSON with a checksum. Album photos are inside `albums`. The tables `layouts`, `accepted_warnings` and `orders` are left to the milestones that use them. Pixels are in `photo_data` in parts of 1 MB.
+- The format number is one more than the length of `upgrades.ts`. After the first release, any change to the stored shape needs an upgrade step there.
+- While a book is open there is a `.pbook-lock` file beside it. If one is left behind, the app closed unexpectedly, and `crashedAt` has the time to show.
+- Backups are gzip files ending `.backup` in `Backups` inside the app's data folder, never `.pbook`, because uninstall keeps those.
+
+## Photo storage, for import
+
+- The fingerprint is the SHA-256 of the original file in lowercase hex. `put` refuses an original that does not match.
+- `session.photos.put(fingerprint, { thumbnail, preview, original })`: any of the three, in one step. Store the bytes first, then add the record with `putPhotos` or `changePhotosQuietly`.
+- `session.photos.read(fingerprint, kind)` gives the bytes, or nothing if they are missing or damaged. `parts(fingerprint, kind)` gives them 1 MB at a time. `has` and `keys` look without reading.
+- For BOOK-3, after a photo from a file is placed, call `session.storeOriginal(photoId)`. It reads the source path, checks the fingerprint and copies it in, or returns false. `session.originalsMissing()` lists photos that still need it, including every Google or phone photo without an original (BOOK-4).
+- `put` runs in the main process and takes about 5 ms for a 0.3 MB original with its preview and thumbnail here. A very large file holds the main process for longer.
+- An original that is no longer placed is deleted after 30 days only if its source file is still there with the same fingerprint. Network paths are never touched on their own, so those originals stay.
+- After `window.books.compact`, start a new editor, because undo could ask for photos that are gone.
