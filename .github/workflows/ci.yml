@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        shell: bash
+        shell: bash {0}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -24,10 +24,6 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: lscpu | grep Model; ldd --version | head -1; ulimit -s
-      - name: vector off
-        run: export VIPS_NOVECTOR=1 PROBE="$PWD/a.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" a.txt; true
-      - name: fewer random bits
-        run: sudo sysctl vm.mmap_rnd_bits=28; export PROBE="$PWD/b.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" b.txt; true
       - name: thread inside
         run: export PROBE_THREAD=1 PROBE="$PWD/c.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" c.txt; true
       - name: core
