@@ -21,6 +21,7 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+  forced-color-adjust: none;
 }
 
 .button-quiet {

@@ -90,7 +90,7 @@ function start(): void {
   const windows = new Windows(data, library, recent, () => settings.current.interfaceSize)
   protocol.handle('app', (request) => serve(request.url, library))
   handle(channels.version, [], () => app.getVersion())
-  answerHome(library, recent, windows)
+  answerHome(library, recent, windows, booksFolder)
   const unpackIn = join(data, 'Unpacked')
   const photos = answerPhotos(library, settings, places, unpackIn)
   answerEditing(library, installedFonts)

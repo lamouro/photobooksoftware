@@ -41,6 +41,7 @@ const books: BooksBridge = {
   choose: () => ipcRenderer.invoke(bookChannels.choose),
   save: (id, change) => ipcRenderer.invoke(bookChannels.save, id, change),
   saveElsewhere: (id, change) => ipcRenderer.invoke(bookChannels.saveElsewhere, id, change),
+  findAgain: (id, change) => ipcRenderer.invoke(bookChannels.findAgain, id, change),
   saveCompleteCopy: (id) => ipcRenderer.invoke(bookChannels.saveCompleteCopy, id),
   backups: (id) => ipcRenderer.invoke(bookChannels.backups, id),
   backup: (id, takenAt) => ipcRenderer.invoke(bookChannels.backup, id, takenAt),
@@ -51,7 +52,7 @@ const books: BooksBridge = {
   show: (id, start = null) => ipcRenderer.invoke(bookChannels.show, id, start),
   current: () => ipcRenderer.invoke(bookChannels.current),
   putCover: (id, picture) => ipcRenderer.invoke(bookChannels.putCover, id, picture),
-  showHome: () => ipcRenderer.invoke(bookChannels.showHome),
+  showHome: (place = null) => ipcRenderer.invoke(bookChannels.showHome, place),
   onClosing: (work) => {
     saveAll = work
   },
@@ -65,6 +66,8 @@ const home: HomeBridge = {
   showInFolder: (id) => ipcRenderer.invoke(homeChannels.showInFolder, id),
   remove: (id) => ipcRenderer.invoke(homeChannels.remove, id),
   find: (id) => ipcRenderer.invoke(homeChannels.find, id),
+  sample: () => ipcRenderer.invoke(homeChannels.sample),
+  showHelp: (page) => ipcRenderer.invoke(homeChannels.showHelp, page),
   onChange: (work) => listen(homeChannels.changed, work),
 }
 

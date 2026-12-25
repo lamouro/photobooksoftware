@@ -70,20 +70,26 @@ async function inspectLeaf(
   replay: Replay,
   page: Dictionary,
   leaf: Leaf,
-  output: Output,
+  outputs: [Output, Output],
 ): Promise<Findings & { kinds: InspectionProblem['kind'][] }> {
   const findings: Findings = { problems: new Set(), density: Infinity }
   const kinds: InspectionProblem['kind'][] = []
   if (!hasRightBoxes(file, page, leaf)) kinds.push('size')
   if (page.Annots) kinds.push('content')
-  await output.inks.learn(colorsOf(leaf.parts.map(({ drawing }) => drawing)))
+  const [{ inks }] = outputs
+  await inks.learn(colorsOf(leaf.parts.map(({ drawing }) => drawing)))
   for (const { drawing, x, y, area } of leaf.parts) {
-    const expected = blankRaster(area, density, output.inks.channels)
-    await drawItems(expected, area, printedItems(drawing), output)
-    const found = blankRaster(area, density, output.inks.channels)
+    const isDrawnBy = async (each: Output) => {
+      const expected = blankRaster(area, density, inks.channels)
+      await drawItems(expected, area, printedItems(drawing), each)
+      return looksSame(expected, found)
+    }
+    const found = blankRaster(area, density, inks.channels)
     found.matrix = multiply(found.matrix, move(-x, -y))
     await replay.draw(found, page, leaf.height, findings)
-    if (!looksSame(expected, found)) kinds.push('picture')
+    let isSame = false
+    for (const each of outputs) isSame ||= await isDrawnBy(each)
+    if (!isSame) kinds.push('picture')
   }
   return { ...findings, kinds: [...kinds, ...findings.problems] }
 }
@@ -93,6 +99,7 @@ export async function inspectPdf(
   leaves: Leaves,
   output: Output,
   onLeaf: () => void,
+  exact: Output = output,
 ): Promise<Inspection> {
   const problems: InspectionProblem[] = []
   let lowest = Infinity
@@ -108,13 +115,10 @@ export async function inspectPdf(
     const replay = new Replay(file, output.inks.channels)
     for (const [index, reference] of pages.slice(0, leaves.count).entries()) {
       const page = file.entries(reference)
-      const { kinds, density: found } = await inspectLeaf(
-        file,
-        replay,
-        page,
-        leaves.at(index),
+      const { kinds, density: found } = await inspectLeaf(file, replay, page, leaves.at(index), [
         output,
-      )
+        exact,
+      ])
       lowest = Math.min(lowest, found)
       problems.push(...kinds.map((kind) => ({ page: index + 1, kind })))
       onLeaf()

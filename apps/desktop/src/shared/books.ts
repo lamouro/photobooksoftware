@@ -23,6 +23,7 @@ export type OpenReply = OpenedBook | NotOpened
 export type MovedReply = SaveReply & { name?: string; lostPhotos?: string[] }
 
 export type BookStart = 'draft'
+export type HomePlace = 'new-book'
 export type NewBook = { spec: BookSpec; title: string; author: string }
 
 export const bookChannels = {
@@ -30,6 +31,7 @@ export const bookChannels = {
   choose: 'books:choose',
   save: 'books:save',
   saveElsewhere: 'books:save-elsewhere',
+  findAgain: 'books:find-again',
   saveCompleteCopy: 'books:save-complete-copy',
   backups: 'books:backups',
   backup: 'books:backup',
@@ -50,6 +52,7 @@ export type BooksBridge = {
   choose: () => Promise<OpenReply | null>
   save: (sessionId: Id, change: Change) => Promise<SaveReply>
   saveElsewhere: (sessionId: Id, change: Change) => Promise<MovedReply | null>
+  findAgain: (sessionId: Id, change: Change) => Promise<SaveReply | null>
   saveCompleteCopy: (sessionId: Id) => Promise<MovedReply | null>
   backups: (sessionId: Id) => Promise<Backup[]>
   backup: (sessionId: Id, takenAt: number) => Promise<Book | null>
@@ -60,6 +63,6 @@ export type BooksBridge = {
   show: (sessionId: Id, start?: BookStart | null) => Promise<void>
   current: () => Promise<OpenedBook | null>
   putCover: (sessionId: Id, picture: Uint8Array | null) => Promise<void>
-  showHome: () => Promise<void>
+  showHome: (place?: HomePlace | null) => Promise<void>
   onClosing: (saveAll: () => Promise<boolean>) => void
 }

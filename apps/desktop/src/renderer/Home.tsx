@@ -1,9 +1,11 @@
-import { Ellipsis, Settings } from 'lucide-react'
+import { CircleHelp, Ellipsis, Settings } from 'lucide-react'
 import { type RefObject, useEffect, useRef, useState, useCallback } from 'react'
 import type { OpenReply } from '../shared/books.ts'
 import type { ChangedBook, RecentBook } from '../shared/home.ts'
 import './Home.css'
 import { Backups } from './Backups.tsx'
+import { helpText } from './help/text.ts'
+import { useShortcutList } from './help/useShortcutList.tsx'
 import { text } from './text.ts'
 import { Button } from './ui/Button.tsx'
 import { Card } from './ui/Card.tsx'
@@ -93,6 +95,7 @@ export function Home({ version, books, onOpen }: Props) {
   const [asking, setAsking] = useState<Asking | null>(null)
   const [title, setTitle] = useState('')
   const [problem, setProblem] = useState<Exclude<ChangedBook, 'done'> | null>(null)
+  const shortcutList = useShortcutList()
   const stopAsking = () => setAsking(null)
   const report = (result: ChangedBook) => setProblem(result === 'done' ? null : result)
 
@@ -121,7 +124,18 @@ export function Home({ version, books, onOpen }: Props) {
           {text.newBook}
         </Button>
         <Button onClick={() => void window.books.choose().then(onOpen)}>{text.openBook}</Button>
-        <a href="#settings" className="home-settings">
+        <a
+          href="#help"
+          className="home-link"
+          onClick={(event) => {
+            event.preventDefault()
+            void window.home.showHelp(null)
+          }}
+        >
+          <CircleHelp aria-hidden className="icon" />
+          {helpText.title}
+        </a>
+        <a href="#settings" className="home-link">
           <Settings aria-hidden className="icon" />
           {text.settings}
         </a>
@@ -147,9 +161,7 @@ export function Home({ version, books, onOpen }: Props) {
       ) : (
         <main className="home-main">
           <EmptyState title={text.makeFirstBook} message={text.firstBook}>
-            <Button disabled title={text.sampleLater}>
-              {text.trySample}
-            </Button>
+            <Button onClick={() => void window.home.sample().then(onOpen)}>{text.trySample}</Button>
             <Button kind="primary" onClick={startBook}>
               {text.newBook}
             </Button>
@@ -157,6 +169,7 @@ export function Home({ version, books, onOpen }: Props) {
         </main>
       )}
       <footer className="home-footer">{text.version(version)}</footer>
+      {shortcutList.dialog}
       {asking?.about === 'rename' && (
         <Dialog
           title={text.renameTitle}

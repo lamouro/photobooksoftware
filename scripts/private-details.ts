@@ -11,16 +11,20 @@ const rules: [string, RegExp][] = [
   ],
 ]
 
+const isInBinary = (kind: string, text: string) =>
+  kind === 'an email address' && text.includes('\0')
+
 const quoted = new Set(['THIRD-PARTY-NOTICES.md', 'apps/desktop/installer/nsis-license.txt'])
 
 export const quotesOthers = (path: string): boolean =>
   quoted.has(path) || path.startsWith('packages/text/fonts/')
 
 export function privateDetails(path: string, text: string): string[] {
+  const wanted = rules.filter(([kind]) => !isInBinary(kind, text))
   return text
     .split('\n')
     .flatMap((line, index) =>
-      rules
+      wanted
         .filter(([, pattern]) => pattern.test(line))
         .map(([kind]) => `${path}:${index + 1} contains ${kind}`),
     )

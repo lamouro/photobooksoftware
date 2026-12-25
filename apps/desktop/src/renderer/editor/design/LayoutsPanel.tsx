@@ -274,7 +274,7 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
       )}
       {groups.map(({ title, layouts }) => (
         <section key={title} aria-label={title}>
-          <h3>{title}</h3>
+          <h2>{title}</h2>
           <div className={kind === 'page' ? 'design-cards' : 'design-cards theme-cards'}>
             {layouts.map((layout) => {
               const own = saved.find(({ id }) => id === layout.id)

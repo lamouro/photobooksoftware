@@ -214,6 +214,7 @@ async function makePrint(
       leaves,
       { inks, fonts, original: asOnScreen },
       steps.step,
+      { inks, fonts, original },
     )
     if (problems.length) throw new Failed({ reason: 'inspection', file, problems })
     written.push({ file, quality, lowestDensity })

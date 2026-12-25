@@ -10,6 +10,7 @@
 }
 
 .panel-edge {
+  position: relative;
   flex: none;
   width: var(--space-2);
   padding: 0;
@@ -18,6 +19,13 @@
   background: var(--surface-2);
   cursor: ew-resize;
   touch-action: none;
+}
+
+.panel-edge::before {
+  position: absolute;
+  inset: 0 calc((100% - var(--target)) / 2);
+  z-index: 1;
+  content: '';
 }
 
 .panel-edge:hover {

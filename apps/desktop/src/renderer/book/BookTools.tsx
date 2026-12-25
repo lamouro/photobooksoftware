@@ -7,6 +7,7 @@ import type { CheckState } from '../check/useCheck.ts'
 import { ExportWindow } from '../export/ExportWindow.tsx'
 import { PrintAtHome } from '../export/PrintAtHome.tsx'
 import { SendToPrinter } from '../export/SendToPrinter.tsx'
+import { HelpMenu } from '../help/HelpMenu.tsx'
 import { Preview } from '../preview/Preview.tsx'
 import { text } from '../text.ts'
 import { Button } from '../ui/Button.tsx'
@@ -36,14 +37,25 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
   const close = useCallback(() => onScreen(null), [onScreen])
   const shared = { book, sessionId, beforeExport: editor.flush, onClose: close }
 
+  const showBook = useCallback(async (reply: OpenReply | null) => {
+    if (reply?.opened || reply?.reason === 'alreadyOpen') await window.books.show(reply.sessionId)
+    else setProblem(reply)
+  }, [])
+
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (document.querySelector('dialog[open]') || event.altKey || event.shiftKey) return
     const isCtrl = event.ctrlKey || event.metaKey
-    const wanted =
-      event.key === 'F5' ? 'preview' : isCtrl && event.key.toLowerCase() === 'e' ? 'export' : null
-    if (!wanted) return
+    const keys: Record<string, () => void> = isCtrl
+      ? {
+          e: () => onScreen('export'),
+          n: () => void window.books.showHome('new-book'),
+          o: () => void window.books.choose().then(showBook),
+        }
+      : { F5: () => onScreen('preview') }
+    const work = keys[isCtrl ? event.key.toLowerCase() : event.key]
+    if (!work) return
     event.preventDefault()
-    onScreen(wanted)
+    work()
   })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => press(event)
@@ -55,11 +67,6 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
     () => Promise.resolve<OpenReply>({ opened: false, reason: 'alreadyOpen', sessionId }),
     [sessionId],
   )
-  const showBackup = useCallback(async (reply: OpenReply | null) => {
-    if (reply?.opened) await window.books.show(reply.sessionId)
-    else setProblem(reply)
-  }, [])
-
   return (
     <>
       <IconButton icon={Eye} label={text.preview} onClick={() => onScreen('preview')} />
@@ -84,6 +91,7 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
           },
         ]}
       />
+      <HelpMenu />
       <Button kind="primary" title={text.exportKey} onClick={() => onScreen('export')}>
         <Share aria-hidden className="icon" />
         {text.export}
@@ -115,7 +123,7 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
       )}
       {screen === 'home' && <PrintAtHome {...shared} />}
       {screen === 'backups' && (
-        <Backups title={book.title} open={openBackups} onClose={close} onOpen={showBackup} />
+        <Backups title={book.title} open={openBackups} onClose={close} onOpen={showBook} />
       )}
       {screen === 'compact' && (
         <Compact editor={editor} sessionId={sessionId} onDone={onCompacted} onClose={close} />

@@ -129,7 +129,7 @@
   width: 100%;
   min-height: var(--control-height);
   padding: var(--space-2);
-  border: 1px solid transparent;
+  border: 1px solid var(--unmarked);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);

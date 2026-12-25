@@ -76,6 +76,10 @@ function imported({ added, duplicates, skipped, cancelled, failure }: ImportSumm
         : 'Adding photos stopped because the book couldn’t be saved.'
     return `${why} ${count(added, 'photo')} added.`
   }
+  const isOnlyUnreadable = unreadable && added && !duplicates && !videos && !cancelled
+  if (isOnlyUnreadable) {
+    return `${count(unreadable, 'photo')} couldn’t be read. The other ${added.toLocaleString('en')} ${added === 1 ? 'is' : 'are'} ready.`
+  }
   const parts = [
     `${added.toLocaleString('en')} added`,
     ...(duplicates ? [`${duplicates.toLocaleString('en')} already here`] : []),
@@ -97,6 +101,8 @@ export const text = {
   gotIt: 'Got it',
   tryAgain: 'Try again',
   saveElsewhere: 'Save somewhere else',
+  findBook: 'Find it',
+  saveNewCopy: 'Save a new copy',
 
   home: 'Home',
   newBook: 'New book',
@@ -105,7 +111,6 @@ export const text = {
   makeFirstBook: 'Make your first book',
   firstBook: 'Choose a size, add your photos and arrange them on the pages.',
   trySample: 'Try the sample book',
-  sampleLater: 'The sample book comes with a later version',
   recentBooks: 'Recent books',
   version: (version: string) => `Version ${version}`,
   pages: (pages: number) => count(pages, 'page'),

@@ -217,6 +217,14 @@ export class Library {
         return reply
       })
     })
+    handle(channels.findAgain, [isId, isChange], async (sender, id, change) => {
+      const session = this.own(sender, id)
+      const path = await askForBook(sender, this.settings().booksFolder)
+      if (!path) return null
+      const reply = session.findAgain(session.withoutStrangePaths(change), path)
+      if (reply.saved) this.onMoved(session)
+      return reply
+    })
     handle(channels.saveCompleteCopy, [isId], async (sender, id) => {
       const session = this.own(sender, id)
       const path = await askWhere(sender, session)

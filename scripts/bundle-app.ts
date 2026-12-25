@@ -55,6 +55,7 @@ export async function bundleApp(version: string): Promise<void> {
   await build(renderer)
   cpSync('packages/text/fonts', `${appFolder}/renderer/fonts`, { recursive: true })
   cpSync('packages/export/assets', `${appFolder}/export/assets`, { recursive: true })
+  cpSync('apps/desktop/sample/sample.pbook', `${appFolder}/sample.pbook`)
   cpSync('packages/photos/assets', `${appFolder}/assets`, { recursive: true })
   const manifest = {
     name: product.fileName.toLowerCase(),

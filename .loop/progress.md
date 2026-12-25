@@ -18,13 +18,14 @@ All of this is joined into one app:
 | M8 Google download and Google Photos | T-16, T-17 | built, waiting for audit |
 | M15 faces, smart crop, Enhance | T-32, T-33 | built, waiting for audit |
 | M12 to M15 pages, layouts, themes, cover, sorting, drafting | T-24 to T-27, T-30, T-31, T-34 | built, waiting for audit |
+| M20, M21 messages, accessibility, sample book, help, large books | T-42, T-43, T-45, T-46 | built, waiting for audit |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
 Not built:
 
 - Spell check (TXT-8), "continue on the next page" (T-50), font collections and variable fonts from Windows, country flag emoji.
-- A sample book and a fixed-page EPUB.
+- A fixed-page EPUB.
 
 Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
 
@@ -254,6 +255,19 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Whole analysis of one photo, machine busy | 141 ms in the middle, 65 to 80 ms of it for faces |
 | Added files | 195 KB, 158 KB compressed |
 
+## Sample book, help, large books and accessibility (T-42, T-43, T-45, T-46)
+
+- `apps/desktop/sample/sample.pbook` ships as `sample.pbook`. Home copies it into the books folder once and opens that copy. `write-sample-book.ts` makes it again after `npm run app` or a bundle; its arrangement differs a little each time, so look at the result.
+- Help pages are in `renderer/help/pages.ts`. Names between asterisks are buttons, and `help.spec.ts` fails when one is not in the app. `shortcuts.spec.ts` presses every shortcut in `shortcuts.ts`.
+- The tour opens with the first book, waits when that book starts by drafting, and ends when its button leaves the page.
+- `editor/pictures.ts` keeps at most 256 MB of page pictures, shows the thumbnail first and reads the neighboring pages ahead.
+- `packages/export/src/inspect.ts` compares with the previews first and with the originals only when a page looks different. Photos are turned into inks before they are made smaller, in the same order as in the PDF.
+- `tokens.css` maps the tokens to Windows colors in a contrast theme. Text on the accent needs `forced-color-adjust: none`.
+- `accessibility.spec.ts` runs axe-core (MPL-2.0, tests only) on every screen. Two findings are accepted there because accepted tests fix the names: the “Used” button inside a photo tile, and strip pages named “Pages 2 and 3” but labeled “2–3”.
+- `large-book.spec.ts` makes a book of 440 pages with small photos. Its photos are analyzed before the app opens it, so it does not measure the analysis. Set `LARGE_BOOK` to a book file to measure that one instead.
+- The check says a very small photo “will look soft”, not “may”, as the plan has it. Accepted warnings are matched by their message, so changing the words brings them back.
+- In a print export with missing photos the window still says “Fix 3 problems before printing”, because an accepted test fixes those words. The check behind it has the message and buttons of the plan.
+
 ## Tests and tools
 
 - `.loop/repros/M9-audit-1/stale-spine.spec.ts` cannot pass as written: it clicks the crop marks switch, which book printers no longer have. `new-book.spec.ts` covers the finding with another printer profile.
@@ -277,6 +291,11 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Library with 5,000 photos | opens in 0.5 to 0.8 s, 95% of frames under 17 ms, search under 120 ms |
 | Dragging one of 16 photos | 59 to 60 frames a second. With the machine busy, 7 of 619 frames were slower than 30 a second, so the test allows 2%, looser than the target. |
 | Print 40 full-photo pages | 40 s, 712 MB, 213 MB file |
+| Open 440 pages with 1,000 photos of 6 megapixels, machine busy | 2.0 to 3.0 s, first photo after 2.7 to 3.7 s |
+| Turn a page in that book | 36 ms, at most 96. Before: 275 ms, at most 1,091. |
+| Memory after turning all 440 pages | 1,067 to 1,381 MB for all parts of the app once its photos are analyzed. |
+| The same while or just after 1,000 new photos are analyzed | 2,364 MB, over the target of 1.5 GB. The analysis holds about 1 GB in the main process, and it was not given back in that run. Not fixed. |
+| Print that book, machine busy | 574 s, 644 MB. The plan has no time target. |
 | Print 440 full-photo pages, machine busy | 448 s, 889 MB, 2.34 GB file |
 
 Proposed target for 500 HEIC photos: 8 minutes. The plan is not changed; the owner decides.

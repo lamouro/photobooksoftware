@@ -1,7 +1,8 @@
-import { renameSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { shell } from 'electron'
-import { difference, type Id, isId, isText } from '@photobook/core'
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { shell, type WebContents } from 'electron'
+import { difference, type Id, isId, isText, orNull, product } from '@photobook/core'
+import type { OpenReply } from '../shared/books.ts'
 import { type ChangedBook, homeChannels as channels, type HomeState } from '../shared/home.ts'
 import { askForBook, type Library } from './books/library.ts'
 import { fileNameFor, freePath, nameOf } from './books/paths.ts'
@@ -11,7 +12,14 @@ import type { RecentBooks } from './recent.ts'
 import { handle } from './requests.ts'
 import type { Windows } from './windows.ts'
 
-export function answerHome(library: Library, recent: RecentBooks, windows: Windows): void {
+const sample = join(import.meta.dirname, '../sample.pbook')
+
+export function answerHome(
+  library: Library,
+  recent: RecentBooks,
+  windows: Windows,
+  booksFolder: () => string,
+): void {
   const pathOf = (id: Id): string => {
     const path = recent.path(id)
     if (!path) throw new Error('This book is not on the list')
@@ -75,6 +83,22 @@ export function answerHome(library: Library, recent: RecentBooks, windows: Windo
     return named === 'done' && !isWhole ? 'incomplete' : named
   }
 
+  async function openSample(sender: WebContents): Promise<OpenReply> {
+    const path = join(booksFolder(), `A year outside${product.bookExtension}`)
+    if (!existsSync(path)) {
+      const copy = `${path}.part`
+      try {
+        mkdirSync(booksFolder(), { recursive: true })
+        copyFileSync(sample, copy)
+        renameSync(copy, path)
+      } catch (error) {
+        rmSync(copy, { force: true })
+        return { opened: false, reason: failureOf(error) === 'full' ? 'full' : 'cannotOpen' }
+      }
+    }
+    return library.open(path, sender)
+  }
+
   const changing =
     <A extends unknown[]>(work: (...values: A) => Promise<ChangedBook>) =>
     async (_sender: unknown, ...values: A): Promise<ChangedBook> => {
@@ -93,6 +117,8 @@ export function answerHome(library: Library, recent: RecentBooks, windows: Windo
   }))
   handle(channels.open, [isId], (sender, id) => library.open(pathOf(id), sender))
   handle(channels.rename, [isId, isText(1000)], changing(rename))
+  handle(channels.sample, [], (sender) => openSample(sender))
+  handle(channels.showHelp, [orNull(isText(40))], (_sender, page) => windows.showHelp(page))
   handle(channels.duplicate, [isId], changing(duplicate))
   handle(channels.showInFolder, [isId], (_sender, id) => shell.showItemInFolder(pathOf(id)))
   handle(channels.remove, [isId], (_sender, id) => {

@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["src/main", "src/preload", "src/shared"]
+  "include": ["sample", "src/main", "src/preload", "src/shared"]
 }

@@ -163,7 +163,7 @@ export function Preview({ book, sessionId, startPageId = null, onClose }: Props)
         onClose()
       }}
     >
-      <header>
+      <div className="preview-top">
         <h2>{book.title}</h2>
         <Switch label={text.printColors} checked={wantsPrint} onChange={setWantsPrint} />
         <IconButton
@@ -173,8 +173,8 @@ export function Preview({ book, sessionId, startPageId = null, onClose }: Props)
           onClick={() => setFlat(!isFlat)}
         />
         <IconButton icon={X} label={text.close} onClick={onClose} />
-      </header>
-      <main>
+      </div>
+      <div className="preview-middle">
         <IconButton
           icon={ChevronLeft}
           label={text.previous}
@@ -192,8 +192,8 @@ export function Preview({ book, sessionId, startPageId = null, onClose }: Props)
           disabled={!isFlat && index === last}
           onClick={() => go(1)}
         />
-      </main>
-      <footer>
+      </div>
+      <div className="preview-bottom">
         <p role="status">{state === 'failed' ? text.failed : where}</p>
         <input
           type="range"
@@ -213,7 +213,7 @@ export function Preview({ book, sessionId, startPageId = null, onClose }: Props)
             wantsPrint &&
             (colors === 'failed' ? text.colorsFailed : text.colorNote)}
         </p>
-      </footer>
+      </div>
     </dialog>
   )
 }

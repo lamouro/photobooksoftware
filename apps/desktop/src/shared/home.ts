@@ -21,6 +21,8 @@ export const homeChannels = {
   showInFolder: 'home:show-in-folder',
   remove: 'home:remove',
   find: 'home:find',
+  sample: 'home:sample',
+  showHelp: 'home:show-help',
   changed: 'home:changed',
 } as const
 
@@ -32,5 +34,7 @@ export type HomeBridge = {
   showInFolder: (id: Id) => Promise<void>
   remove: (id: Id) => Promise<void>
   find: (id: Id) => Promise<OpenReply | null>
+  sample: () => Promise<OpenReply>
+  showHelp: (page: string | null) => Promise<void>
   onChange: (work: () => void) => () => void
 }

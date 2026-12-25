@@ -24,3 +24,8 @@
 - The cover: front, spine and back with guides, a view of the closed book, and a new size or cover for a finished book.
 - Type on the page and the cover, with styles, lists, columns, automatic text, emoji, the fonts installed in Windows, and find and replace.
 - Messages at the bottom show one at a time, and plain ones leave by themselves.
+- A finished sample book with 31 free photos, a first-run tour of four tips, a Help window that works offline, and a list of keyboard shortcuts on F1.
+- Everything works from the keyboard and with Windows contrast themes.
+- A book of 440 pages and 1,000 photos turns pages without waiting and uses less memory.
+- A book moved while it is open can be found again and keeps saving.
+- Print files of finely detailed photos are no longer refused by the check after writing.
