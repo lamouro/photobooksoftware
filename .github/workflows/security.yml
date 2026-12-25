@@ -88,7 +88,7 @@ jobs:
           args=()
           shopt -s nullglob
           for f in "$RUNNER_TEMP"/py/*.txt; do args+=(-L "requirements.txt:$f"); done
-          "$RUNNER_TEMP/osv-scanner" scan source -r --format json "${args[@]}" . > "$RUNNER_TEMP/osv.json" || [ $? -eq 1 ]
+          "$RUNNER_TEMP/osv-scanner" scan source -r --allow-no-lockfiles --format json "${args[@]}" . > "$RUNNER_TEMP/osv.json" || [ $? -eq 1 ]
       - if: ${{ !cancelled() }}
         run: python3 .claude/skills/feedback-loop/scripts/gate.py osv "$RUNNER_TEMP/osv.json"
       - if: ${{ !cancelled() }}
