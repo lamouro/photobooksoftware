@@ -10,8 +10,10 @@ export type SpreadObject = { pageId: Id; object: PageObject }
 export type ObjectChanges = Record<Id, ObjectValues>
 
 export function spreadsOf(book: Book): Spread[] {
-  const pages: (Page | null)[] = [null, ...book.pages]
-  return Array.from({ length: Math.ceil(pages.length / 2) }, (_, index) => ({
+  if (book.wall) return [{ left: null, right: book.pages[0] ?? null }]
+  const { front = null, back = null } = book.insideCovers ?? {}
+  const pages = [front, ...book.pages, back]
+  return Array.from({ length: Math.ceil((book.pages.length + 1) / 2) }, (_, index) => ({
     left: pages[index * 2] ?? null,
     right: pages[index * 2 + 1] ?? null,
   }))
@@ -26,10 +28,14 @@ export const spreadAt = (book: Book, index: number): Spread | undefined =>
   index < 0 ? coverSpread(book) : spreadsOf(book)[index]
 
 export const spreadIndexOf = (book: Book, pageId: Id): number =>
-  pageId === book.cover.id ? -1 : Math.ceil(book.pages.findIndex(({ id }) => id === pageId) / 2)
+  pageId === book.cover.id
+    ? -1
+    : pageId === book.insideCovers?.back.id
+      ? book.pages.length / 2
+      : Math.ceil(book.pages.findIndex(({ id }) => id === pageId) / 2)
 
 export const pageLeft = (book: Book, page: Page): number =>
-  page.kind === 'page' && sideOf(book, page) === 'left' ? -book.spec.trim.width : 0
+  page.kind !== 'cover' && sideOf(book, page) === 'left' ? -book.spec.trim.width : 0
 
 export function facingPages(book: Book, pageId: Id): [Page, Page] | null {
   const index = book.pages.findIndex(({ id }) => id === pageId)

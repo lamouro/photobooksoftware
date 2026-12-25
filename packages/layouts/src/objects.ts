@@ -1,4 +1,5 @@
 import {
+  allPages,
   type Book,
   type Box,
   type Id,
@@ -57,7 +58,7 @@ export const isTyped = (story: Story | undefined): boolean => wordsIn(story).tri
 
 export const pagesFor = (book: Book, pageId: Id, kind: 'page' | 'spread' | 'cover'): Page[] => {
   if (kind === 'spread') return facingPages(book, pageId) ?? []
-  const page = [book.cover, ...book.pages].find(({ id }) => id === pageId)
+  const page = allPages(book).find(({ id }) => id === pageId)
   return page ? [page] : []
 }
 

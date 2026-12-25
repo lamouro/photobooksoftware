@@ -1,4 +1,5 @@
 import {
+  allPages,
   type Book,
   type Box,
   type Color,
@@ -32,6 +33,7 @@ import {
   smartCrop,
 } from '@photobook/core'
 import { coverLayouts } from './cover-layouts.ts'
+import { mastheadCover } from './magazine-layouts.ts'
 import {
   arrange,
   boxOf,
@@ -57,6 +59,8 @@ import {
   wordsIn,
 } from './objects.ts'
 import { reflow } from './reflow.ts'
+
+const everyCover = [...coverLayouts, ...mastheadCover]
 
 export type ApplyOptions = {
   spacing?: Spacing
@@ -119,7 +123,7 @@ function movable(book: Book, pages: Page[]): IsMine {
 
 function isInLayout(book: Book, layout: Layout): IsMine {
   if (layout.kind !== 'cover') return () => true
-  const before = findLayout(coverLayouts, book.cover.layoutId)
+  const before = findLayout(everyCover, book.cover.layoutId)
   const areas = [layout, before].flatMap((item) => item?.slots.map(({ on }) => on) ?? [])
   const geometry = coverGeometry(book)
   return (object) => {
@@ -289,7 +293,7 @@ export function applyLayouts(book: Book, targets: Target[], options: ApplyOption
       pagesFor(book, target.pageId, target.layout.kind).map(({ id }) => [id, target] as const),
     ),
   )
-  const pages = [book.cover, ...book.pages].filter(({ id }) => targetOf.has(id))
+  const pages = allPages(book).filter(({ id }) => targetOf.has(id))
   const [firstPage] = pages
   const facing = (firstPage && facingPages(book, firstPage.id)) ?? []
   const canMove = movable(book, pages)

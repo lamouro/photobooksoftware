@@ -19,6 +19,8 @@ import { captionFields, pageFields, withContents } from './fields.ts'
 const parts = [
   'pages',
   'cover',
+  'insideCovers',
+  'issue',
   'styles',
   'photos',
   'chapters',

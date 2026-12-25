@@ -22,6 +22,7 @@ export {
 } from './boxes.ts'
 export {
   allPages,
+  insidesOf,
   applyChange,
   bookProblem,
   type BookValues,
@@ -42,7 +43,7 @@ export {
   type StyleClip,
 } from './clipboard.ts'
 export { applyCommands, type Command, type ObjectValues } from './commands.ts'
-export { blankPage, createBook, newId, startingStyles } from './create.ts'
+export { blankPage, blankPages, createBook, newId, startingStyles } from './create.ts'
 export {
   type CoverGeometry,
   coverGeometry,
@@ -60,6 +61,7 @@ export {
   type PlacedPhoto,
   placePhoto,
   plainCrop,
+  densityLimits,
   printQuality,
   type PrintQuality,
   straightenCrop,
@@ -132,7 +134,15 @@ export {
 export { backgroundCrop, frameCrop, handCrop } from './auto-crop.ts'
 export { type Band, countLostFaces, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 export { orderChecklist, orderNotes } from './order.ts'
-export { isTrade, pageCountProblem, pageLimits } from './limits.ts'
+export {
+  inSteps,
+  isNotebook,
+  isTrade,
+  pageCountProblem,
+  pageLimits,
+  pageStep,
+  pagesToAdd,
+} from './limits.ts'
 export { isLinked, type LinkedBox, linkedBoxes } from './links.ts'
 export { insideMargin, textArea } from './margins.ts'
 export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'
@@ -160,9 +170,12 @@ export {
   turnObjects,
 } from './resize.ts'
 export {
-  allSizes,
   type BookSize,
   bookSizes,
+  canResize,
+  otherSizes,
+  wallSides,
+  wallSizes,
   coverMeasurements,
   coverParts,
   duplicateProfile,
@@ -178,10 +191,11 @@ export {
   readProfile,
   sizeOf,
   spineEstimate,
+  resizableSizes,
   tradeSizes,
   writeProfile,
 } from './setup.ts'
-export { bleedBox, pageSheet, printedPageSheet, type Sheet, sideOf } from './sheet.ts'
+export { bleedBox, pageSheet, printedPageSheet, type Sheet, sideOf, wallSheet } from './sheet.ts'
 export {
   type Axis,
   gridBoxes,
@@ -223,3 +237,15 @@ export {
   type View,
   zoomAt,
 } from './view.ts'
+export { fillPages } from './full-pages.ts'
+export {
+  barsOf,
+  drawBarcode,
+  hasBarcode,
+  isBarcode,
+  type Isbn,
+  type IsbnProblem,
+  readIsbn,
+  removeBarcode,
+} from './isbn.ts'
+export { daysOn, fillYear, type Month, monthsFrom, pagesForYear } from './notebook.ts'

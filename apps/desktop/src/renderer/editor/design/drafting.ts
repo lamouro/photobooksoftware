@@ -1,4 +1,4 @@
-import { applyCommands, type Book, type Command, type Id } from '@photobook/core'
+import { allPages, applyCommands, type Book, type Command, type Id } from '@photobook/core'
 import { type Draft, draftBook, type DraftChoices, shrinkToFit } from '@photobook/layouts'
 import { fonts, loadFonts } from '../../fonts.ts'
 
@@ -9,7 +9,7 @@ export async function withFittedText(
 ): Promise<Command[]> {
   const next = applyCommands(book, commands)
   await loadFonts(next)
-  const shrunk = [next.cover, ...next.pages]
+  const shrunk = allPages(next)
     .filter(({ id, objects }) => !isKept(id) && objects.some(({ kind }) => kind === 'text'))
     .flatMap(({ id }): Command[] => shrinkToFit(next, id, fonts))
   return [...commands, ...shrunk]

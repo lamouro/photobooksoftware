@@ -2,6 +2,7 @@ import type {
   Book,
   BookSpec,
   CoverType,
+  NotebookSizeId,
   Paper,
   PhotoSizeId,
   PrinterProfile,
@@ -71,16 +72,58 @@ const tradeSize = (id: TradeSizeId, width: number, height: number): BookSize<Tra
   board: inches(width + 0.25, height + 0.25),
   covers: tradeCovers,
 })
-
 export const tradeSizes: BookSize<TradeSizeId>[] = [
   tradeSize('trade-5x8', 5, 8),
   tradeSize('trade-6x9', 6, 9),
   tradeSize('trade-8x10', 8, 10),
 ]
 
-export const allSizes: BookSize[] = [...bookSizes, ...tradeSizes]
+const magazineSize: BookSize = {
+  id: 'magazine',
+  name: 'Magazine, 8.5 × 11 in',
+  trim: inches(8.5, 11),
+  board: null,
+  covers: ['softcover'],
+}
+
+const notebookSize = (
+  id: NotebookSizeId,
+  name: string,
+  width: number,
+  height: number,
+): BookSize => ({
+  id,
+  name,
+  trim: inches(width, height),
+  board: null,
+  covers: ['softcover', 'hardcover', 'dustjacket'],
+})
+
+export const wallSizes = [
+  [8, 10],
+  [11, 14],
+  [16, 20],
+  [18, 24],
+  [20, 30],
+  [24, 36],
+] as const
+export const wallSides = { least: 6, most: 60 }
+
+export const otherSizes: BookSize[] = [
+  { id: 'wall', name: 'Wall art', trim: inches(16, 20), board: null, covers: ['softcover'] },
+  magazineSize,
+  notebookSize('notebook-5x8', 'Small notebook', 5, 8),
+  notebookSize('notebook-6x9', 'Medium notebook', 6, 9),
+  notebookSize('notebook-8x10', 'Large notebook', 8, 10),
+]
+
+export const resizableSizes: BookSize[] = [...bookSizes, ...tradeSizes]
+const allSizes = [...resizableSizes, ...otherSizes]
 
 export const sizeOf = (id: SizeId): BookSize => allSizes.find((size) => size.id === id)!
+
+export const canResize = ({ size }: Pick<BookSpec, 'size'>): boolean =>
+  resizableSizes.some(({ id }) => id === size)
 
 export const papersFor = (cover: CoverType, size?: SizeId): Paper[] => {
   if (size && isTrade(size)) return ['standard']
@@ -146,7 +189,9 @@ export function readProfile(text: string): PrinterProfile | null {
   }
 }
 
-export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile' | 'inside'>
+export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile' | 'inside'> & {
+  trim?: Size
+}
 
 type Measured = NonNullable<PrinterProfile['measuredFor']>
 
@@ -169,8 +214,16 @@ export function profileFor(
   }
 }
 
-export function makeSpec({ size, cover, paper, profile: chosen, inside }: SpecChoices): BookSpec {
-  const { trim, covers, name } = sizeOf(size)
+export function makeSpec({
+  size,
+  cover,
+  paper,
+  profile: chosen,
+  inside,
+  trim: own,
+}: SpecChoices): BookSpec {
+  const { trim: usual, covers, name } = sizeOf(size)
+  const trim = (size === 'wall' && own) || usual
   if (!covers.includes(cover)) throw new Error(`A ${name} book has no ${cover} cover`)
   if (!papersFor(cover, size).includes(paper))
     throw new Error(`A ${cover} book has no ${paper} paper`)

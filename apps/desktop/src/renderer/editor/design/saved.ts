@@ -6,7 +6,7 @@ import {
   type Layout,
   type Theme,
 } from '@photobook/core'
-import { type Draft, layouts } from '@photobook/layouts'
+import { type Draft, layouts, magazineLayouts } from '@photobook/layouts'
 import { useSyncExternalStore } from 'react'
 
 function shelf<T extends { id: string }>(key: string, isItem: (value: unknown) => value is T) {
@@ -50,7 +50,14 @@ export const useSavedLayouts = () => useSyncExternalStore(savedLayouts.subscribe
 export const useSavedThemes = () => useSyncExternalStore(savedThemes.subscribe, savedThemes.all)
 
 export const allLayouts = (book: Book, own = savedLayouts.all()): Layout[] => [
-  ...new Map([...layouts, ...(book.layouts ?? []), ...own].map((item) => [item.id, item])).values(),
+  ...new Map(
+    [
+      ...layouts,
+      ...(book.spec.size === 'magazine' ? magazineLayouts : []),
+      ...(book.layouts ?? []),
+      ...own,
+    ].map((item) => [item.id, item]),
+  ).values(),
 ]
 
 const lastTheme = 'last-theme'

@@ -1,4 +1,5 @@
 import {
+  allPages,
   applyCommands,
   type Background,
   type Book,
@@ -96,7 +97,7 @@ function pinned(book: Book, page: Page, numberStyleId: Id | null): Command[] {
 }
 
 function pinnedPages(book: Book): Command[] {
-  const pages = book.pages.filter(({ locked }) => locked)
+  const pages = allPages(book).filter(({ kind, locked }) => locked && kind !== 'cover')
   const { pageNumbers, header } = book
   const style = book.styles[pageNumbers.styleId]
   const hasNumbers = pages.some(({ numberStyleId }) => !numberStyleId)
@@ -139,7 +140,7 @@ function dressed(
     const next = recolor(story)
     return next && !isSame(story, next) ? [next] : []
   })
-  const background = reset && page.kind === 'page' ? null : recolor(page.background)
+  const background = reset && page.kind !== 'cover' ? null : recolor(page.background)
   return [
     ...(stories.length ? [{ type: 'putStories' as const, stories }] : []),
     ...(objects.length
@@ -175,14 +176,14 @@ export function applyTheme(
     { type: 'changeBook', values: { theme } },
     ...pinnedPages(book),
     ...(styles.length ? [{ type: 'putStyles' as const, styles }] : []),
-    ...[book.cover, ...book.pages]
+    ...allPages(book)
       .filter(({ locked }) => !locked)
       .flatMap((page) => dressed(book, theme, recolor, page, reset)),
   ]
   const next = applyCommands(book, commands)
   const [old, spacing] = [defaultSpacing(book), defaultSpacing(next)]
   const done = new Set<Id>()
-  for (const page of next.pages) {
+  for (const page of allPages(next).filter(({ kind }) => kind !== 'cover')) {
     const now = page.spacing ?? old
     const layout = findLayout(layouts, page.layoutId)
     if (page.locked || done.has(page.id) || !layout || !(reset || isSpacing(now, old))) continue

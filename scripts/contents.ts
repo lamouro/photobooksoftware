@@ -74,6 +74,16 @@ export function partProblems(paths: string[]): string[] {
   ]
 }
 
+function namesFolder(bytes: Buffer, folder: string): boolean {
+  let at = bytes.indexOf(folder)
+  while (at >= 0) {
+    const next = bytes.toString('latin1', at + folder.length, at + folder.length + 1)
+    if (!/\w/.test(next)) return true
+    at = bytes.indexOf(folder, at + 1)
+  }
+  return false
+}
+
 export function contentProblems(contents: Content[], privateFolders: string[]): string[] {
   const paths = new Set(contents.map(({ path }) => path))
   const problems = required.filter((path) => !paths.has(path)).map((path) => `${path} is missing`)
@@ -84,7 +94,10 @@ export function contentProblems(contents: Content[], privateFolders: string[]): 
     }
     const native = nativeProblem(content)
     if (native) problems.push(native)
-    if (path.startsWith(`${archive}/`) && privateFolders.some((folder) => bytes.includes(folder))) {
+    if (
+      path.startsWith(`${archive}/`) &&
+      privateFolders.some((folder) => namesFolder(bytes, folder))
+    ) {
       problems.push(`${path} names a folder on the build machine`)
     }
   }

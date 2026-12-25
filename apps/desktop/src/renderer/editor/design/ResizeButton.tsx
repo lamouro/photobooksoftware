@@ -1,5 +1,5 @@
 import {
-  allSizes,
+  resizableSizes,
   applyCommands,
   difference,
   fitChoices,
@@ -96,7 +96,7 @@ function ResizeDialog({ desk, onClose }: { desk: Desk; onClose: () => void }) {
       <Select
         label={text.size}
         value={size}
-        options={allSizes.map(({ id, name }) => [id, name])}
+        options={resizableSizes.map(({ id, name }) => [id, name])}
         onChange={(next) => choose({ size: next })}
       />
       <div className="pairs">

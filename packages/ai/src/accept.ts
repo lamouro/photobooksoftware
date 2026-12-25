@@ -1,4 +1,4 @@
-import { type Book, type Command, type Id, newId, type Story } from '@photobook/core'
+import { allPages, type Book, type Command, type Id, newId, type Story } from '@photobook/core'
 import { changeParagraph, paragraphText, type TextChange } from './changes.ts'
 
 type Place = { paragraph: number; offset: number }
@@ -19,7 +19,7 @@ export function acceptCaptions(
     return photo ? [{ ...photo, caption }] : []
   })
   const boxes = new Set(
-    [book.cover, ...book.pages]
+    allPages(book)
       .flatMap(({ objects }) => objects)
       .flatMap((object) =>
         object.kind === 'photo' && object.photoId && captions.has(object.photoId)
@@ -27,7 +27,7 @@ export function acceptCaptions(
           : [],
       ),
   )
-  const empty = [book.cover, ...book.pages]
+  const empty = allPages(book)
     .flatMap(({ objects }) => objects)
     .flatMap((object) => {
       const story = object.kind === 'text' && boxes.has(object.id) && book.stories[object.storyId]

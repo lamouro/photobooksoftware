@@ -153,7 +153,12 @@ const bookParts = [
   'chapters',
   'pageNumbers',
   'header',
+  'issue',
+  'notebook',
+  'wall',
 ] as const satisfies (keyof Book)[]
+
+const homesOf = ['pages', 'cover', 'insideCovers'] as const
 
 export function looksSame(a: Scene, b: Scene): boolean {
   if (a === b) return true
@@ -164,7 +169,7 @@ export function looksSame(a: Scene, b: Scene): boolean {
   if (isCover && before.pages.length !== after.pages.length) return false
   return spreadPages(b.spread).every((page) => {
     const background = page.background ?? after.theme?.background
-    if (page.kind === 'page' && sideOf(before, page) !== sideOf(after, page)) return false
+    if (page.kind !== 'cover' && sideOf(before, page) !== sideOf(after, page)) return false
     return (
       (background?.kind !== 'photo' ||
         before.photos[background.photoId] === after.photos[background.photoId]) &&
@@ -172,7 +177,7 @@ export function looksSame(a: Scene, b: Scene): boolean {
         if (object.kind === 'text')
           return (
             before.stories[object.storyId] === after.stories[object.storyId] &&
-            (before.pages === after.pages || !isLinked(after, object.storyId))
+            (homesOf.every((key) => before[key] === after[key]) || !isLinked(after, object.storyId))
           )
         const id = object.kind === 'photo' && object.photoId
         return !id || before.photos[id] === after.photos[id]

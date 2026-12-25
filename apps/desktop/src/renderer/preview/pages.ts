@@ -1,4 +1,4 @@
-import { type Book, type Box, coverGeometry, type Id, type Page } from '@photobook/core'
+import { type Book, type Box, coverGeometry, type Id, type Page, spreadsOf } from '@photobook/core'
 import {
   applyLook,
   applyProof,
@@ -29,6 +29,11 @@ const mostPictures = 24
 
 export function viewsOf(book: Book): View[] {
   const { width, height } = book.spec.trim
+  const [piece] = book.pages
+  if (book.wall && piece) {
+    const cut = { x: 0, y: 0, width, height }
+    return [{ kind: 'spread', numbers: [1], width, height, parts: [{ page: piece, cut, x: 0 }] }]
+  }
   const { panels } = coverGeometry(book)
   const cover = (kind: 'front' | 'back', from: Box, to: Box): View => {
     const cut = { ...from, width: to.x + to.width - from.x }
@@ -41,17 +46,13 @@ export function viewsOf(book: Book): View[] {
       parts: [{ page: book.cover, cut, x: 0 }],
     }
   }
-  const spreads = Array.from(
-    { length: Math.floor(book.pages.length / 2) + 1 },
-    (_, index): View => {
-      const pages = [book.pages[index * 2 - 1], book.pages[index * 2]]
-      const parts = pages.flatMap((page, side) =>
-        page ? [{ page, cut: { x: 0, y: 0, width, height }, x: side * width }] : [],
-      )
-      const numbers = parts.map(({ page }) => book.pages.indexOf(page) + 1)
-      return { kind: 'spread', numbers, width: 2 * width, height, parts }
-    },
-  ).filter(({ parts }) => parts.length)
+  const spreads = spreadsOf(book).map((spread): View => {
+    const parts = [spread.left, spread.right].flatMap((page, side) =>
+      page ? [{ page, cut: { x: 0, y: 0, width, height }, x: side * width }] : [],
+    )
+    const numbers = parts.flatMap(({ page }) => (page.kind === 'page' ? [page.order + 1] : []))
+    return { kind: 'spread', numbers, width: 2 * width, height, parts }
+  })
   return [
     cover('front', panels.spine, panels.front),
     ...spreads,

@@ -1,12 +1,14 @@
 import {
   applyCommands,
   type Book,
+  densityLimits,
   fullSize,
   printQuality,
   type Spread,
   spreadObjects,
   spreadPages,
   spreadAt,
+  spreadsOf,
   type View,
 } from '@photobook/core'
 import {
@@ -52,7 +54,7 @@ function worstQuality(book: Book, spread: Spread, cropping: Cropping | null) {
       object.kind === 'photo' && object.photoId ? book.photos[object.photoId] : undefined
     if (!photo || object.kind !== 'photo' || object.hidden) return []
     const crop = cropping?.id === object.id ? cropping.crop : object.crop
-    return [printQuality(photo, object, crop).level]
+    return [printQuality(photo, object, crop, densityLimits(book.spec)).level]
   })
   const low = levels.filter((level) => level !== 'good').length
   const level = levels.includes('poor') ? 'poor' : low ? 'fair' : 'good'
@@ -67,20 +69,16 @@ export function StatusBar(props: Props) {
   const live = preview?.commands.length ? applyCommands(book, preview.commands) : book
   const { low, level } = worstQuality(live, spreadAt(live, spreadIndex) ?? spread, props.cropping)
   const QualityIcon = icons[level]
-  const last = Math.ceil(book.pages.length / 2)
+  const last = spreadsOf(book).length - 1
   return (
     <footer className="status-bar">
       <IconButton
         icon={ChevronLeft}
         label={text.previousSpread}
-        disabled={spreadIndex < 0}
+        disabled={spreadIndex < (book.wall ? 1 : 0)}
         onClick={() => props.onTurn(-1)}
       />
-      <span>
-        {spreadIndex < 0
-          ? text.cover
-          : text.pages(spreadPages(spread).map(({ order }) => order + 1))}
-      </span>
+      <span>{spreadIndex < 0 ? text.cover : text.pages(spreadPages(spread))}</span>
       <IconButton
         icon={ChevronRight}
         label={text.nextSpread}

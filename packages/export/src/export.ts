@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { type Book, shorten } from '@photobook/core'
 import { bundledFaces, type FontFace, Fonts } from '@photobook/text'
+import { type PdfReport, tooComplex } from './check-pdf.ts'
 import type {
+  CheckJob,
   Failure,
   HomeLayout,
   Job,
@@ -65,7 +67,9 @@ function fileName(title: string): string {
 function freeNames(folder: string, names: string[]): string[] {
   for (let count = 1; ; count++) {
     const numbered = names.map((name) =>
-      count === 1 ? name : name.replace(/(\.(?:pdf|txt))?$/, (end) => ` (${count})${end}`),
+      count === 1
+        ? name
+        : name.replace(/(\.(?:pdf|txt|epub|jpg|tiff))?$/, (end) => ` (${count})${end}`),
     )
     if (!numbered.some((name) => existsSync(join(folder, name)))) return numbered
   }
@@ -147,11 +151,13 @@ async function runExport(request: ExportRequest, task: Task): Promise<ExportResu
       const names = {
         print: made,
         share: [`${name}.pdf`],
+        ebook: [`${name}.epub`],
         illustrator: [`${name} for Illustrator`],
+        wall: made,
         pictures: [`${name} pictures`],
         home: [`${name} sheets`],
       }[task.kind]
-      const areFiles = task.kind === 'print' || task.kind === 'share'
+      const areFiles = ['print', 'share', 'ebook', 'wall'].includes(task.kind)
       const sources = areFiles ? made.map((each) => join(temporary, each)) : [temporary]
       const paths = freeNames(folder, names).map((each) => join(folder, each))
       sources.forEach((source, index) => renameSync(source, paths[index] ?? source))
@@ -201,8 +207,45 @@ export const exportPictures = (
   return runExport(request, { kind: 'pictures', spreads, format, density, range })
 }
 
+export const exportWall = (
+  request: ExportRequest & { format: 'pdf' | 'tiff' | 'jpg' },
+): Promise<ExportResult> => runExport(request, { kind: 'wall', format: request.format })
+
+export const exportEbook = (request: Ranged): Promise<ExportResult> =>
+  runExport(request, { kind: 'ebook', range: request.range ?? null })
+
 export const exportHomeSheets = (request: Ranged & { layout: HomeLayout }): Promise<ExportResult> =>
   runExport(request, { kind: 'home', layout: request.layout, range: request.range ?? null })
+
+const checkTime = 60_000
+const checkMemory = 1024
+
+export async function checkPdfFile(
+  parts: ExportParts,
+  job: CheckJob,
+  timeout = checkTime,
+): Promise<PdfReport> {
+  const worker = new Worker(parts.worker, {
+    workerData: job,
+    resourceLimits: { maxOldGenerationSizeMb: checkMemory },
+  })
+  const stop = AbortSignal.timeout(timeout)
+  try {
+    return await new Promise((finish, fail) => {
+      stop.addEventListener('abort', () => finish(tooComplex), { once: true })
+      worker.on('error', (error: NodeJS.ErrnoException) =>
+        error.code === 'ERR_WORKER_OUT_OF_MEMORY' ? finish(tooComplex) : fail(error),
+      )
+      worker.on('exit', () => fail(new Error('The PDF check ended early')))
+      worker.on('message', (message: Message) => {
+        if (message.kind === 'report') finish(message.report)
+        else if (message.kind === 'failed') fail(new Error(message.reason))
+      })
+    })
+  } finally {
+    await worker.terminate()
+  }
+}
 
 export async function printColors(
   parts: ExportParts,

@@ -8,7 +8,7 @@ import { exportText as text } from './text.ts'
 type ChoicesProps<Value extends string> = {
   legend: string
   value: Value
-  options: Record<Value, [name: string, help: string]>
+  options: Partial<Record<Value, [name: string, help: string]>>
   onChange: (value: Value) => void
 }
 
@@ -19,7 +19,7 @@ export function Choices<Value extends string>(props: ChoicesProps<Value>) {
     <fieldset className="purposes">
       <legend>{legend}</legend>
       {(Object.keys(options) as Value[]).map((key) => {
-        const [name, help] = options[key]
+        const [name, help] = options[key] ?? []
         return (
           <div key={key} className="purpose">
             <input

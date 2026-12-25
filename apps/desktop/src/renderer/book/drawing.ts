@@ -33,7 +33,7 @@ async function readPicture(item: PhotoItem, address: string): Promise<ImageBitma
 }
 
 const viewOf = (book: Book, page: Page) => {
-  if (page.kind === 'page') return { sheet: pageSheet(book, page), left: 0, ...book.spec.trim }
+  if (page.kind !== 'cover') return { sheet: pageSheet(book, page), left: 0, ...book.spec.trim }
   const { sheet, panels } = coverGeometry(book)
   const { x: left, width, height } = panels.front
   return { sheet, left, width, height }

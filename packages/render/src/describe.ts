@@ -38,6 +38,7 @@ import {
   rectangle,
   rounded,
 } from './geometry.ts'
+import { notebookItems } from './notebook.ts'
 import { shownLook } from './look.ts'
 import { inGray } from './mono.ts'
 import { patternItems } from './patterns.ts'
@@ -263,7 +264,7 @@ function marginItems(
 
 function sharedObjects(book: Book, page: Page): { page: Page; object: PageObject }[] {
   const own = page.objects.map((object) => ({ page, object }))
-  if (page.kind === 'cover') return own
+  if (page.kind !== 'page') return own
   const side = sideOf(book, page)
   const facing =
     book.pages[book.pages.findIndex(({ id }) => id === page.id) + (side === 'left' ? 1 : -1)]
@@ -289,10 +290,11 @@ export function describePage(
   const { trim, bleed } = sheet
   const items = [
     ...backgroundItems(book, page.background ?? book.theme?.background ?? null, bleedBox(sheet)),
+    ...notebookItems(book, page, trim, fonts),
     ...sharedObjects(book, page)
       .filter(({ object }) => !object.hidden)
       .flatMap(({ page: owner, object }) => objectItems(book, owner, object, fonts)),
-    ...(page.kind === 'cover'
+    ...(page.kind !== 'page'
       ? []
       : marginTexts(book, page, sideOf(book, page)).flatMap((words) =>
           marginItems(book, page, trim, fonts, words),

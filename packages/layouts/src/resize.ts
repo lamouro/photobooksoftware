@@ -1,6 +1,6 @@
 import {
   applyCommands,
-  blankPage,
+  blankPages,
   type Book,
   type Border,
   type BookSpec,
@@ -283,7 +283,7 @@ function resizeSheets(book: Book, choices: Choices, layouts: Layout[]): Done {
           {
             type: 'addPages' as const,
             at: book.pages.length,
-            pages: Array.from({ length: missing }, () => blankPage()),
+            pages: blankPages(missing),
           },
         ]
       : []),

@@ -1,4 +1,6 @@
 import {
+  applyCommands,
+  type Command,
   type Book,
   type BookSize,
   bookSizes,
@@ -7,21 +9,24 @@ import {
   duplicateProfile,
   fitChoices,
   type Inside,
+  inSteps,
   isTrade,
+  otherSizes,
   makeSpec,
   newId,
   pageLimits,
+  pageStep,
   type Paper,
   papersFor,
   readProfile,
   type SizeId,
   sizeOf,
-  type Theme,
   tradeSizes,
+  wallSides,
   writeMeasure,
   writeProfile,
 } from '@photobook/core'
-import { applyTheme, layouts, themes } from '@photobook/layouts'
+import { applyTheme, layOut, layouts, magazineLayouts, themes } from '@photobook/layouts'
 import { type ChangeEvent, type ReactNode, useId, useMemo, useRef, useState } from 'react'
 import type { OpenedBook } from '../../shared/books.ts'
 import type { Settings } from '../../shared/settings.ts'
@@ -35,10 +40,12 @@ import './NewBook.css'
 import { PrinterDialog } from './PrinterDialog.tsx'
 import { allProfiles, savedProfiles, saveProfile } from './profiles.ts'
 import { text } from './text.ts'
+import { WallSize } from './WallSize.tsx'
 
 type Start = keyof typeof text.starts
 type Choices = {
   size: SizeId
+  trim: BookSize['trim']
   cover: CoverType
   paper: Paper
   inside: Inside
@@ -55,6 +62,7 @@ type Props = {
 
 const firstChoices: Choices = {
   size: '8x10',
+  trim: sizeOf('wall').trim,
   cover: 'softcover',
   paper: 'standard',
   inside: 'color',
@@ -69,12 +77,13 @@ const largest = Math.max(...bookSizes.flatMap(({ trim }) => [trim.width, trim.he
 const sizeGroups: { name: string; label: string; sizes: BookSize[] }[] = [
   { name: text.photoBooks, label: text.size, sizes: bookSizes },
   { name: text.tradeBooks, label: text.tradeBooks, sizes: tradeSizes },
+  { name: text.otherFormats, label: text.otherFormats, sizes: otherSizes },
 ]
 const noPhotos: Book['photos'] = {}
 
-async function withTheme(opened: OpenedBook, theme: Theme): Promise<OpenedBook> {
+async function edited(opened: OpenedBook, commands: Command[]): Promise<OpenedBook> {
   const editor = createEditor(opened.book, (change) => window.books.save(opened.sessionId, change))
-  editor.edit(applyTheme(opened.book, theme, layouts))
+  editor.edit(commands)
   await editor.flush()
   return { ...opened, book: editor.state().history.book }
 }
@@ -99,11 +108,17 @@ function Choice({ group, isChosen, name, details, picture, onChoose }: ChoicePro
   )
 }
 
+const roomFor = (height: number) => Math.max(largest, height)
 const Shape = ({ trim: { width, height } }: BookSize) => (
-  <svg aria-hidden viewBox={`0 0 ${largest} ${largest}`} className="size-shape">
-    <rect y={largest - height} width={width} height={height} />
+  <svg aria-hidden viewBox={`0 0 ${roomFor(height)} ${roomFor(height)}`} className="size-shape">
+    <rect y={roomFor(height) - height} width={width} height={height} />
   </svg>
 )
+const sides = [wallSides.least, wallSides.most].map((side) => `${side} in`) as [string, string]
+const detailsOf = ({ id, trim: { width, height } }: BookSize) =>
+  id === 'wall'
+    ? text.wallSizes(...sides)
+    : `${text.prints(writeMeasure(width, 'in'), writeMeasure(height, 'in'))}, ${writeMeasure(width, 'cm')} × ${writeMeasure(height, 'cm')}`
 
 export function NewBook({ units, onBack, onCreated }: Props) {
   const [choices, setChoices] = useState(kept.choices)
@@ -116,14 +131,17 @@ export function NewBook({ units, onBack, onCreated }: Props) {
   const id = useId()
 
   const profiles = allProfiles(saved)
-  const { size, cover, paper, inside, start, profileId } = choices
+  const { size, trim, cover, paper, inside, profileId } = choices
+  const isWall = size === 'wall'
+  const start = isWall ? 'blank' : choices.start
   const spec = useMemo(() => {
     const all = allProfiles(saved)
     const chosen = all.find((item) => item.id === profileId) ?? all[0]!
-    return makeSpec({ size, cover, paper, inside, profile: chosen })
-  }, [size, cover, paper, inside, saved, profileId])
+    return makeSpec({ size, trim, cover, paper, inside, profile: chosen })
+  }, [size, trim, cover, paper, inside, saved, profileId])
   const { profile } = spec
   const { least, most } = pageLimits(spec)
+  const first = inSteps(spec, least)
 
   const choose = (values: Partial<Choices>) => {
     kept.choices = fitChoices({ ...choices, ...values })
@@ -142,7 +160,16 @@ export function NewBook({ units, onBack, onCreated }: Props) {
       .catch(() => null)
     const theme = everyTheme.find((item) => item.id === choices.themeId)
     if (reply?.opened) {
-      const opened = start === 'theme' && theme ? await withTheme(reply, theme) : reply
+      const book = reply.book
+      const themed = start === 'theme' && theme ? applyTheme(book, theme, layouts) : []
+      const masthead = book.issue && magazineLayouts.find(({ kind }) => kind === 'cover')
+      const commands = [
+        ...themed,
+        ...(masthead
+          ? layOut(themed.length ? applyCommands(book, themed) : book, book.cover.id, masthead)
+          : []),
+      ]
+      const opened = commands.length ? await edited(reply, commands) : reply
       if (start === 'theme' && theme) rememberTheme(theme.id)
       kept.choices = firstChoices
       onCreated(opened, start)
@@ -189,79 +216,86 @@ export function NewBook({ units, onBack, onCreated }: Props) {
                     group={`${id}-size`}
                     isChosen={item.id === size}
                     name={item.name}
-                    details={`${text.prints(writeMeasure(item.trim.width, 'in'), writeMeasure(item.trim.height, 'in'))}, ${writeMeasure(item.trim.width, 'cm')} × ${writeMeasure(item.trim.height, 'cm')}`}
+                    details={detailsOf(item)}
                     picture={<Shape {...item} />}
                     onChoose={() => choose({ size: item.id })}
                   />
                 ))}
               </div>
             ))}
+            {isWall && (
+              <WallSize trim={trim} units={units} onChange={(next) => choose({ trim: next })} />
+            )}
           </li>
-          <li aria-labelledby={`${id}-cover`}>
-            <h2 id={`${id}-cover`}>{text.coverAndPaper}</h2>
-            <div className="choices covers" role="radiogroup" aria-label={text.cover}>
-              {sizeOf(size).covers.map((item) => (
-                <Choice
-                  key={item}
-                  group={`${id}-cover`}
-                  isChosen={item === cover}
-                  name={text.covers[item]}
-                  onChoose={() => choose({ cover: item })}
-                />
-              ))}
-            </div>
-            <div className="choices covers" role="radiogroup" aria-label={text.paper}>
-              {papersFor(cover, size).map((item) => (
-                <Choice
-                  key={item}
-                  group={`${id}-paper`}
-                  isChosen={item === paper}
-                  name={text.papers[item]}
-                  onChoose={() => choose({ paper: item })}
-                />
-              ))}
-            </div>
-            {isTrade(size) && (
-              <div className="choices covers" role="radiogroup" aria-label={text.inside}>
-                {(Object.keys(text.insides) as Inside[]).map((item) => (
-                  <Choice
-                    key={item}
-                    group={`${id}-inside`}
-                    isChosen={item === inside}
-                    name={text.insides[item]}
-                    onChoose={() => choose({ inside: item })}
+          {!isWall && (
+            <>
+              <li aria-labelledby={`${id}-cover`}>
+                <h2 id={`${id}-cover`}>{text.coverAndPaper}</h2>
+                <div className="choices covers" role="radiogroup" aria-label={text.cover}>
+                  {sizeOf(size).covers.map((item) => (
+                    <Choice
+                      key={item}
+                      group={`${id}-cover`}
+                      isChosen={item === cover}
+                      name={text.covers[item]}
+                      onChoose={() => choose({ cover: item })}
+                    />
+                  ))}
+                </div>
+                <div className="choices covers" role="radiogroup" aria-label={text.paper}>
+                  {papersFor(cover, size).map((item) => (
+                    <Choice
+                      key={item}
+                      group={`${id}-paper`}
+                      isChosen={item === paper}
+                      name={text.papers[item]}
+                      onChoose={() => choose({ paper: item })}
+                    />
+                  ))}
+                </div>
+                {isTrade(size) && (
+                  <div className="choices covers" role="radiogroup" aria-label={text.inside}>
+                    {(Object.keys(text.insides) as Inside[]).map((item) => (
+                      <Choice
+                        key={item}
+                        group={`${id}-inside`}
+                        isChosen={item === inside}
+                        name={text.insides[item]}
+                        onChoose={() => choose({ inside: item })}
+                      />
+                    ))}
+                  </div>
+                )}
+                <p>{text.limits(least, most, pageStep(spec))}</p>
+              </li>
+              <li aria-labelledby={`${id}-start`}>
+                <h2 id={`${id}-start`}>{text.start}</h2>
+                <div className="choices starts" role="radiogroup" aria-labelledby={`${id}-start`}>
+                  {(Object.keys(text.starts) as Start[]).map((item) => (
+                    <Choice
+                      key={item}
+                      group={`${id}-start`}
+                      isChosen={item === start}
+                      name={text.starts[item][0]}
+                      details={item === 'blank' ? text.blankPages(first) : text.starts[item][1]}
+                      onChoose={() => choose({ start: item })}
+                    />
+                  ))}
+                </div>
+                {start === 'theme' && (
+                  <ThemeCards
+                    label={text.theme}
+                    spec={spec}
+                    photos={noPhotos}
+                    sessionId=""
+                    themes={everyTheme}
+                    chosen={choices.themeId}
+                    onChoose={({ id: themeId }) => choose({ themeId })}
                   />
-                ))}
-              </div>
-            )}
-            <p>{text.limits(least, most)}</p>
-          </li>
-          <li aria-labelledby={`${id}-start`}>
-            <h2 id={`${id}-start`}>{text.start}</h2>
-            <div className="choices starts" role="radiogroup" aria-labelledby={`${id}-start`}>
-              {(Object.keys(text.starts) as Start[]).map((item) => (
-                <Choice
-                  key={item}
-                  group={`${id}-start`}
-                  isChosen={item === start}
-                  name={text.starts[item][0]}
-                  details={item === 'blank' ? text.blankPages(least) : text.starts[item][1]}
-                  onChoose={() => choose({ start: item })}
-                />
-              ))}
-            </div>
-            {start === 'theme' && (
-              <ThemeCards
-                label={text.theme}
-                spec={spec}
-                photos={noPhotos}
-                sessionId=""
-                themes={everyTheme}
-                chosen={choices.themeId}
-                onChoose={({ id: themeId }) => choose({ themeId })}
-              />
-            )}
-          </li>
+                )}
+              </li>
+            </>
+          )}
         </ol>
         <section className="printer" aria-label={text.printer}>
           <Select
@@ -299,7 +333,7 @@ export function NewBook({ units, onBack, onCreated }: Props) {
       {isMeasuring && (
         <PrinterDialog
           spec={spec}
-          pages={least}
+          pages={first}
           units={units}
           onClose={() => setMeasuring(false)}
           onSave={(next) => {

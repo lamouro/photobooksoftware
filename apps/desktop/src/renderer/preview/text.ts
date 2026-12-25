@@ -13,10 +13,11 @@ export const previewText = {
   drawing: 'Drawing the pages',
   failed:
     'These pages couldn’t be drawn. Try the next pages, or close the preview and open it again.',
-  place: ({ kind, numbers }: View, last: number) => {
+  place: ({ kind, numbers, parts }: View, last: number) => {
     if (kind === 'front') return 'Front cover'
     if (kind === 'back') return 'Back cover'
     if (kind === 'cover') return 'Whole cover: back, spine and front'
-    return `${numbers.length > 1 ? 'Pages' : 'Page'} ${numbers.join(' and ')} of ${last}`
+    const inside = parts.some(({ page }) => page.kind === 'inside') ? 'Inside cover, ' : ''
+    return `${inside}${numbers.length > 1 ? 'Pages' : 'Page'} ${numbers.join(' and ')} of ${last}`
   },
 }

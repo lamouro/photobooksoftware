@@ -35,6 +35,8 @@ export const exportText = {
     illustrator: ['Open in Illustrator', 'A folder with a PDF, a script and the photos'],
     share: ['Share or proof', 'One smaller PDF to send or read'],
     pictures: ['Pictures', 'A JPG or PNG of each page or spread'],
+    ebook: ['E-book', 'An EPUB file whose pages look like the book'],
+    wall: ['Print as wall art', 'One file with the edges ready to fold'],
     copy: ['Move to another PC', 'A complete copy of the book with all photos'],
   } satisfies Record<Kind, [string, string]>,
   summary: (choices: ExportChoices, pages: number) => {
@@ -50,6 +52,10 @@ export const exportText = {
         return `Makes one PDF with ${across}${choices.spreads ? ', shown as spreads' : ''}.`
       case 'pictures':
         return `Makes ${choices.format.toUpperCase()} pictures of ${across} at ${choices.density} DPI.`
+      case 'ebook':
+        return `Makes one EPUB file with ${across}.`
+      case 'wall':
+        return `Makes one ${choices.format.toUpperCase()} file with the picture and its edges.`
       default:
         return 'Makes one book file that holds every photo at full size.'
     }
@@ -101,6 +107,8 @@ export const exportText = {
     illustrator: 'Your Illustrator folder is ready.',
     share: 'Your PDF is ready to share.',
     pictures: 'Your pictures are ready.',
+    ebook: 'Your e-book is ready.',
+    wall: 'Your wall art is ready to send to a printer.',
     copy: 'Your complete copy is ready.',
   } satisfies Record<Kind, string>,
   pagesReady: 'Your pages are ready.',

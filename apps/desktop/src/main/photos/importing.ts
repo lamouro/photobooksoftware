@@ -65,7 +65,7 @@ export async function importInto(
         addedAt: new Date().toISOString(),
         ...(sourceFile && { sourceFile }),
         ...(fromRawPreview && { fromRawPreview }),
-        ...(autoEnhance && { enhance: usualEnhance }),
+        ...(autoEnhance && photo.sourceKind !== 'pdf' && { enhance: usualEnhance }),
       })
       if (Date.now() - sentAt < batchTime) return
       onAdded(waiting)

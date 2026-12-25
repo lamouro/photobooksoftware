@@ -3,6 +3,7 @@ import {
   type Color,
   coverGeometry,
   type CoverType,
+  canResize,
   papersFor,
   sizeOf,
   writeMeasure,
@@ -16,6 +17,7 @@ import { Select } from '../../ui/Select.tsx'
 import { Switch } from '../../ui/Switch.tsx'
 import { ColorField } from '../ColorField.tsx'
 import { Section } from '../Section.tsx'
+import { Barcode } from './Barcode.tsx'
 import { ClosedBook } from './ClosedBook.tsx'
 import { commitCover, type Desk, sliding } from './desk.ts'
 import './design.css'
@@ -36,7 +38,7 @@ export function CoverPanel({ desk, onMeasure }: { desk: Desk; onMeasure: () => v
   const hasSpine = spineBoxes(book).length > 0
   const direction = hasSpine ? directionOf(book) : wanted
   const { panels, measurements } = coverGeometry(book)
-  const { spec, cover } = book
+  const { spec, cover, issue } = book
 
   async function writeSpine(name: string, to: Direction, slide?: string) {
     await loadFonts({ styles: latest().styles, stories: [] })
@@ -76,13 +78,37 @@ export function CoverPanel({ desk, onMeasure }: { desk: Desk; onMeasure: () => v
             onChange={({ target }) => setDetail(key, target.value)}
           />
         ))}
+        {issue && (
+          <div className="pairs">
+            {(['number', 'date'] as const).map((key) => (
+              <Field
+                key={key}
+                label={text.issue[key]}
+                value={issue[key]}
+                maxLength={100}
+                onChange={({ target }) =>
+                  commit(
+                    [
+                      {
+                        type: 'changeBook',
+                        values: { issue: { ...issue, [key]: target.value } },
+                      },
+                    ],
+                    text.steps.details,
+                    sliding(`issue ${key}`),
+                  )
+                }
+              />
+            ))}
+          </div>
+        )}
         <Select
           label={text.coverType}
           value={spec.cover}
           options={sizeOf(spec.size).covers.map((key) => [key, text.covers[key]])}
           onChange={setCover}
         />
-        <ResizeButton desk={desk} />
+        {canResize(spec) && <ResizeButton desk={desk} />}
       </Section>
       <Section title={text.spine}>
         <Switch
@@ -116,6 +142,7 @@ export function CoverPanel({ desk, onMeasure }: { desk: Desk; onMeasure: () => v
         <p className="hint">{text.measurements[measurements]}</p>
         <Button onClick={onMeasure}>{text.enter}</Button>
       </Section>
+      <Barcode desk={desk} />
       <Section title={text.endpapers}>
         <Switch
           label={text.colorEndpapers}

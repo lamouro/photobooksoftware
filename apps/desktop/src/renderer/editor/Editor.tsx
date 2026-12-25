@@ -164,7 +164,7 @@ export function Editor({
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
   const { book } = history
   const [wantedIndex, setWantedIndex] = useState(0)
-  const spreadIndex = Math.min(wantedIndex, spreadsOf(book).length - 1)
+  const spreadIndex = Math.min(book.wall ? 0 : wantedIndex, spreadsOf(book).length - 1)
   const spread: Spread = spreadAt(book, spreadIndex)!
   const [wantedPageId, setWantedPageId] = useState<Id | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)

@@ -1,4 +1,6 @@
 import {
+  allPages,
+  facingPages,
   applyCommands,
   type Book,
   type Command,
@@ -45,6 +47,7 @@ import { FileInput } from './FileInput.tsx'
 import { saveFile } from './files.ts'
 import { NameDialog } from './NameDialog.tsx'
 import { allLayouts, savedLayouts, useSavedLayouts } from './saved.ts'
+import { pageName } from '../text.ts'
 import { text } from './text.ts'
 
 const heldBy = ({ kind, slots }: Pick<Layout, 'kind' | 'slots'>) =>
@@ -53,7 +56,7 @@ const heldBy = ({ kind, slots }: Pick<Layout, 'kind' | 'slots'>) =>
 function sceneOf(book: Book, pageId: Id, kind: Layout['kind']): Scene {
   if (kind === 'cover') return { book, spread: coverSpread(book) }
   if (kind === 'spread') return { book, spread: spreadsOf(book)[spreadIndexOf(book, pageId)]! }
-  return { book, spread: { left: null, right: book.pages.find(({ id }) => id === pageId)! } }
+  return { book, spread: { left: null, right: allPages(book).find(({ id }) => id === pageId)! } }
 }
 
 type CardProps = {
@@ -119,7 +122,7 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
   const turn = useRef(0)
   const file = useRef<HTMLInputElement>(null)
   const pages = spreadPages(spread)
-  const isPair = pages.length === 2
+  const isPair = facingPages(book, page.id) !== null
   const isCover = page.kind === 'cover'
   const current = findLayout(allLayouts(book), page.layoutId)
   const kind = isCover ? 'cover' : wantsBoth && isPair ? 'spread' : 'page'
@@ -174,13 +177,19 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
 
   return (
     <div className="design-panel">
-      {isPair && (
+      {pages.length === 2 && (
         <Select
           label={text.layoutsFor}
           value={kind === 'spread' ? 'both' : page.id}
           options={[
-            ...pages.map(({ id, order }) => [id, text.left(order + 1)] as const),
-            ['both', text.both],
+            ...pages.map(
+              (item) =>
+                [
+                  item.id,
+                  item.kind === 'page' ? text.left(item.order + 1) : pageName(item),
+                ] as const,
+            ),
+            ...(isPair ? ([['both', text.both]] as const) : []),
           ]}
           onChange={(next) => {
             setBoth(next === 'both')

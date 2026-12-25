@@ -1,4 +1,4 @@
-import { type Book, type Command, type Id } from '@photobook/core'
+import { type Book, type Command, type Id, insidesOf } from '@photobook/core'
 import { boxHolding } from '@photobook/render'
 import { type FindOptions, findText, replaceMatches, type TextMatch } from '@photobook/text'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
@@ -10,6 +10,7 @@ import { IconButton } from '../../ui/IconButton.tsx'
 import { Switch } from '../../ui/Switch.tsx'
 import { Section } from '../Section.tsx'
 import { focusNow, scrollNear } from './elements.ts'
+import { pageName } from '../text.ts'
 import { words } from './words.ts'
 import './text.css'
 
@@ -64,6 +65,7 @@ export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
   const pageNames = new Map<Id, string>([
     [book.cover.id, words.cover],
     ...book.pages.map(({ id, order }): [Id, string] => [id, words.onPage(order + 1)]),
+    ...insidesOf(book).map((page): [Id, string] => [page.id, pageName(page)]),
   ])
   return (
     <Section title={words.find}>

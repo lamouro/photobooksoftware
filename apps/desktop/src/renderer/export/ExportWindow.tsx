@@ -30,6 +30,7 @@ type Props = {
 type Options = Omit<Extract<ExportChoices, { kind: 'pictures' }>, 'kind'> & {
   watermark: string
   embedPhotos: boolean
+  wallFormat: Extract<ExportChoices, { kind: 'wall' }>['format']
 }
 
 const mostNames = 6
@@ -40,6 +41,7 @@ const usual: Options = {
   density: 150,
   watermark: '',
   embedPhotos: false,
+  wallFormat: 'pdf',
 }
 
 function choicesFor(kind: Kind, options: Options, cover: boolean): ExportChoices {
@@ -51,8 +53,12 @@ function choicesFor(kind: Kind, options: Options, cover: boolean): ExportChoices
       return { kind, range, embedPhotos }
     case 'share':
       return { kind, range, spreads, watermark: watermark.trim() }
+    case 'ebook':
+      return { kind, range }
     case 'pictures':
       return { kind, range, spreads, format, density }
+    case 'wall':
+      return { kind, format: options.wallFormat }
     default:
       return { kind }
   }
@@ -63,7 +69,7 @@ export function ExportWindow(props: Props) {
     book,
     sessionId,
     check,
-    first = 'print',
+    first = book.wall ? 'wall' : 'print',
     beforeExport,
     onShowCheck,
     onNext,
@@ -73,6 +79,10 @@ export function ExportWindow(props: Props) {
   const [options, setOptions] = useState(usual)
   const [folder, setFolder] = useState('')
   const pages = book.pages.length
+  const { wall, print, illustrator, ebook, ...always } = text.choices
+  const offered: Partial<typeof text.choices> = book.wall
+    ? { wall, ...always }
+    : { print, illustrator, ebook, ...always }
   const blocks = (what: 'print' | 'cover') =>
     (check.warnings ?? []).filter(({ blocks: found }) => found === what).length
   const problems = blocks('print')
@@ -83,8 +93,9 @@ export function ExportWindow(props: Props) {
   )
   const set = (values: Partial<Options>) => setOptions((last) => ({ ...last, ...values }))
   const isPrint = kind === 'print'
-  const isChecking = isPrint && !check.failed && (check.busy || !check.warnings)
-  const hasRange = kind === 'illustrator' || kind === 'share' || kind === 'pictures'
+  const isChecked = isPrint || kind === 'wall'
+  const isChecking = isChecked && !check.failed && (check.busy || !check.warnings)
+  const hasRange = ['illustrator', 'share', 'pictures', 'ebook'].includes(kind)
   const wantsCover =
     (isPrint && !problems && !isChecking) || (kind === 'illustrator' && !options.range)
   const isBad = hasRange && !isRange(options.range, pages)
@@ -183,7 +194,7 @@ export function ExportWindow(props: Props) {
           <Button onClick={onClose}>{text.cancel}</Button>
           <Button
             kind="primary"
-            disabled={isChecking || isBad || (isPrint && problems > 0)}
+            disabled={isChecking || isBad || (isChecked && problems > 0)}
             onClick={start}
           >
             {text.start}
@@ -191,9 +202,9 @@ export function ExportWindow(props: Props) {
         </>
       }
     >
-      <Choices legend={text.what} value={kind} options={text.choices} onChange={setKind} />
-      {isPrint && check.failed && <Banner kind="warn" message={text.checkFailed} />}
-      {isPrint && problems > 0 && (
+      <Choices legend={text.what} value={kind} options={offered} onChange={setKind} />
+      {isChecked && check.failed && <Banner kind="warn" message={text.checkFailed} />}
+      {isChecked && problems > 0 && (
         <Banner kind="bad" message={text.blocked(problems)}>
           <Button onClick={onShowCheck}>{text.showCheck}</Button>
         </Banner>
@@ -240,6 +251,18 @@ export function ExportWindow(props: Props) {
               maxLength={200}
               value={options.watermark}
               onChange={(event) => set({ watermark: event.target.value })}
+            />
+          )}
+          {kind === 'wall' && (
+            <Select
+              label={text.format}
+              value={options.wallFormat}
+              options={[
+                ['pdf', 'PDF'],
+                ['tiff', 'TIFF'],
+                ['jpg', 'JPG'],
+              ]}
+              onChange={(wallFormat) => set({ wallFormat })}
             />
           )}
           {kind === 'pictures' && (

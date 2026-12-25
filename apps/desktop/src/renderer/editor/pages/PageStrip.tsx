@@ -53,7 +53,6 @@ function SpreadButton(props: SpreadProps) {
   const button = useRef<HTMLButtonElement>(null)
   const { book } = props.scene
   const pages = spreadPages(props.scene.spread)
-  const orders = pages.map(({ order }) => order + 1)
   const chapter = book.chapters.find(({ startPageId }) =>
     pages.some(({ id }) => id === startPageId),
   )
@@ -74,7 +73,7 @@ function SpreadButton(props: SpreadProps) {
       ref={button}
       type="button"
       className="strip-page"
-      aria-label={index < 0 ? text.cover : shared.pages(orders)}
+      aria-label={index < 0 ? text.cover : shared.pages(pages)}
       aria-current={isCurrent ? 'page' : undefined}
       title={details || undefined}
       data-drop={mark}
@@ -99,7 +98,7 @@ function SpreadButton(props: SpreadProps) {
         </span>
       )}
       <span className="strip-name">
-        {index < 0 ? text.cover : shared.shortPages(orders)}
+        {index < 0 ? text.cover : shared.shortPages(pages)}
         {isLocked && <Lock aria-hidden className="icon" />}
         {hasNote && <StickyNote aria-hidden className="icon" />}
         {chapter && <Bookmark aria-hidden className="icon" />}
@@ -130,6 +129,7 @@ export function PageStrip({ desk }: Props) {
     const target = Math.min(last - 1, Math.max(1, to))
     change(moveSpread(book, from, target), text.steps.move, target)
   }
+  const canAdd = !readOnly && !book.wall
   const isLocked = spreadPages(spread).every(({ locked }) => locked)
   const canMove = isWhole && !readOnly
 
@@ -154,7 +154,7 @@ export function PageStrip({ desk }: Props) {
 
   return (
     <div className={isTall ? 'strip' : 'strip strip-short'}>
-      {button(coverSpread(book), -1)}
+      {!book.wall && button(coverSpread(book), -1)}
       <nav aria-label={text.strip}>{spreads.map(button)}</nav>
       <div className="strip-tools">
         <Menu
@@ -163,18 +163,18 @@ export function PageStrip({ desk }: Props) {
           items={[
             {
               name: text.addBefore,
-              disabled: readOnly || spreadIndex < 1,
+              disabled: !canAdd || spreadIndex < 1,
               onChoose: () => add(spreadIndex),
             },
             {
               name: text.addAfter,
-              disabled: readOnly || spreadIndex < 0 || spreadIndex === last,
+              disabled: !canAdd || spreadIndex < 0 || spreadIndex === last,
               onChoose: () => add(spreadIndex + 1),
             },
-            { name: text.addEnd, disabled: readOnly, onChoose: () => add(last) },
+            { name: text.addEnd, disabled: !canAdd, onChoose: () => add(last) },
             {
               name: text.duplicate,
-              disabled: readOnly || spreadIndex < 0,
+              disabled: !canAdd || spreadIndex < 0,
               onChoose: () =>
                 change(
                   duplicateSpread(book, spread),

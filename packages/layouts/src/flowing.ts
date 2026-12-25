@@ -1,11 +1,14 @@
 import {
   applyCommands,
+  allPages,
   blankPage,
+  blankPages,
   type Book,
   type Box,
   type Chapter,
   type Command,
   facingPages,
+  inSteps,
   type Id,
   isJoined,
   type LinkedBox,
@@ -13,6 +16,7 @@ import {
   newId,
   type Page,
   pageLimits,
+  pagesToAdd,
   type Paragraph,
   type Story,
   type TextBox,
@@ -59,7 +63,8 @@ function boxesAfter(book: Book, last: LinkedBox, count: number): Command[] {
   const facing = facingPages(book, book.pages[after]?.id ?? '')
   const isSplit = after % 2 === 0 && facing && isJoined({ left: facing[0], right: facing[1] })
   const at = isSplit ? after + 1 : after
-  const added = Math.min(pageLimits(book.spec).most - book.pages.length, missing + (missing % 2))
+  const room = pageLimits(book.spec).most - book.pages.length
+  const added = missing ? Math.min(room, pagesToAdd(book, missing)) : 0
   if (added < 1) return filled
   const pages = Array.from({ length: added }, (_, place) => ({
     ...blankPage(),
@@ -112,11 +117,12 @@ function removeSpare(book: Book, storyId: Id, fonts: Fonts): Command[] {
   )
   const end = book.pages.findLastIndex((page) => spare.has(page)) + 1
   const start = book.pages.slice(0, end).findLastIndex((page) => !spare.has(page)) + 1
-  const isUneven = (end - start) % 2 > 0
-  const after = isUneven && book.pages[end]
-  const last = after && isBlank(after) && !noted.has(after.id) ? end + 1 : end
-  const count = Math.min(last - start, book.pages.length - pageLimits(book.spec).least)
-  const pageIds = book.pages.slice(last - (count - (count % 2)), last).map(({ id }) => id)
+  const after = book.pages.slice(end, start + inSteps(book.spec, end - start))
+  const kept = after.findIndex((page) => !isBlank(page) || noted.has(page.id))
+  const last = end + (kept < 0 ? after.length : kept)
+  const least = Math.max(pageLimits(book.spec).least, book.pages.length - (last - start))
+  const count = Math.max(0, book.pages.length - inSteps(book.spec, least))
+  const pageIds = book.pages.slice(last - count, last).map(({ id }) => id)
   return pageIds.length ? [{ type: 'deletePages', pageIds }] : []
 }
 
@@ -189,7 +195,7 @@ export function placeText(
   const story: Story = { id: newId(), paragraphs, addsPages: true }
   const from = book.pages.findIndex(({ id }) => id === pageId)
   const free = book.pages.slice(Math.max(0, from)).find(isBlank)
-  const pages = free ? [] : [blankPage(), blankPage()]
+  const pages = free ? [] : blankPages(pagesToAdd(book, 1))
   const page = free ?? pages[0]!
   const added: Command[] = pages.length ? [{ type: 'addPages', at: book.pages.length, pages }] : []
   const opened = added.length ? applyCommands(book, added) : book
@@ -205,8 +211,9 @@ export function placeText(
   }
 }
 
-const isBefore = (a: LinkedBox, b: LinkedBox): boolean => {
-  if (a.page !== b.page) return a.page.order < b.page.order
+const isBefore = (book: Book, a: LinkedBox, b: LinkedBox): boolean => {
+  const pages = allPages(book)
+  if (a.page !== b.page) return pages.indexOf(a.page) < pages.indexOf(b.page)
   const isBeside = a.box.y < b.box.y + b.box.height && b.box.y < a.box.y + a.box.height
   return isBeside ? a.box.x < b.box.x : a.box.y < b.box.y
 }
@@ -224,7 +231,7 @@ const withStory = (links: LinkedBox[], storyId: Id): Command[] =>
   }))
 
 export function linkBoxes(book: Book, a: LinkedBox, b: LinkedBox): Command[] {
-  const [first, second] = isBefore(b, a) ? [b, a] : [a, b]
+  const [first, second] = isBefore(book, b, a) ? [b, a] : [a, b]
   const [from, to] = [book.stories[first.box.storyId], book.stories[second.box.storyId]]
   if (!from || !to || from === to) return []
   const paragraphs = [from, to]

@@ -261,6 +261,15 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - `packages/layouts/src/flowing.ts` adds and removes pages, links and unlinks boxes, and turns headings into chapters. `apps/desktop/src/renderer/book/in-step.ts` runs it after every edit, in the same undo step.
 - `packages/text/src/import/` reads Word, RTF and plain text in the sandboxed window. The main process only unpacks the file, with limits.
 
+## Other formats
+
+- Optional parts of a book: `issue` and `insideCovers` (magazines), `notebook`, `wall`. `allPages` includes the inside covers. A planner's lines and dates are drawn from `notebook` at render time, so no page holds them.
+- Magazine: 8.5 x 11 in, 24 to 240 pages in steps of 4, and a printer profile can set another step (public help pages of a book printer). Notebooks: 5 x 8, 6 x 9 and 8 x 10 in, 72 to 480 pages (same). Magazine spines, notebook boards and paper thickness are estimates.
+- Wall art starts at a depth of 1.5 in with 0.5 in for the back, the usual sizes at canvas printers. `changeWall` moves frames that touch the edge. Mirrored edges are drawn when exporting, not in the editor.
+- PDF inspection leaves out the last part-pixel of an area, because neighbouring mirrored areas meet inside it.
+- Barcode: 0.33 mm modules, 22.85 mm bars, quiet zones of 11 and 7 modules (GS1).
+- The EPUB checker needs Java and is used in tests only.
+
 ## Tests and tools
 
 - `.loop/repros/M9-audit-1/stale-spine.spec.ts` cannot pass as written: it clicks the crop marks switch, which book printers no longer have. `new-book.spec.ts` covers the finding with another printer profile.

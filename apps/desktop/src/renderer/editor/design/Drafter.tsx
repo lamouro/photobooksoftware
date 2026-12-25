@@ -131,7 +131,7 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
 
   return {
     button: (
-      <Button disabled={readOnly} onClick={open}>
+      <Button disabled={readOnly || Boolean(book.wall)} onClick={open}>
         <WandSparkles aria-hidden className="icon" />
         {text.button}
       </Button>

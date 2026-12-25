@@ -11,15 +11,15 @@ export type Value =
   | { text: string }
   | Value[]
   | { dictionary: Dictionary }
-export type Command = { command: string; values: Value[] }
+export type Command = { command: string; values: Value[]; end: number }
 export type PdfObject = { value: Value; stream: Buffer | null }
 
 const token =
-  /\s*(?:%[^\n\r]*\s*)*(<<|>>|\[|\]|\/[^\s<>[\]()/%{}]*|<[\da-fA-F\s]*>|\(|[^\s<>[\]()/%{}]+)/y
+  /\s*(?:%[^\n\r]*(?:[\n\r]\s*|$))*(<<|>>|\[|\]|\/[^\s<>[\]()/%{}]*|<[\da-fA-F\s]*>|\(|[^\s<>[\]()/%{}]+)/y
 const escapes: Record<string, string> = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' }
 const constants: Record<string, null | boolean> = { null: null, true: true, false: false }
 
-function* commandsIn(text: string): Generator<Command & { end: number }> {
+function* commandsIn(text: string): Generator<Command> {
   let at = 0
   const stack: Value[][] = [[]]
   const top = () => stack.at(-1) ?? []

@@ -1,4 +1,5 @@
 import {
+  allPages,
   applyCommands,
   type Book,
   type Command,
@@ -15,7 +16,7 @@ import { pageLayouts } from './page-layouts.ts'
 import { similarPhotos, timeOf } from './quality.ts'
 
 export function trayOf(book: Book, pageIds: Id[]): Id[] {
-  const pages = [book.cover, ...book.pages].filter(({ id }) => pageIds.includes(id))
+  const pages = allPages(book).filter(({ id }) => pageIds.includes(id))
   const shown = new Set(pages.flatMap(({ id }) => photosHeld(book, id, 'page')))
   return [...new Set(pages.flatMap(({ tray }) => tray ?? []))].filter(
     (id) => !shown.has(id) && Object.hasOwn(book.photos, id),
@@ -23,7 +24,7 @@ export function trayOf(book: Book, pageIds: Id[]): Id[] {
 }
 
 const putTray = (book: Book, pageId: Id, tray: Id[]): Command[] => {
-  const now = [book.cover, ...book.pages].find(({ id }) => id === pageId)?.tray ?? []
+  const now = allPages(book).find(({ id }) => id === pageId)?.tray ?? []
   return now.join() === tray.join() ? [] : [{ type: 'changePage', pageId, values: { tray } }]
 }
 
@@ -70,12 +71,14 @@ export function contentsPage(book: Book, pageId: Id, heading: string): Command[]
   return layout ? layOut(book, pageId, layout, { heading }) : []
 }
 
+const everyInside = (book: Book) => allPages(book).filter(({ kind }) => kind !== 'cover')
+
 export function fillEmpty(book: Book, pageId: Id): Command[] {
   const page = pagesFor(book, pageId, 'page')[0]
   if (!page) return []
   const facing = facingPages(book, pageId) ?? [page]
   const near = facing.flatMap(({ id }) => photosHeld(book, id, 'page'))
-  const used = new Set(book.pages.flatMap(({ id }) => photosHeld(book, id, 'page')))
+  const used = new Set(everyInside(book).flatMap(({ id }) => photosHeld(book, id, 'page')))
   const isFree = (id: Id) => !used.has(id) && !book.photos[id]?.hidden
   const times = near.flatMap((id) => {
     const photo = book.photos[id]

@@ -1,4 +1,4 @@
-import type { Book, Id, Page, TextBox } from '@photobook/core'
+import { allPages, type Book, type Id, type Page, type TextBox } from '@photobook/core'
 import {
   changesBetween,
   changeSelection,
@@ -47,7 +47,7 @@ export function wholeStory(book: Book, storyId: Id): TextSelection | null {
 }
 
 function boxOf(book: Book, storyId: Id): { page: Page; box: TextBox } | null {
-  for (const page of [book.cover, ...book.pages]) {
+  for (const page of allPages(book)) {
     const box = textBoxes([page]).find((each) => each.storyId === storyId)
     if (box) return { page, box }
   }
@@ -108,7 +108,7 @@ async function fitTask(book: Book, { selection, paragraphs }: TextTarget): Promi
 }
 
 export function pagesIn(book: Book, scope: string, pageIds: Id[]): Page[] {
-  const pages = [book.cover, ...book.pages]
+  const pages = allPages(book)
   return scope === 'page' ? pages.filter(({ id }) => pageIds.includes(id)) : pages
 }
 

@@ -52,6 +52,13 @@ const replaceable: Record<string, { license: string; notices: string[]; source: 
   },
 }
 
+const inside: Record<string, string[]> = {
+  'pdfjs-dist': ['JBIG2', 'OPENJPEG', 'PDFJS_JBIG2', 'PDFJS_OPENJPEG'].map(
+    (name) => `wasm/LICENSE_${name}`,
+  ),
+}
+const onlyOutsideTheApp = /(^|\/)node_modules\/@napi-rs\//
+
 const allowedChoice = (choices: string) =>
   choices.split(' OR ').some((choice) => choice.split(' AND ').every((id) => allowed.has(id)))
 
@@ -86,6 +93,7 @@ export function shippedPackages(packages: Record<string, LockEntry>): [string, L
   const entries = Object.entries(packages)
   const ships = ([path, entry]: [string, LockEntry]): boolean =>
     !entry.dev &&
+    !onlyOutsideTheApp.test(path) &&
     matches(entry.os, 'win32') &&
     matches(entry.cpu, 'x64') &&
     (!entry.optional ||
@@ -145,7 +153,10 @@ function fontParts(): Part[] {
 function partText(path: string, entry: LockEntry): string {
   const folder = partFolder(path, entry)
   const separate = replaceable[nameOf(path)]
-  if (!separate) return licenseText(folder)
+  if (!separate) {
+    const parts = (inside[nameOf(path)] ?? []).map((file) => textOf(`${folder}/${file}`))
+    return [licenseText(folder), ...parts].join('\n\n')
+  }
   return [
     licenseText(folder),
     ...separate.notices.map((file) => textOf(`${folder}/${file}`)),

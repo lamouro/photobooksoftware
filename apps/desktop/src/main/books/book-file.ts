@@ -297,6 +297,7 @@ export class BookFile {
       before.photos === after.photos &&
       before.pages === after.pages &&
       before.cover === after.cover &&
+      before.insideCovers === after.insideCovers &&
       before.theme === after.theme
     ) {
       return

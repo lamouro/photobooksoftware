@@ -1,4 +1,5 @@
 import type { Book, Box, Crop, Id, Page, Photo, PhotoAnalysis, PhotoFrame } from './book.ts'
+import { allPages, onInsides } from './change.ts'
 import { sheetOf } from './cover.ts'
 import { partCrop, wholeCrop } from './crop.ts'
 import { bleedBox } from './sheet.ts'
@@ -90,8 +91,12 @@ export function recrop(book: Book, before: Analyses): Book {
       background: isRenewed ? { ...background, crop: behind } : background,
     }
   }
-  const [cover, pages] = [change(book.cover), book.pages.map(change)]
-  return cover === book.cover && pages.every((page, index) => page === book.pages[index])
-    ? book
-    : { ...book, cover, pages }
+  const next = {
+    ...book,
+    cover: change(book.cover),
+    pages: book.pages.map(change),
+    ...onInsides(book, change),
+  }
+  const old = allPages(book)
+  return allPages(next).every((page, index) => page === old[index]) ? book : next
 }

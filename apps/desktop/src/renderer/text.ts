@@ -22,6 +22,11 @@ const sizes: Record<SizeId, string> = {
   'trade-5x8': '5 × 8 in',
   'trade-6x9': '6 × 9 in',
   'trade-8x10': '8 × 10 in',
+  magazine: 'Magazine',
+  'notebook-5x8': 'Notebook, 5 × 8 in',
+  'notebook-6x9': 'Notebook, 6 × 9 in',
+  'notebook-8x10': 'Notebook, 8 × 10 in',
+  wall: 'Wall art',
 }
 
 const notOpened: Record<Exclude<NotOpened['reason'], 'alreadyOpen' | 'newer'>, string> = {
@@ -210,6 +215,7 @@ export const text = {
     unreadable: 'This file is damaged or has no text.',
     failed: 'The text couldn’t be added. The book is unchanged.',
   },
+  checkPdf: 'Check a PDF',
   compactBook: 'Compact this book',
   compact: 'Compact',
   compactTitle: 'Compact this book?',
@@ -244,6 +250,7 @@ export const text = {
   skipReason: (reason: SkipReason) => skipReasons[reason],
   onPage: (page: number) => `Page ${page}`,
   cover: 'Cover',
+  insideCover: 'Inside cover',
 
   allPhotos: 'All photos',
   albums: 'Albums',
@@ -273,7 +280,13 @@ export const text = {
   shape: 'Shape',
   shapes: { any: 'Any shape', portrait: 'Portrait', landscape: 'Landscape' },
   source: 'Added from',
-  sources: { any: 'Anywhere', file: 'This PC', google: 'Google Photos', phone: 'Phone' },
+  sources: {
+    any: 'Anywhere',
+    file: 'This PC',
+    google: 'Google Photos',
+    phone: 'Phone',
+    pdf: 'A PDF',
+  },
   rating: 'Rating',
   ratings: {
     '0': 'Any rating',

@@ -16,14 +16,17 @@ const blockSize = 8
 const mostDifferent = 16
 const sizeTolerance = 0.72
 
-function looksSame(a: Raster, b: Raster): boolean {
-  const { width, height, channels } = a
+function looksSame(a: Raster, b: Raster, area: Box): boolean {
+  const { width, channels } = a
+  const [columns, height] = [area.width, area.height].map((size) =>
+    Math.floor((size * density) / 72 + 1e-6),
+  ) as [number, number]
   for (let top = 0; top < height; top += blockSize) {
-    for (let left = 0; left < width; left += blockSize) {
+    for (let left = 0; left < columns; left += blockSize) {
       for (let channel = 0; channel < channels; channel++) {
         let sum = 0
         for (let y = top; y < top + blockSize && y < height; y++) {
-          for (let x = left; x < left + blockSize && x < width; x++) {
+          for (let x = left; x < left + blockSize && x < columns; x++) {
             const at = (y * width + x) * channels + channel
             sum += (a.data[at] ?? 0) - (b.data[at] ?? 0)
           }
@@ -83,7 +86,7 @@ async function inspectLeaf(
     const found = blankRaster(area, density, output.inks.channels)
     found.matrix = multiply(found.matrix, move(-x, -y))
     await replay.draw(found, page, leaf.height, findings)
-    if (!looksSame(expected, found)) kinds.push('picture')
+    if (!looksSame(expected, found, area)) kinds.push('picture')
   }
   return { ...findings, kinds: [...kinds, ...findings.problems] }
 }

@@ -76,6 +76,12 @@
   font-weight: 600;
 }
 
+.wall-size {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+
 .covers {
   grid-template-columns: repeat(auto-fit, minmax(var(--size-card), max-content));
 }

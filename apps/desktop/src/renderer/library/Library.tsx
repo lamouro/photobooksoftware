@@ -24,7 +24,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import type { Editor, Id, Photo } from '@photobook/core'
+import { allPages, type Editor, type Id, type Photo } from '@photobook/core'
 import { useBook } from '../book/BookContext.ts'
 import { words } from '../google/words.ts'
 import { text } from '../text.ts'
@@ -56,7 +56,7 @@ const none: ReadonlySet<Id> = new Set()
 export function Library({ editor, suggested = null, onShowPage, onPlace }: Props) {
   const { readOnly, importer, google, sources, selection } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
-  const { photos, albums, pages, cover } = book
+  const { photos, albums, pages, cover, insideCovers } = book
   const [filters, setFilters] = useState(everything)
   const [applied, setApplied] = useState<ReadonlySet<Id> | null>(null)
   const [sort, setSort] = useState<Sort>({ by: 'taken', descending: false })
@@ -75,7 +75,10 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
     setFilters({ ...everything, suggested })
   }
 
-  const uses = useMemo(() => usesOf({ pages, cover } as typeof book), [pages, cover])
+  const uses = useMemo(
+    () => usesOf({ pages, cover, insideCovers } as typeof book),
+    [pages, cover, insideCovers],
+  )
   const wanted = useDeferredValue(filters)
   const shown = useMemo(
     () => selectPhotos({ photos, albums } as typeof book, uses, wanted, sort),
@@ -104,7 +107,8 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
 
   const pageName = (pageId: Id) => {
     const index = pages.findIndex(({ id }) => id === pageId)
-    return index < 0 ? text.cover : text.onPage(index + 1)
+    if (index >= 0) return text.onPage(index + 1)
+    return pageId === cover.id ? text.cover : text.insideCover
   }
 
   const pick = useCallback((id: Id, { shiftKey, ctrlKey }: MouseEvent | KeyboardEvent) => {
@@ -423,7 +427,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
         <Dialog
           title={text.removeUsedTitle(removing.length)}
           message={text.removeUsedMessage(
-            [cover, ...pages]
+            allPages(book)
               .filter((page) => removing.some((id) => uses.get(id)?.includes(page.id)))
               .map(({ id }) => pageName(id)),
           )}

@@ -1,4 +1,5 @@
 import {
+  allPages,
   type Book,
   type Box,
   type Id,
@@ -48,7 +49,7 @@ export function defaultSpacing(book: Book): Spacing {
 }
 
 export const spacingOf = (book: Book, pageId: Id): Spacing =>
-  book.pages.find(({ id }) => id === pageId)?.spacing ?? defaultSpacing(book)
+  allPages(book).find(({ id }) => id === pageId)?.spacing ?? defaultSpacing(book)
 
 const inside = ({ width, height }: Sheet['trim'], margin: number): Box => ({
   x: margin,
@@ -59,7 +60,7 @@ const inside = ({ width, height }: Sheet['trim'], margin: number): Box => ({
 
 function roomFor(book: Book, pageId: Id, area: LayoutArea, asked: number): Room {
   const { trim, profile } = book.spec
-  const page = book.pages.find(({ id }) => id === pageId)
+  const page = allPages(book).find(({ id, kind }) => id === pageId && kind !== 'cover')
   const least = page ? insideMargin(book) : profile.safeMargin
   const most = Math.min(trim.width, trim.height) / 3
   const margin = Math.min(most, Math.max(asked, least))

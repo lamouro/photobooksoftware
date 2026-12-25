@@ -124,3 +124,6 @@
 {"at": "2026-12-25T15:02:06+00:00", "milestone": "M12", "step": "fixed", "file": ".loop/audits/M12-audit-1.json", "still_failing": 0}
 {"at": "2026-12-25T14:08:52+00:00", "milestone": "M23", "step": "start", "base": "a440c80311ab5e88dbb15b3f02f63ed462057554"}
 {"at": "2026-12-25T15:37:40+00:00", "milestone": "M23", "step": "check", "changed": 87, "problems": 0, "size": 982932}
+{"at": "2026-12-25T14:08:52+00:00", "milestone": "M25", "step": "start", "base": "a440c80311ab5e88dbb15b3f02f63ed462057554"}
+{"at": "2026-12-25T15:36:10+00:00", "milestone": "M25", "step": "check", "changed": 114, "problems": 2, "size": 983726}
+{"at": "2026-12-25T15:52:47+00:00", "milestone": "M25", "step": "check", "changed": 119, "problems": 1, "size": 983738}

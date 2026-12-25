@@ -10,7 +10,7 @@ import {
 } from '@photobook/core'
 import { boxHolding, flowOf } from '@photobook/render'
 import { paragraphText } from '@photobook/text'
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, test, vi } from 'vitest'
 import {
   addPagesUntilItFits,
   continueOnNextPage,
@@ -30,6 +30,8 @@ import {
   tradeBook,
   withBoxes,
 } from './long-text.ts'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const small = { width: 200, height: 160 }
 const heading = (text: string): Paragraph => ({

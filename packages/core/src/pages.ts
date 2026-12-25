@@ -1,14 +1,16 @@
 import type { Book, Id, Page, PageObject } from './book.ts'
 import type { Command } from './commands.ts'
-import { blankPage, newId } from './create.ts'
+import { blankPages, newId } from './create.ts'
+import { pagesToAdd } from './limits.ts'
 import { type Spread, spreadPages, spreadsOf } from './spread.ts'
 
 export function addSpread(book: Book, index: number): Command[] {
   const at = Math.min(book.pages.length, Math.max(0, 2 * index - 1))
-  return [{ type: 'addPages', at, pages: [blankPage(), blankPage()] }]
+  return [{ type: 'addPages', at, pages: blankPages(pagesToAdd(book, 1)) }]
 }
 
-export const isWholeSpread = ({ left, right }: Spread): boolean => left !== null && right !== null
+export const isWholeSpread = ({ left, right }: Spread): boolean =>
+  left?.kind === 'page' && right?.kind === 'page'
 
 export function deleteSpread(spread: Spread): Command[] {
   return isWholeSpread(spread)
@@ -49,14 +51,23 @@ function copyPages(book: Book, pages: Page[]): Command[] {
     id: newId(),
     objects: page.objects.map(copy),
   }))
+  const spare = blankPages(pagesToAdd(book, copies.length) - copies.length)
+  const before = copies.length % 2
   return [
     ...(stories.length ? [{ type: 'putStories' as const, stories }] : []),
-    { type: 'addPages', at, pages: copies.length % 2 ? [blankPage(), ...copies] : copies },
+    {
+      type: 'addPages',
+      at,
+      pages: [...spare.slice(0, before), ...copies, ...spare.slice(before)],
+    },
   ]
 }
 
 export const duplicateSpread = (book: Book, spread: Spread): Command[] =>
-  copyPages(book, spreadPages(spread))
+  copyPages(
+    book,
+    spreadPages(spread).filter(({ kind }) => kind === 'page'),
+  )
 
 export function moveSpread(book: Book, from: number, to: number): Command[] {
   const spreads = spreadsOf(book)

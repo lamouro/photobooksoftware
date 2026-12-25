@@ -1,4 +1,6 @@
 import {
+  inSteps,
+  allPages,
   applyCommands,
   blankPage,
   type Book,
@@ -25,6 +27,7 @@ import {
 } from './chapters.ts'
 import { withCover } from './cover.ts'
 import { coverLayouts } from './cover-layouts.ts'
+import { mastheadCover } from './magazine-layouts.ts'
 import { cutFaces, type Density, dpiIn, Filler, type Option } from './fill.ts'
 import { arrange, findLayout, photoSlots } from './layout.ts'
 import { lostBetween } from './lost.ts'
@@ -124,7 +127,7 @@ function newIds(book: Book, seed: number): NextId {
   const used = [
     ...Object.keys(book.stories),
     ...book.chapters.map(({ id }) => id),
-    ...[book.cover, ...book.pages].flatMap(({ id, objects }) => [
+    ...allPages(book).flatMap(({ id, objects }) => [
       id,
       ...objects.flatMap((object) => [object.id, object.groupId ?? '']),
     ]),
@@ -180,9 +183,9 @@ function prepare(book: Book, choices: DraftChoices, mostPerPage = photosPerPage.
     photos = without(photos, new Set(spare), 'duplicate')
   }
   const { least, most } = pageLimits(book.spec)
-  const lowest = Math.max(least, even(Math.max(-1, ...fixed) + 1))
+  const lowest = inSteps(book.spec, Math.max(least, ...[...fixed].map((index) => index + 1)))
   const ideal = even(photos.length / photosPerPage[choices.density]) + fixed.size
-  const pages = Math.min(most, Math.max(lowest, even(choices.pages ?? ideal)))
+  const pages = Math.min(most, Math.max(lowest, inSteps(book.spec, choices.pages ?? ideal)))
   const room = Math.max(0, pages - fixed.size)
   const capacity = room * mostPerPage
   if (photos.length > capacity) {
@@ -370,9 +373,9 @@ function coverCommands(
     (object) =>
       (isText(object) && isTyped(stories[object.storyId])) || (isFrame(object) && !cover.layoutId),
   )
-  if (cover.locked || isOwn || !photos.length) return []
+  if (book.wall || cover.locked || isOwn || !photos.length) return []
   const overlaid = new Set(['cover-label', 'cover-wraparound', 'cover-full', 'cover-words'])
-  const choices = coverLayouts
+  const choices = (book.spec.size === 'magazine' ? mastheadCover : coverLayouts)
     .filter(({ id }) => !overlaid.has(id))
     .flatMap((layout) => {
       const frame = arrange(book, cover.id, layout).find(({ slot }) => slot.kind === 'photo')
@@ -656,7 +659,7 @@ export function autoflow(
     }
   }
   const end = Math.max(-1, ...fixed, ...targets.map(({ index }) => index + Number(isSpread))) + 1
-  const pages = Math.max(least, even(end))
+  const pages = inSteps(book.spec, Math.max(least, end))
   const { commands, nextId, book: working } = startBuild(book, pages, fixed, null, 1)
   for (const { index, photoIds: ids } of targets) {
     const id = working.pages[index]?.id

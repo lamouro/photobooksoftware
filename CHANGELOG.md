@@ -27,3 +27,9 @@
 - Word, RTF and text files come in with their headings, lists, bold, italic and pictures. Headings become chapters, and a summary says what stayed behind.
 - Trade books: 5 × 8, 6 × 9 and 8 × 10 in, color or black and white inside, 24 to 480 pages, with a fold margin that grows with the page count.
 - Messages at the bottom show one at a time, and plain ones leave by themselves.
+- Magazines with a masthead, an issue number and date, printed inside covers and column layouts.
+- Notebooks and planners: lined, dotted, grid, a week on two pages or a day on each page, with or without dates.
+- Wall art from 6 to 60 inches a side with wrapped, mirrored, plain color or no edges, as PDF, TIFF or JPG.
+- E-books as EPUB files whose pages look like the book.
+- Check a finished PDF against the book’s printer, and place its pages in a book as pictures.
+- An ISBN barcode for the back cover.

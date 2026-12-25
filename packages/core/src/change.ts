@@ -1,5 +1,6 @@
 import type { Book, Id, Page, PageObject, Photo, Story, TextStyle } from './book.ts'
 import { startingGuides } from './guides.ts'
+import { isNotebook } from './limits.ts'
 import { isPhoto } from './valid.ts'
 
 const valueKeys = [
@@ -20,6 +21,10 @@ const valueKeys = [
   'header',
   'layouts',
   'endpapers',
+  'issue',
+  'notebook',
+  'wall',
+  'insideCovers',
 ] as const satisfies (keyof Book)[]
 
 const nothing = {
@@ -156,7 +161,22 @@ export function applyChange(book: Book, change: Change): Book {
   }
 }
 
-export const allPages = (book: Book): Page[] => [book.cover, ...book.pages]
+export const insidesOf = ({ insideCovers }: Book): Page[] =>
+  insideCovers ? [insideCovers.front, insideCovers.back] : []
+
+export const onInsides = (book: Book, change: (page: Page) => Page): Partial<Book> =>
+  book.insideCovers
+    ? {
+        insideCovers: {
+          front: change(book.insideCovers.front),
+          back: change(book.insideCovers.back),
+        },
+      }
+    : {}
+
+export function allPages({ cover, pages, insideCovers }: Book): Page[] {
+  return insideCovers ? [cover, insideCovers.front, ...pages, insideCovers.back] : [cover, ...pages]
+}
 
 export function photosOn(book: Book): Set<Id> {
   const backgrounds = [book.theme?.background, ...allPages(book).map((page) => page.background)]
@@ -189,7 +209,19 @@ export function bookProblem(book: Book): string | null {
       : null
   }
 
-  if (book.cover.kind !== 'cover' || book.pages.some(({ kind }) => kind !== 'page')) {
+  const { size } = book.spec
+  if (
+    Boolean(book.wall) !== (size === 'wall') ||
+    Boolean(book.notebook) !== isNotebook(size) ||
+    Boolean(book.issue && book.insideCovers) !== (size === 'magazine')
+  ) {
+    return 'The book does not match its size'
+  }
+  if (
+    book.cover.kind !== 'cover' ||
+    book.pages.some(({ kind }) => kind !== 'page') ||
+    insidesOf(book).some(({ kind }) => kind !== 'inside')
+  ) {
     return 'The cover and the inside pages are mixed up'
   }
   if (book.pages.some((page, index) => page.order !== index)) return 'The pages are out of order'

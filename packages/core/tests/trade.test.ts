@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  allSizes,
+  resizableSizes,
   applyCommands,
   blankPage,
   type Book,
@@ -41,7 +41,7 @@ test('trade books come in three sizes with their own covers and paper', () => {
     [6, 9],
     [8, 10],
   ])
-  expect(allSizes).toHaveLength(9)
+  expect(resizableSizes).toHaveLength(9)
   for (const { id, covers } of tradeSizes) {
     expect(covers).toEqual(['softcover', 'hardcover', 'dustjacket'])
     expect(papersFor('softcover', id)).toEqual(['standard'])
