@@ -32,6 +32,7 @@ export const text = {
   photoCount: (page: string) => `Photos on ${page.toLowerCase()}`,
   morePhotos: 'More photos on this page',
   tryAnother: 'Try another arrangement',
+  another: 'Try another',
   left: (page: number) => `Page ${page}`,
   both: 'Both pages',
   gap: 'Gap',

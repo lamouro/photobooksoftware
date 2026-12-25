@@ -52,6 +52,7 @@ export function PhotoCount({ desk }: { desk: Desk }) {
       <IconButton
         icon={RefreshCw}
         label={text.tryAnother}
+        words={text.another}
         disabled={disabled || !now}
         onClick={() => commit(tryAnother(book, page.id, layouts), text.steps.tryAnother)}
       />
