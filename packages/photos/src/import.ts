@@ -6,7 +6,7 @@ import type { Id, Photo, PhotoSource } from '@photobook/core'
 import { gather } from './gather.ts'
 import { Helper } from './helper.ts'
 import { Memory } from './memory.ts'
-import type { Answer, Prepared, SkipReason } from './messages.ts'
+import type { Answer, ImportProgress, Prepared, SkipReason } from './messages.ts'
 
 export type ImportedPhoto = Pick<
   Prepared,
@@ -21,13 +21,12 @@ type Ending =
 
 export type Outcome = Ending & { path: string }
 
-export type ImportProgress = { done: number; total: number; name: string; waiting: boolean }
-
 export type ImportOptions = {
   worker: string | URL
   add: (photo: ImportedPhoto) => unknown
   has: (fingerprint: string) => boolean | Promise<boolean>
   sourceKind?: PhotoSource
+  keepDuplicates?: boolean
   signal?: AbortSignal
   onProgress?: (progress: ImportProgress) => void
   timeLimit?: number
@@ -48,7 +47,7 @@ async function isOnlyInCloud(path: string): Promise<boolean> {
 }
 
 export async function importPhotos(paths: string[], options: ImportOptions): Promise<ImportResult> {
-  const { sourceKind = 'file', timeLimit = twoMinutes } = options
+  const { sourceKind = 'file', keepDuplicates = false, timeLimit = twoMinutes } = options
   const { files, unreadable, sidecars } = await gather(paths)
   const failure = new AbortController()
   const stop = AbortSignal.any([failure.signal, ...(options.signal ? [options.signal] : [])])
@@ -97,7 +96,8 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
     path: string,
     { fingerprint, memory: needed }: Extract<Answer, { kind: 'found' }>,
   ): Promise<Ending> {
-    if (await options.has(fingerprint)) return { kind: 'duplicate', fingerprint }
+    if (!keepDuplicates && (await options.has(fingerprint)))
+      return { kind: 'duplicate', fingerprint }
     const release = await memory.take(needed)
     try {
       return await add(helper, path, fingerprint)
@@ -116,6 +116,7 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
     if (answer.kind !== 'found') return answer
     waiting.set(path, false)
     const { fingerprint } = answer
+    if (keepDuplicates) return settle(helper, path, answer)
     const claim = claims.get(fingerprint)
     if (claim) {
       const twin = await claim

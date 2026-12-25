@@ -10,11 +10,21 @@ export type SkipReason =
   | 'raw-preview'
   | 'too-large'
 
+export type ImportProgress = { done: number; total: number; name: string; waiting: boolean }
+
 export type Job = { path: string; name: string; sidecar: string | undefined }
 
 export type Prepared = Pick<
   Photo,
-  'takenAt' | 'dateFrom' | 'location' | 'caption' | 'rating' | 'width' | 'height'
+  | 'takenAt'
+  | 'dateFrom'
+  | 'location'
+  | 'caption'
+  | 'rating'
+  | 'width'
+  | 'height'
+  | 'camera'
+  | 'tags'
 > & {
   fromRawPreview: boolean
   original: Uint8Array

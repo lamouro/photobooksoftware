@@ -1,0 +1,5 @@
+.progress {
+  width: var(--card-width);
+  height: var(--space-2);
+  accent-color: var(--accent);
+}

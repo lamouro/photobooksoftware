@@ -1,9 +1,19 @@
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, ipcMain, Menu, net, protocol, session } from 'electron'
+import { app, Menu, net, protocol } from 'electron'
+import { product } from '@photobook/core'
 import { channels } from '../shared/bridge.ts'
 import { Library } from './books/library.ts'
-import { fileFor, isLocal, origin } from './files.ts'
+import { fileFor } from './files.ts'
+import { answerHome } from './home.ts'
+import { Log } from './log.ts'
+import { guardNetwork } from './network.ts'
+import { answerPhotos } from './photos/requests.ts'
+import { RecentBooks } from './recent.ts'
+import { handle, onFailedRequest } from './requests.ts'
+import { answerSettings } from './settings-requests.ts'
+import { SettingsStore } from './settings.ts'
+import { Windows } from './windows.ts'
 
 const renderer = join(import.meta.dirname, '../renderer')
 const policy = [
@@ -17,76 +27,82 @@ const policy = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ')
+const gigabyte = 1024 ** 3
 
-Menu.setApplicationMenu(null)
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
-])
+const data = app.getPath('userData')
+const settings = new SettingsStore(join(data, 'settings.json'))
+const log = new Log(join(data, 'Logs'))
+const recent = new RecentBooks(data)
 
-app.on('web-contents-created', (_event, contents) => {
-  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  contents.on('will-frame-navigate', (event) => event.preventDefault())
-  contents.on('will-attach-webview', (event) => event.preventDefault())
-})
+const bookIn = (args: string[], folder: string) => {
+  const path = args.find(
+    (arg) => !arg.startsWith('-') && arg.toLowerCase().endsWith(product.bookExtension),
+  )
+  return path && resolve(folder, path)
+}
 
-app.on('window-all-closed', () => app.quit())
+function answer(url: string, library: Library): Promise<Response | undefined> | undefined {
+  const photo = library.photo(url)
+  if (photo) return Promise.resolve(photo)
+  const [, cover] = /^\/covers\/(\w+)$/.exec(new URL(url).pathname) ?? []
+  const file = cover ? recent.coverFile(cover) : fileFor(renderer, url)
+  return file ? net.fetch(pathToFileURL(file).href).catch(() => undefined) : undefined
+}
 
 async function serve(url: string, library: Library): Promise<Response> {
-  const photo = library.photo(url)
-  if (photo) return photo
-  const file = fileFor(renderer, url)
-  if (!file) return new Response(null, { status: 404 })
-  const found = await net.fetch(pathToFileURL(file).href).catch(() => undefined)
+  const found = await answer(url, library)
   if (!found) return new Response(null, { status: 404 })
   const headers = new Headers(found.headers)
   headers.set('Content-Security-Policy', policy)
   headers.set('Connection-Allowlist', '("*://*:*/*");webrtc=block')
   headers.set('X-Content-Type-Options', 'nosniff')
-  return new Response(found.body, { headers })
+  return new Response(found.body, { status: found.status, headers })
 }
 
-function closeOff(): void {
-  const { defaultSession } = session
-  defaultSession.setSpellCheckerLanguages([])
-  defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false))
-  defaultSession.setPermissionCheckHandler(() => false)
-  defaultSession.webRequest.onBeforeRequest((request, answer) =>
-    answer({ cancel: !isLocal(request.url) && !request.url.startsWith('file:') }),
-  )
-}
-
-async function openHome(library: Library): Promise<void> {
-  const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 1100,
-    minHeight: 700,
-    show: false,
-    webPreferences: {
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  })
-  library.watch(window)
-  window.once('ready-to-show', () => window.show())
-  await window.loadURL(`${origin}/index.html`)
-}
-
-async function start(): Promise<void> {
-  closeOff()
+function start(): void {
+  log.write(`Started ${app.getVersion()}`)
+  guardNetwork(() => settings.current.offline)
+  const booksFolder = () =>
+    settings.current.booksFolder ?? join(app.getPath('documents'), 'Photo Books')
   const library = new Library(() => ({
-    booksFolder: join(app.getPath('documents'), 'Photo Books'),
-    backupsFolder: join(app.getPath('userData'), 'Backups'),
+    booksFolder: booksFolder(),
+    backupsFolder: join(data, 'Backups'),
     version: app.getVersion(),
   }))
+  const windows = new Windows(data, library, recent, () => settings.current.interfaceSize)
   protocol.handle('app', (request) => serve(request.url, library))
-  ipcMain.handle(channels.version, (event) => {
-    if (!isLocal(event.senderFrame?.url ?? '')) throw new Error('Unknown sender')
-    return app.getVersion()
-  })
-  await openHome(library)
+  handle(channels.version, [], () => app.getVersion())
+  answerHome(library, recent, windows)
+  answerPhotos(library, settings)
+  answerSettings(settings, log, { booksFolder, profileFile: join(data, 'print-profile.icc') })
+
+  const open = (path: string | undefined) => {
+    if (path) void windows.openFile(path)
+    else windows.showHome()
+  }
+  app.on('second-instance', (_event, args, folder) => open(bookIn(args.slice(1), folder)))
+  open(bookIn(process.argv.slice(1), process.cwd()))
 }
 
-void app.whenReady().then(start)
+Menu.setApplicationMenu(null)
+app.setAppUserModelId(product.appId)
+app.commandLine.appendSwitch('disk-cache-size', String(settings.current.cacheLimit * gigabyte))
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+])
+
+process.on('uncaughtExceptionMonitor', (error) => log.write('Unexpected error', error))
+process.on('unhandledRejection', (error) => log.write('Unexpected error', error))
+onFailedRequest((channel, error) => log.write(`Request failed: ${channel}`, error))
+
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-frame-navigate', (event) => event.preventDefault())
+  contents.on('will-attach-webview', (event) => event.preventDefault())
+  contents.on('render-process-gone', (_gone, { reason }) => log.write(`Window stopped: ${reason}`))
+})
+
+app.on('window-all-closed', () => app.quit())
+
+if (app.requestSingleInstanceLock()) void app.whenReady().then(start)
+else app.quit()

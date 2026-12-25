@@ -179,6 +179,11 @@ export type Photo = {
   favorite: boolean
   hidden: boolean
   analysis: PhotoAnalysis | null
+  addedAt?: string
+  camera?: string
+  tags?: string[]
+  fromRawPreview?: boolean
+  sourceFile?: { bytes: number; modified: number }
 }
 
 export type PhotoAnalysis = {

@@ -1,0 +1,41 @@
+.menu {
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+}
+
+.menu:popover-open {
+  display: grid;
+}
+
+.menu button {
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+
+.menu button:hover:enabled {
+  background: var(--surface-2);
+}
+
+.menu button:focus-visible {
+  outline-offset: -2px;
+}
+
+.menu button:disabled {
+  color: var(--text-2);
+}

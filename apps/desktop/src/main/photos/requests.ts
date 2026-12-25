@@ -1,0 +1,102 @@
+import { join } from 'node:path'
+import { BrowserWindow, dialog, type WebContents } from 'electron'
+import { type Guard, type Id, isId, isOneOf, isText, type Photo } from '@photobook/core'
+import {
+  type ImportProgress,
+  type ImportSummary,
+  photoChannels as channels,
+} from '../../shared/photos.ts'
+import type { Library } from '../books/library.ts'
+import { handle } from '../requests.ts'
+import type { SettingsStore } from '../settings.ts'
+import { importInto } from './importing.ts'
+import { checkSources, findSources, readNewVersion } from './sources.ts'
+
+const worker = join(import.meta.dirname, '../photos/worker.js')
+const endings =
+  'jpg jpeg jpe jfif png webp heic heif hif tif tiff avif bmp gif cr2 cr3 nef arw dng raf rw2 orf'
+const isPath = isText(40_000)
+const isPaths: Guard<string[]> = (value): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.length <= 100_000 && value.every(isPath)
+
+type Run = { controller: AbortController; last: Promise<unknown>; seen: Map<string, Id> }
+
+async function ask(sender: WebContents, kind: 'files' | 'folder'): Promise<string[] | undefined> {
+  const window = BrowserWindow.fromWebContents(sender)
+  if (!window) return undefined
+  const { filePaths } = await dialog.showOpenDialog(
+    window,
+    kind === 'folder'
+      ? { properties: ['openDirectory', 'multiSelections'] }
+      : {
+          properties: ['openFile', 'multiSelections'],
+          filters: [
+            { name: 'Photos', extensions: endings.split(' ') },
+            { name: 'All files', extensions: ['*'] },
+          ],
+        },
+  )
+  return filePaths.length ? filePaths : undefined
+}
+
+export function answerPhotos(library: Library, settings: SettingsStore): void {
+  const runs = new Map<Id, Run>()
+
+  async function add(sender: WebContents, id: Id, paths: string[]): Promise<ImportSummary> {
+    const session = library.own(sender, id)
+    const send = (channel: string, value: ImportProgress | Photo[]) => {
+      if (!sender.isDestroyed()) sender.send(channel, value)
+    }
+    const { controller, last, seen } = runs.get(id) ?? {
+      controller: new AbortController(),
+      last: Promise.resolve(),
+      seen: new Map<string, Id>(),
+    }
+    const stop = () => controller.abort()
+    sender.once('destroyed', stop)
+    const work = last.then(() =>
+      importInto(session, paths, {
+        worker,
+        seen,
+        skipDuplicates: settings.current.skipDuplicates,
+        signal: controller.signal,
+        onProgress: (progress) => send(channels.progress, progress),
+        onAdded: (photos) => send(channels.added, photos),
+      }),
+    )
+    const run = { controller, seen, last: work.catch(() => {}) }
+    runs.set(id, run)
+    try {
+      return await work
+    } finally {
+      if (!sender.isDestroyed()) sender.off('destroyed', stop)
+      if (runs.get(id) === run) runs.delete(id)
+    }
+  }
+
+  handle(channels.choose, [isId, isOneOf('files', 'folder')], async (sender, id, kind) => {
+    library.own(sender, id)
+    const paths = await ask(sender, kind)
+    return paths ? add(sender, id, paths) : null
+  })
+  handle(channels.add, [isId, isPaths], add)
+  handle(channels.cancel, [isId], (sender, id) => {
+    library.own(sender, id)
+    runs.get(id)?.controller.abort()
+    runs.delete(id)
+  })
+  handle(channels.check, [isId], (sender, id) => {
+    const session = library.own(sender, id)
+    void session.storeOriginals(true)
+    return checkSources(session)
+  })
+  handle(channels.find, [isId], async (sender, id) => {
+    const session = library.own(sender, id)
+    const paths = await ask(sender, 'folder')
+    return paths ? findSources(session, paths) : null
+  })
+  handle(channels.update, [isId, isId], (sender, id, photoId) => {
+    const session = library.own(sender, id)
+    return readNewVersion(session, session.book.photos[photoId], worker)
+  })
+}

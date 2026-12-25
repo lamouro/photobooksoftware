@@ -1,0 +1,375 @@
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, type Page, type TestInfo } from '@playwright/test'
+import { newId, type Photo } from '@photobook/core'
+import sharp from 'sharp'
+import { photoFrame, photoRecord } from '../../../packages/core/tests/sample-book.ts'
+import {
+  answerDialogs,
+  bookPath,
+  capture,
+  closeWindow,
+  dropFiles,
+  fitsWindow,
+  makeBook,
+  makeInWindow,
+  newWindow,
+  type Started,
+  test,
+} from './app.ts'
+
+const shapes = [
+  [900, 600],
+  [600, 900],
+  [800, 800],
+  [1200, 500],
+] as const
+
+async function shoot(folder: string, count: number): Promise<string[]> {
+  mkdirSync(folder, { recursive: true })
+  const paths: string[] = []
+  for (let index = 0; index < count; index += 1) {
+    const [width, height] = shapes[index % shapes.length] ?? shapes[0]
+    const drawing = `<svg width="${width}" height="${height}"><rect width="100%" height="100%"
+      fill="hsl(${(index * 47) % 360} 45% 65%)"/><circle cx="${width / 2}" cy="${height * 0.6}"
+      r="${height / 4}" fill="hsl(${(index * 47 + 40) % 360} 60% 40%)"/></svg>`
+    const path = join(folder, `IMG_${index + 1}.jpg`)
+    writeFileSync(path, await sharp(Buffer.from(drawing)).jpeg().toBuffer())
+    paths.push(path)
+  }
+  return paths
+}
+
+const options = (page: Page) => page.getByRole('listbox').getByRole('option')
+const expectPhotos = (page: Page, count: number) =>
+  expect(
+    page.getByRole('listbox', { name: `${count} photo${count === 1 ? '' : 's'}`, exact: true }),
+  ).toBeVisible()
+const names = (page: Page) =>
+  options(page).evaluateAll((items) => items.map((item) => item.getAttribute('title')))
+
+const count = async (page: Page) =>
+  parseInt((await page.getByRole('listbox').getAttribute('aria-label')) ?? '', 10)
+
+async function openSaved({ app, home }: Started, info: TestInfo, title: string): Promise<Page> {
+  await answerDialogs(app, [bookPath(info, title)])
+  return newWindow(app, () => home.getByRole('button', { name: 'Open book' }).click())
+}
+
+test('photos are added by window, folder and drop, and duplicates are counted', async ({
+  started,
+}, info) => {
+  const { app } = started
+  const paths = await shoot(info.outputPath('camera', 'day 1'), 6)
+  writeFileSync(info.outputPath('camera', 'day 1', 'notes.jpg'), 'words')
+  const book = await makeInWindow(started, 'Trip')
+  await answerDialogs(app, paths.slice(0, 2))
+  await book.getByRole('button', { name: 'Add photos' }).last().click()
+  await expect(book.getByText('2 added', { exact: true })).toBeVisible()
+  await expectPhotos(book, 2)
+  await answerDialogs(app, [info.outputPath('camera')])
+  await book.getByRole('button', { name: 'Add folder' }).click()
+  await expect(book.getByText('4 added, 2 already here, 1 couldn’t be read')).toBeVisible()
+  await capture(book, 'photos-partly-added')
+  await book.getByRole('button', { name: 'See which' }).click()
+  await expect(book.getByRole('dialog').getByRole('listitem')).toHaveText(
+    'notes.jpgIt isn’t a photo',
+  )
+  await capture(book, 'photos-not-added')
+  await book.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  const more = await shoot(info.outputPath('second'), 8)
+  await dropFiles(book, book.getByRole('complementary'), more.slice(6))
+  await expect(book.getByText('2 added', { exact: true })).toBeVisible()
+  await expectPhotos(book, 8)
+  await expect(book).toHaveTitle('Trip – Saved')
+  await closeWindow(app, book)
+  const again = await openSaved(started, info, 'Trip')
+  await expectPhotos(again, 8)
+})
+
+test('photos dropped on a page are added and placed, and survive losing their folder', async ({
+  started,
+}, info) => {
+  const { app } = started
+  const folder = info.outputPath('camera')
+  const paths = await shoot(folder, 3)
+  const book = await makeInWindow(started, 'Trip')
+  await dropFiles(book, book.getByRole('img', { name: 'Page 1' }), paths.slice(0, 1))
+  await expect(book.getByRole('button', { name: 'Used 1 time. Show the page' })).toBeVisible()
+  await answerDialogs(app, paths)
+  await book.getByRole('button', { name: 'Add photos' }).click()
+  await expectPhotos(book, 3)
+  await expect(book).toHaveTitle('Trip – Saved')
+  await closeWindow(app, book)
+  rmSync(folder, { recursive: true })
+  const again = await openSaved(started, info, 'Trip')
+  await expect(again.getByText('2 photos can’t be found at full size.')).toBeVisible()
+  await expect(options(again).filter({ hasText: 'Can’t find original' })).toHaveCount(2)
+})
+
+test('a dropped photo is placed even when its record arrives after the summary', async ({
+  started,
+}, info) => {
+  const paths = await shoot(info.outputPath('camera'), 12)
+  const book = await makeInWindow(started, 'Trip')
+  await (
+    await started.app.browserWindow(book)
+  ).evaluate(({ webContents }) => {
+    const send = webContents.send.bind(webContents)
+    webContents.send = (channel: string, ...values: unknown[]) => {
+      setTimeout(() => send(channel, ...values), channel === 'photos:added' ? 1500 : 0)
+    }
+  })
+  await dropFiles(book, book.getByRole('img', { name: 'Page 1' }), paths)
+  await expect(book.getByRole('button', { name: 'Used 1 time. Show the page' })).toHaveCount(12)
+})
+
+test('cancel keeps what has finished, and closing the book stops the work', async ({
+  started,
+}, info) => {
+  const paths = await shoot(info.outputPath('camera'), 60)
+  const big = await sharp({
+    create: { width: 7000, height: 5000, channels: 3, background: 'teal' },
+  })
+    .jpeg()
+    .toBuffer()
+  for (let index = 0; index < 40; index += 1) {
+    const path = info.outputPath('camera', `large ${index}.jpg`)
+    writeFileSync(path, Buffer.concat([big, Buffer.from(String(index))]))
+    paths.push(path)
+  }
+  const book = await makeInWindow(started, 'Trip')
+  await answerDialogs(started.app, paths)
+  await book.getByRole('button', { name: 'Add photos' }).last().click()
+  await expect(options(book).first()).toBeVisible()
+  await expect(book.getByRole('progressbar', { name: 'Adding photos' })).toBeVisible()
+  await expect(book.getByText(/ of 100$/)).toBeVisible()
+  await capture(book, 'photos-adding')
+  await book.getByRole('button', { name: 'Cancel' }).click()
+  await expect(book.getByText(/ added, \d+ not added because you cancelled/)).toBeVisible()
+  const kept = await count(book)
+  expect(kept).toBeGreaterThan(0)
+  expect(kept).toBeLessThan(100)
+  await book.getByRole('button', { name: 'Add photos' }).click()
+  await expect(book.getByRole('progressbar', { name: 'Adding photos' })).toBeVisible()
+  await closeWindow(started.app, book)
+  const again = await openSaved(started, info, 'Trip')
+  expect(await count(again)).toBeGreaterThanOrEqual(kept)
+})
+
+test('a moved folder is found with one choice, and an edited photo is offered', async ({
+  started,
+}, info) => {
+  const { app } = started
+  const folder = info.outputPath('camera')
+  const paths = await shoot(folder, 5)
+  const book = await makeInWindow(started, 'Trip')
+  await answerDialogs(app, paths)
+  await book.getByRole('button', { name: 'Add photos' }).last().click()
+  await expectPhotos(book, 5)
+  const moved = info.outputPath('moved')
+  renameSync(folder, moved)
+  const look = () => book.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await look()
+  await expect(book.getByText('5 photos can’t be found at full size.')).toBeVisible()
+  await capture(book, 'photos-missing')
+  await answerDialogs(app, [moved])
+  await book.getByRole('button', { name: 'Find photos' }).click()
+  await expect(book.getByText('5 photos found.')).toBeVisible()
+  await expect(book.getByText('Can’t find original')).toHaveCount(0)
+  await book.getByRole('button', { name: 'Got it' }).last().click()
+
+  await sharp({ create: { width: 640, height: 640, channels: 3, background: 'black' } })
+    .jpeg()
+    .toFile(join(moved, 'IMG_1.jpg'))
+  await look()
+  await expect(book.getByText('1 photo was edited outside the app.')).toBeVisible()
+  await book.getByRole('button', { name: 'Decide' }).click()
+  await expect(book.getByRole('dialog')).toContainText('This photo changed. Use the new version?')
+  await capture(book, 'photos-changed')
+  const before = await options(book).first().locator('img').getAttribute('src')
+  await book.getByRole('button', { name: 'Use the new version' }).click()
+  await expect(book.getByRole('dialog')).toHaveCount(0)
+  expect(await options(book).first().locator('img').getAttribute('src')).not.toBe(before)
+
+  await sharp({ create: { width: 640, height: 640, channels: 3, background: 'white' } })
+    .jpeg()
+    .toFile(join(moved, 'IMG_2.jpg'))
+  await look()
+  await book.getByRole('button', { name: 'Decide' }).click()
+  await book.getByRole('button', { name: 'Keep this one' }).click()
+  await expect(book.getByText('1 photo was edited outside the app.')).toHaveCount(0)
+  await expect(book.getByText('1 photo can’t be found at full size.')).toBeVisible()
+})
+
+test('5,000 photos scroll smoothly', async ({ started }, info) => {
+  const { app, home } = started
+  const photos = Array.from({ length: 5000 }, (_, index) =>
+    photoRecord(index.toString(16).padStart(64, '0'), {
+      name: `IMG_${index}.jpg`,
+      takenAt: new Date(1.7e12 + index * 60_000).toISOString().slice(0, 19),
+      rating: index % 6,
+    }),
+  )
+  await makeBook(home, 'Large', () => [{ type: 'putPhotos', photos }])
+  const begin = Date.now()
+  const book = await openSaved(started, info, 'Large')
+  await expect(options(book).first()).toBeVisible()
+  const opening = Date.now() - begin
+  await capture(book, 'library-5000')
+  const gaps = await book.evaluate(async () => {
+    const grid = document.querySelector('[role=listbox]')
+    const times: number[] = []
+    for (let step = 0; step < 180; step += 1) {
+      times.push(await new Promise<number>(requestAnimationFrame))
+      grid?.scrollBy(0, step % 60 === 59 ? 40_000 : 300)
+    }
+    return times.slice(1).map((time, index) => time - (times[index] ?? 0))
+  })
+  const sorted = gaps.toSorted((a, b) => a - b)
+  const usual = sorted[Math.floor(sorted.length * 0.95)] ?? 0
+  const typing = Date.now()
+  await book.getByLabel('Search photos').fill('IMG_4999')
+  await expectPhotos(book, 1)
+  const searching = Date.now() - typing
+  info.annotations.push({
+    type: 'library',
+    description: `opened in ${opening} ms, 95% of frames under ${usual.toFixed()} ms, longest ${sorted.at(-1)?.toFixed()} ms, search ${searching} ms`,
+  })
+  expect(usual).toBeLessThan(34)
+  expect(searching).toBeLessThan(1000)
+  await closeWindow(app, book)
+})
+
+for (const scale of [1, 2]) {
+  test.describe(`pictures at ${scale * 100}%`, () => {
+    test.use({ scale })
+
+    test('the library, its keys, albums, filters and preview', async ({ started }, info) => {
+      const { app, home } = started
+      const paths = await shoot(info.outputPath('camera'), 14)
+      const book = await makeInWindow(started, 'Trip')
+      const frame = await app.browserWindow(book)
+      await frame.evaluate((shown) => shown.setSize(1100, 700))
+      await capture(book, 'library-empty')
+      await answerDialogs(app, paths)
+      await book.getByRole('button', { name: 'Add photos' }).last().click()
+      await expectPhotos(book, 14)
+      await book.getByLabel('Sort by').selectOption('File name')
+      expect((await names(book)).slice(0, 3)).toEqual(['IMG_1.jpg', 'IMG_2.jpg', 'IMG_3.jpg'])
+      await book.getByRole('button', { name: 'Smallest or oldest first' }).click()
+      expect((await names(book))[0]).toBe('IMG_14.jpg')
+      await book.getByRole('button', { name: 'Largest or newest first' }).click()
+
+      const grid = book.getByRole('listbox')
+      await grid.focus()
+      await book.keyboard.press('ArrowDown')
+      await book.keyboard.press('5')
+      await book.keyboard.press('f')
+      await expect(options(book).first()).toHaveAccessibleName('IMG_1.jpg, Favorite, 5 stars')
+      await book.keyboard.press('ArrowRight')
+      await book.keyboard.press('3')
+      await book.keyboard.press('0')
+      await expect(options(book).nth(1)).toHaveAccessibleName('IMG_2.jpg')
+      await book.keyboard.press('ArrowRight')
+      await book.keyboard.press('x')
+      await expectPhotos(book, 13)
+
+      await options(book).first().click()
+      await options(book)
+        .nth(2)
+        .click({ modifiers: ['Shift'] })
+      await expect(book.getByText('3 selected')).toBeVisible()
+      await book.getByRole('button', { name: 'New album' }).click()
+      await book.getByLabel('Album name').fill('Beach')
+      await capture(book, 'library-new-album')
+      await book.keyboard.press('Enter')
+      await options(book)
+        .first()
+        .dragTo(book.getByRole('button', { name: 'Beach 0' }))
+      await expect(book.getByRole('button', { name: 'Beach 3' })).toBeVisible()
+      await book.getByRole('button', { name: 'New album' }).click()
+      await book.getByLabel('Album name').fill('Sea')
+      await book.getByRole('button', { name: 'Create album' }).click()
+      await book.getByRole('button', { name: 'Add to album' }).click()
+      await book.getByRole('menuitem', { name: 'Sea' }).click()
+      await expect(book.getByRole('button', { name: 'Sea 3' })).toBeVisible()
+      await book.getByRole('button', { name: 'More for Sea' }).click()
+      await book.getByRole('menuitem', { name: 'Move up' }).click()
+      await expect(book.getByRole('list', { name: 'Albums' }).getByRole('listitem')).toContainText([
+        'All photos',
+        'Sea',
+        'Beach',
+      ])
+
+      await options(book)
+        .nth(3)
+        .dragTo(book.getByRole('img', { name: 'Page 1' }))
+      const used = book.getByRole('button', { name: 'Used 1 time. Show the page' })
+      await expect(used).toBeVisible()
+      await book.getByRole('button', { name: 'Next pages' }).click()
+      await expect(book.getByRole('img', { name: 'Page 1' })).toHaveCount(0)
+      await used.click()
+      await expect(book.getByRole('img', { name: 'Page 1' })).toBeVisible()
+      await capture(book, 'library')
+
+      await options(book).nth(3).click()
+      await grid.focus()
+      await book.keyboard.press('Space')
+      const dialog = book.getByRole('dialog')
+      await expect(dialog.getByRole('heading')).toHaveText('IMG_5.jpg')
+      await expect(dialog).toContainText('900 × 600')
+      await expect(dialog).toContainText('4.5 × 3.0 in')
+      await expect(dialog).toContainText('Page 1')
+      await capture(book, 'library-preview')
+      await book.keyboard.press('ArrowRight')
+      await expect(dialog.getByRole('heading')).toHaveText('IMG_6.jpg')
+      await book.keyboard.press('4')
+      await expect(dialog).toContainText('4 stars')
+      await book.keyboard.press('Space')
+      await expect(dialog).toHaveCount(0)
+
+      await options(book).nth(3).click()
+      await book.getByRole('button', { name: 'Remove from book' }).click()
+      await expect(dialog).toContainText('Used on: Page 1.')
+      await capture(book, 'library-remove')
+      await dialog.getByRole('button', { name: 'Remove' }).click()
+      await expectPhotos(book, 12)
+
+      await book.getByRole('button', { name: 'Filter', exact: true }).click()
+      await book.getByLabel('Favorites only').check()
+      await expectPhotos(book, 1)
+      await capture(book, 'library-filter')
+      await book.getByLabel('Shape').selectOption('Portrait')
+      await expect(book.getByText('No photos match.')).toBeVisible()
+      await capture(book, 'library-no-match')
+      await book.getByRole('button', { name: 'Clear filters' }).last().click()
+      await expectPhotos(book, 12)
+      await book.getByRole('button', { name: 'Filter', exact: true }).click()
+      await book.getByRole('button', { name: 'Fill the window' }).click()
+      expect(await fitsWindow(book)).toBe(true)
+      await capture(book, 'library-full')
+
+      await makeBook(home, 'Marks', ({ pages }) => {
+        const marks: Partial<Photo>[] = [
+          { width: 100, height: 90 },
+          { fromRawPreview: true },
+          { sourcePath: null, rating: 4, favorite: true },
+        ]
+        const photos = marks.map((mark) => photoRecord(newId(), mark))
+        return [
+          { type: 'putPhotos', photos },
+          { type: 'addObjects', pageId: pages[0]!.id, objects: [photoFrame(photos[1]!.id)] },
+        ]
+      })
+      const marked = await openSaved(started, info, 'Marks')
+      await expect(marked.getByText('Can’t find original').first()).toBeVisible()
+      await marked.evaluate(() => window.settings.change({ interfaceSize: 1.5 }))
+      const small = await app.browserWindow(marked)
+      await small.evaluate((shown) => shown.setSize(1100, 700))
+      await expect.poll(() => marked.evaluate(() => devicePixelRatio)).toBe(scale * 1.5)
+      expect(await fitsWindow(marked)).toBe(true)
+      await capture(marked, 'library-large')
+    })
+  })
+}

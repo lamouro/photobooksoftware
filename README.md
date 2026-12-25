@@ -2,7 +2,7 @@
 
 A free photo book app for Windows. It runs on your own PC, keeps your photos there, and exports print-ready PDF and Adobe Illustrator files.
 
-It is being built now, and there is no version to download yet. What exists today installs, opens to an empty first screen and uninstalls. It cannot make a book. The full plan is in [docs/plan](docs/plan/00-overview.md), and [CHANGELOG.md](CHANGELOG.md) says what works.
+It is being built now, and there is no version to download yet. What exists today installs, makes and opens book files, and collects photos in them. It cannot lay out or print a book yet. The full plan is in [docs/plan](docs/plan/00-overview.md), and [CHANGELOG.md](CHANGELOG.md) says what works.
 
 This is an independent project. It is not connected to or endorsed by any printing company. Other companies are named only to say what the app works with.
 

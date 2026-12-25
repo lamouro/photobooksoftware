@@ -1,0 +1,30 @@
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+}
+
+.icon-button:hover:enabled,
+.icon-button[aria-pressed='true'],
+.icon-button[aria-expanded='true'] {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.icon-button:disabled {
+  color: var(--text-2);
+  opacity: 0.5;
+}

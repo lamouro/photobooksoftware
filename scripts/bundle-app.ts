@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { cpSync, rmSync, writeFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import react from '@vitejs/plugin-react'
@@ -56,6 +57,7 @@ export async function bundleApp(version: string): Promise<void> {
     license: 'MIT',
     type: 'module',
     main: 'main/index.js',
+    built: execFileSync('git', ['log', '-1', '--format=%cs'], { encoding: 'utf8' }).trim(),
   }
   writeFileSync(`${appFolder}/package.json`, JSON.stringify(manifest))
 }

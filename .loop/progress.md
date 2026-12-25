@@ -126,3 +126,22 @@ Still open for T-13 until the book file is joined: the file and folder windows a
 - M1 (T-01, T-02): the workspace with `packages/core` and `apps/desktop`, the commands above, an app window that opens to an empty Home, and a Windows setup file and zip with checksums. The Windows job installs, opens, upgrades and uninstalls it.
 - `npm run check` also fails on private details in files, in git history and in commit addresses. It needs a full clone. The build stops at a part with a license that does not fit.
 - The page has no network access. Requests are cancelled in `closeOff`, and WebRTC, which skips that, is blocked by the `Connection-Allowlist` header in `serve`. The addresses in that header are left open on purpose, because a narrower list replaces the page with an error page when a link is refused.
+
+## Home, windows, settings and library (M3 and M7)
+
+- Home and each book have their own window. `window.books.create` or `open` gives a session, `window.books.show(sessionId)` opens its window or brings it forward, and `window.books.showHome()` shows Home. `main/windows.ts` holds them all. The page works out which one it is from `window.books.current()`.
+- Home, New book and Settings are the hash addresses `#home`, `#new-book` and `#settings`. Settings is a link, because an accepted test fixes the buttons on Home.
+- `BookWindow` makes the editor and shows the bars for importing, saving and damage. `editor/Editor.tsx` takes only `editor`. Inside it, `useBook()` gives `sessionId`, `readOnly`, `importer` and `sources`. Both `Editor.tsx` and `setup/NewBook.tsx` are small on purpose and will be replaced. `NewBook` takes `onBack` and `onCreate(choices)`.
+- `<Library editor onShowPage>` goes in the left panel. A drop on a page reads `draggedPhotos(event)` for library photos, and otherwise `await importer.drop(event.dataTransfer.files)`, which gives the IDs to place, including photos the book already had. Call `stopPropagation`, or the window adds the files again.
+- The summary of an import can reach the page before the last photo records do. `useImport` waits for `sentIds` before it gives IDs out. Keep that.
+- The library draws only the rows in view (`useRows`). Do not subscribe `PhotoGrid` to anything that changes while scrolling.
+- Settings are read with `useSettings()` and changed with `changeSettings()`. Folders and the color profile change only through a dialog in the main process. Guides, snapping, the arrow-key step, enhancing and the print profile (`print-profile.icc` in the data folder) are stored for the tasks that use them.
+- `main/addresses.ts` is the list of addresses that may be reached. `fetch` in the main process goes through it too.
+- `Log.write(what, error)` keeps the error's name, code and places in the code, never its message.
+- Every request to the main process goes through `handle(channel, guards, work)` in `main/requests.ts`.
+- `Photo` has five new optional fields: `addedAt`, `camera`, `tags`, `fromRawPreview` and `sourceFile`.
+- App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`, and do not call `app.evaluate` before the first window has loaded: it can interrupt Node while it loads and leave that window blank. `books.spec.ts` and `home.spec.ts` start the app their own way. `capture(page, name)` puts the pictures in `dist/screens`.
+
+Measured with 5,000 photos on the shared 4-core build machine, three runs: opened in 0.5 to 0.8 seconds, 95% of frames under 17 ms, search in 64 to 119 ms.
+
+Still open: AI and Google Photos in Settings, the sample book, the question about a running export when closing, adding from Google Photos, and buttons for compact and complete copy inside a book. Not run on Windows.

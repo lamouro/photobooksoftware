@@ -19,14 +19,19 @@ function mayClose({ webContents }: BrowserWindow): Promise<boolean> {
   })
 }
 
-export function saveBeforeClosing(window: BrowserWindow, hasBooks: () => boolean): void {
+export function saveBeforeClosing(
+  window: BrowserWindow,
+  hasBooks: () => boolean,
+  finishWork: () => Promise<unknown>,
+): void {
   let asking = false
   window.on('close', (event) => {
     if (!hasBooks() || window.webContents.isCrashed()) return
     event.preventDefault()
     if (asking) return
     asking = true
-    void mayClose(window).then((answer) => {
+    void mayClose(window).then(async (answer) => {
+      if (answer) await finishWork()
       asking = false
       if (answer && !window.isDestroyed()) window.destroy()
     })
