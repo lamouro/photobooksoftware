@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BrowserWindow, dialog, type WebContents } from 'electron'
 import { type Guard, type Id, isId, isOneOf, isText, type Photo } from '@photobook/core'
@@ -14,11 +16,20 @@ import { checkSources, findSources, readNewVersion } from './sources.ts'
 
 const worker = join(import.meta.dirname, '../photos/worker.js')
 const endings =
-  'jpg jpeg jpe jfif png webp heic heif hif tif tiff avif bmp gif cr2 cr3 nef arw dng raf rw2 orf'
+  'jpg jpeg jpe jfif png webp heic heif hif tif tiff avif bmp gif cr2 cr3 nef arw dng raf rw2 orf zip'
 const isPath = isText(40_000)
 const isPaths: Guard<string[]> = (value): value is string[] =>
   Array.isArray(value) && value.length > 0 && value.length <= 100_000 && value.every(isPath)
 
+export type PhotoAdder = {
+  add: (
+    sender: WebContents,
+    id: Id,
+    paths: string[],
+    options?: { sourceKind: 'google'; onProgress: (progress: ImportProgress) => void },
+  ) => Promise<ImportSummary>
+  cancel: (id: Id) => void
+}
 type Run = { controller: AbortController; last: Promise<unknown>; seen: Map<string, Id> }
 
 async function ask(sender: WebContents, kind: 'files' | 'folder'): Promise<string[] | undefined> {
@@ -31,7 +42,7 @@ async function ask(sender: WebContents, kind: 'files' | 'folder'): Promise<strin
       : {
           properties: ['openFile', 'multiSelections'],
           filters: [
-            { name: 'Photos', extensions: endings.split(' ') },
+            { name: 'Photos and Google downloads', extensions: endings.split(' ') },
             { name: 'All files', extensions: ['*'] },
           ],
         },
@@ -39,10 +50,16 @@ async function ask(sender: WebContents, kind: 'files' | 'folder'): Promise<strin
   return filePaths.length ? filePaths : undefined
 }
 
-export function answerPhotos(library: Library, settings: SettingsStore): void {
+export function answerPhotos(
+  library: Library,
+  settings: SettingsStore,
+  unpackIn: string,
+): PhotoAdder {
   const runs = new Map<Id, Run>()
+  for (const name of existsSync(unpackIn) ? readdirSync(unpackIn) : [])
+    void rm(join(unpackIn, name), { recursive: true, force: true }).catch(() => {})
 
-  async function add(sender: WebContents, id: Id, paths: string[]): Promise<ImportSummary> {
+  const add: PhotoAdder['add'] = async (sender, id, paths, options) => {
     const session = library.own(sender, id)
     const send = (channel: string, value: ImportProgress | Photo[]) => {
       if (!sender.isDestroyed()) sender.send(channel, value)
@@ -62,6 +79,8 @@ export function answerPhotos(library: Library, settings: SettingsStore): void {
         signal: controller.signal,
         onProgress: (progress) => send(channels.progress, progress),
         onAdded: (photos) => send(channels.added, photos),
+        unpackIn,
+        ...options,
       }),
     )
     const run = { controller, seen, last: work.catch(() => {}) }
@@ -74,16 +93,20 @@ export function answerPhotos(library: Library, settings: SettingsStore): void {
     }
   }
 
+  function cancel(id: Id): void {
+    runs.get(id)?.controller.abort()
+    runs.delete(id)
+  }
+
   handle(channels.choose, [isId, isOneOf('files', 'folder')], async (sender, id, kind) => {
     library.own(sender, id)
     const paths = await ask(sender, kind)
     return paths ? add(sender, id, paths) : null
   })
-  handle(channels.add, [isId, isPaths], add)
+  handle(channels.add, [isId, isPaths], (sender, id, paths) => add(sender, id, paths))
   handle(channels.cancel, [isId], (sender, id) => {
     library.own(sender, id)
-    runs.get(id)?.controller.abort()
-    runs.delete(id)
+    cancel(id)
   })
   handle(channels.check, [isId], (sender, id) => {
     const session = library.own(sender, id)
@@ -99,4 +122,5 @@ export function answerPhotos(library: Library, settings: SettingsStore): void {
     const session = library.own(sender, id)
     return readNewVersion(session, session.book.photos[photoId], worker)
   })
+  return { add, cancel }
 }

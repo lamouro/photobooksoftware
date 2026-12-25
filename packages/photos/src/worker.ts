@@ -5,6 +5,7 @@ import sharp, { type Sharp } from 'sharp'
 import { analysePicture } from './analysis.ts'
 import { dateInName, dateInPhoto } from './dates.ts'
 import { details } from './details.ts'
+import { readSideFile } from './download.ts'
 import { identify } from './kind.ts'
 import { memoryLimit } from './memory.ts'
 import { measure, photoKind, type Source, upright } from './picture.ts'
@@ -21,7 +22,7 @@ import type {
 const previewSize = 1600
 const thumbnailSize = 320
 const smallestRawPreview = 1600
-const largestSidecar = 1024 * 1024
+const longestCaption = 10_000
 const headSize = 4096
 
 type Held = { job: Job; bytes: Buffer; source: Source | undefined }
@@ -69,12 +70,12 @@ async function prepare(job: Job): Promise<Answer> {
   return { kind: 'found', fingerprint: createHash('sha256').update(bytes).digest('hex') }
 }
 
-async function dateBeside(path: string | undefined): Promise<string | null> {
-  if (!path) return null
-  const { size } = await stat(path)
-  if (size > largestSidecar) return null
-  const seconds = `${JSON.parse(await readFile(path, 'utf8'))?.photoTakenTime?.timestamp}`
-  return /^-?\d+$/.test(seconds)
+const beside = (path: string | undefined) =>
+  path ? readSideFile(path).catch(() => null) : Promise.resolve(null)
+
+function dateBeside(time: unknown): string | null {
+  const seconds = String(time)
+  return /^-?\d{1,12}$/.test(seconds)
     ? dateInPhoto(new Date(Number(seconds) * 1000).toISOString(), 'Z')
     : null
 }
@@ -82,10 +83,11 @@ async function dateBeside(path: string | undefined): Promise<string | null> {
 async function dated(
   job: Job,
   inPhoto: string | null,
+  time: unknown,
 ): Promise<Pick<Prepared, 'takenAt' | 'dateFrom'>> {
   if (inPhoto) return { takenAt: inPhoto, dateFrom: 'photo' }
-  const beside = await dateBeside(job.sidecar).catch(() => null)
-  if (beside) return { takenAt: beside, dateFrom: 'sidecar' }
+  const inSideFile = dateBeside(time)
+  if (inSideFile) return { takenAt: inSideFile, dateFrom: 'sidecar' }
   const named = dateInName(job.name)
   if (named) return { takenAt: named, dateFrom: 'filename' }
   const { mtime } = await stat(job.path)
@@ -113,10 +115,13 @@ async function finish({ job, bytes, source }: Held): Promise<Answer> {
     }),
   )
   const { takenAt, ...rest } = await details(source)
+  const side = await beside(job.sidecar)
+  const description = typeof side?.description === 'string' ? side.description.trim() : ''
   return {
     kind: 'done',
     ...rest,
-    ...(await dated(job, takenAt)),
+    caption: rest.caption || description.slice(0, longestCaption),
+    ...(await dated(job, takenAt, side?.photoTakenTime?.timestamp)),
     width,
     height,
     fromRawPreview: kind === 'raw',

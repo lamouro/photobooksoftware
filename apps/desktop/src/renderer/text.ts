@@ -39,6 +39,7 @@ const skipReasons: Record<SkipReason, string> = {
   'raw-preview': 'The picture inside this camera file is too small',
   'too-large': 'The photo is too large to open',
   link: 'It’s a link to a file somewhere else',
+  unsafe: 'It isn’t safe to unpack',
 }
 
 const notSaved: Record<SaveFailure, string> = {
@@ -58,7 +59,8 @@ const notChanged: Record<Exclude<ChangedBook, 'done'>, string> = {
 }
 
 function imported({ added, duplicates, skipped, cancelled, failure }: ImportSummary): string {
-  const unreadable = skipped.length
+  const videos = skipped.filter(({ reason }) => reason === 'video').length
+  const unreadable = skipped.length - videos
   if (failure) {
     const why =
       failure === 'full'
@@ -70,6 +72,7 @@ function imported({ added, duplicates, skipped, cancelled, failure }: ImportSumm
     `${added.toLocaleString('en')} added`,
     ...(duplicates ? [`${duplicates.toLocaleString('en')} already here`] : []),
     ...(unreadable ? [`${unreadable.toLocaleString('en')} couldn’t be read`] : []),
+    ...(videos ? [`${count(videos, 'video')} skipped`] : []),
     ...(cancelled ? [`${cancelled.toLocaleString('en')} not added because you cancelled`] : []),
   ]
   return parts.join(', ')
@@ -180,6 +183,7 @@ export const text = {
   dropPhotos: 'Drop to add these photos',
   adding: 'Adding photos',
   addingPhoto: (name: string) => (name ? `Adding ${name}` : 'Getting ready to add photos'),
+  unpacking: (name: string) => `Unpacking ${name}`,
   waitingFor: (name: string) => `Waiting for ${name} to download`,
   progress: (done: number, total: number) =>
     `${done.toLocaleString('en')} of ${total.toLocaleString('en')}`,
@@ -287,6 +291,7 @@ export const text = {
     general: 'General',
     editing: 'Editing',
     photos: 'Photos',
+    google: 'Google Photos',
     color: 'Color',
     ai: 'AI',
     storage: 'Storage',

@@ -28,3 +28,8 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - An RGB export is still PDF/X-3: sRGB pictures and colors with the CMYK profile as the output profile. T-10. Nothing waits.
 - A book without a cover size exports without its cover, and the result says so. T-10. Nothing waits.
 - No certified PDF/X preflight tool was available. A free one or a test order should confirm the PDF. T-10. Nothing waits.
+- The accepted test "nothing in the app reaches the network past the address list" in `settings.test.ts` refuses any import of `node:http`, but GOO-2 asks for a one-time local address, which needs a listener. It only listens on 127.0.0.1 during a sign-in, sends nothing out, and is alone in `apps/desktop/src/main/google/loopback.ts`. May the test leave out exactly that file? T-17 waits on this; everything else in it is built and tested.
+- A photo from any zip file counts as added from Google Photos, because its original has to be stored whole. T-16. Nothing waits.
+- Exact duplicates inside a Google download are dropped even when "Skip exact duplicates" is off. T-16. Nothing waits.
+- A closed browser can't be seen by the app, so an early close is told when Google's own time limit passes, or after 10 minutes on the sign-in page. Until then the bar offers to open it again or cancel. T-17. Nothing waits.
+- Google answers the same for an expired and a revoked sign-in. The app calls it revoked when an access token is refused before its time. T-17. Nothing waits.

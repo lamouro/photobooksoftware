@@ -3,6 +3,7 @@ import type { BooksBridge } from '../shared/books.ts'
 import type { Bridge } from '../shared/bridge.ts'
 import type { EditingBridge } from '../shared/editing.ts'
 import type { ExportsBridge } from '../shared/exports.ts'
+import type { GoogleBridge } from '../shared/google.ts'
 import type { HomeBridge } from '../shared/home.ts'
 import type { PhotosBridge } from '../shared/photos.ts'
 import type { SettingsBridge } from '../shared/settings.ts'
@@ -14,6 +15,7 @@ declare global {
     books: BooksBridge
     editing: EditingBridge
     exporting: ExportsBridge
+    google: GoogleBridge
     home: HomeBridge
     photos: PhotosBridge
     settings: SettingsBridge

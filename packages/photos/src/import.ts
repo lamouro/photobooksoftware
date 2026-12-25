@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
-import { basename } from 'node:path'
+import { basename, join, sep } from 'node:path'
 import type { Id, Photo, PhotoSource } from '@photobook/core'
-import { gather } from './gather.ts'
+import { gather, type Gathered } from './gather.ts'
 import { Helper } from './helper.ts'
 import { Memory, memoryLimit } from './memory.ts'
 import type { ImportProgress, Prepared, SkipReason } from './messages.ts'
+import { unpack } from './unpack.ts'
 
 export type ImportedPhoto = Pick<
   Prepared,
@@ -19,7 +20,7 @@ type Ending =
   | { kind: 'skipped'; reason: SkipReason }
   | { kind: 'cancelled' }
 
-export type Outcome = Ending & { path: string }
+export type Outcome = Ending & { path: string; album?: string }
 
 export type ImportOptions = {
   worker: string | URL
@@ -30,6 +31,7 @@ export type ImportOptions = {
   signal?: AbortSignal
   onProgress?: (progress: ImportProgress) => void
   timeLimit?: number
+  unpackIn?: string
 }
 
 export type ImportResult = { outcomes: Outcome[]; counts: Record<Outcome['kind'], number> }
@@ -48,9 +50,38 @@ async function isOnlyInCloud(path: string): Promise<boolean> {
   return about?.blocks === 0 && about.size >= smallestCloudFile
 }
 
+const isZip = (path: string) => path.toLowerCase().endsWith('.zip')
+
 export async function importPhotos(paths: string[], options: ImportOptions): Promise<ImportResult> {
-  const { sourceKind = 'file', keepDuplicates = false, timeLimit = twoMinutes } = options
-  const { files, unreadable, linked, sidecars } = await gather(paths)
+  const found = await gather(paths)
+  const zips = options.unpackIn ? found.files.filter(isZip) : []
+  if (!options.unpackIn || !zips.length) return importFiles(found, [], options)
+  await mkdir(options.unpackIn, { recursive: true })
+  const folder = await mkdtemp(join(options.unpackIn, 'import-'))
+  try {
+    const { signal = new AbortController().signal, onProgress } = options
+    const skipped = await unpack(zips, folder, { signal, onProgress })
+    const others = [...paths.filter((path) => !isZip(path)), folder]
+    const all = await gather(others, folder)
+    const files = all.files.filter((path) => !isZip(path) || path.startsWith(folder + sep))
+    return await importFiles({ ...all, files }, skipped, options, folder)
+  } catch (error) {
+    if (!options.signal?.aborted) throw error
+    const outcomes = zips.map((path): Outcome => ({ path, kind: 'cancelled' }))
+    return { outcomes, counts: { added: 0, duplicate: 0, skipped: 0, cancelled: zips.length } }
+  } finally {
+    await rm(folder, { recursive: true, force: true, maxRetries: 5 })
+  }
+}
+
+async function importFiles(
+  { files, unreadable, linked, sidecars, albums }: Gathered,
+  refused: { path: string; reason: SkipReason }[],
+  options: ImportOptions,
+  unpackedIn?: string,
+): Promise<ImportResult> {
+  const { timeLimit = twoMinutes } = options
+  const keepDuplicates = Boolean(options.keepDuplicates) && !albums.size
   const failure = new AbortController()
   const stop = AbortSignal.any([failure.signal, ...(options.signal ? [options.signal] : [])])
   const memory = new Memory(memoryLimit)
@@ -59,8 +90,12 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
   const claims = new Map<string, Promise<Ending>>()
   const skip = (reason: SkipReason) => (path: string) =>
     [path, { kind: 'skipped', reason }] as [string, Ending]
-  const endings = new Map([...unreadable.map(skip('unreadable')), ...linked.map(skip('link'))])
-  const all = [...unreadable, ...linked, ...files]
+  const endings = new Map([
+    ...unreadable.map(skip('unreadable')),
+    ...linked.map(skip('link')),
+    ...refused.map(({ path, reason }) => skip(reason)(path)),
+  ])
+  const all = [...endings.keys(), ...files]
 
   function report(): void {
     const [oldest] = waiting
@@ -78,6 +113,8 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
       throw new Error(outOfTurn)
     if (answer.kind !== 'done') return answer
     const { kind: _done, original, preview, thumbnail, fromRawPreview, ...facts } = answer
+    const isUnpacked = unpackedIn && path.startsWith(unpackedIn + sep)
+    const sourceKind = isUnpacked ? 'google' : (options.sourceKind ?? 'file')
     const photo: Photo = {
       id: randomUUID(),
       fingerprint,
@@ -131,7 +168,8 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
   }
 
   async function store(helper: Helper, path: string, fingerprint: string): Promise<Ending> {
-    if (await options.has(fingerprint)) return { kind: 'duplicate', fingerprint }
+    if (!options.keepDuplicates && (await options.has(fingerprint)))
+      return { kind: 'duplicate', fingerprint }
     return add(helper, path, fingerprint)
   }
 
@@ -157,7 +195,8 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
   const outcomes = all.map((path): Outcome => {
     const ending = endings.get(path) ?? { kind: 'cancelled' }
     counts[ending.kind]++
-    return { path, ...ending }
+    const album = albums.get(path)
+    return { path, ...ending, ...(album && { album }) }
   })
   return { outcomes, counts }
 }

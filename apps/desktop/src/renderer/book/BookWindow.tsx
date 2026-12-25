@@ -9,6 +9,8 @@ import { useCheck } from '../check/useCheck.ts'
 import { WarningCount } from '../check/WarningCount.tsx'
 import { Editor } from '../editor/Editor.tsx'
 import { isHeld } from '../export/hold.ts'
+import { GoogleBar } from '../google/GoogleBar.tsx'
+import { useGoogle } from '../google/useGoogle.ts'
 import { hasFiles } from '../library/dragging.ts'
 import { Library } from '../library/Library.tsx'
 import { useSettings } from '../settings.ts'
@@ -55,6 +57,7 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
   const settings = useSettings()
   const importer = useImport(editor, sessionId)
+  const google = useGoogle(importer, sessionId)
   const sources = useSources(editor, sessionId, Object.keys(history.book.photos).length)
   useCover(editor, sessionId)
 
@@ -70,8 +73,8 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   useEffect(() => window.books.onClosing(async () => !isHeld() && editor.flush()), [editor])
 
   const parts = useMemo<BookParts>(
-    () => ({ sessionId, readOnly, importer, sources }),
-    [sessionId, readOnly, importer, sources],
+    () => ({ sessionId, readOnly, importer, google, sources }),
+    [sessionId, readOnly, importer, google, sources],
   )
 
   function dragOver(event: DragEvent): void {
@@ -159,6 +162,7 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
         </div>
         {dropping && <p className="book-drop">{text.dropPhotos}</p>}
         <ImportBar importer={importer} />
+        <GoogleBar google={google} />
         {compacted && !isTold && (
           <Banner kind="good" message={text.compacted(compacted.freed, compacted.kept)}>
             <Button onClick={() => setTold(true)}>{text.gotIt}</Button>

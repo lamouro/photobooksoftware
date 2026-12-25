@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { Id, Photo, PhotoSource, SaveFailure } from '@photobook/core'
-import { importPhotos } from '@photobook/photos'
+import { importPhotos, type Outcome } from '@photobook/photos'
 import type { ImportProgress, ImportSummary } from '../../shared/photos.ts'
 import type { BookSession } from '../books/session.ts'
 import { failureOf } from '../books/sqlite.ts'
@@ -12,6 +12,7 @@ type Options = {
   skipDuplicates: boolean
   signal: AbortSignal
   sourceKind?: PhotoSource
+  unpackIn?: string
   onProgress: (progress: ImportProgress) => void
   onAdded: (photos: Photo[]) => void
 }
@@ -26,7 +27,7 @@ export async function stampOf(path: string): Promise<Photo['sourceFile']> {
 export async function importInto(
   session: BookSession,
   paths: string[],
-  { worker, seen, skipDuplicates, signal, sourceKind = 'file', onProgress, onAdded }: Options,
+  { worker, seen, skipDuplicates, signal, onProgress, onAdded, ...rest }: Options,
 ): Promise<ImportSummary> {
   const known = new Map(seen)
   for (const { fingerprint, id } of Object.values(session.book.photos)) known.set(fingerprint, id)
@@ -38,7 +39,7 @@ export async function importInto(
   const result = await importPhotos(paths, {
     worker,
     signal,
-    sourceKind,
+    ...rest,
     keepDuplicates: !skipDuplicates,
     has: (fingerprint) => known.has(fingerprint),
     add: async ({ photo, original, preview, thumbnail, fromRawPreview }) => {
@@ -46,7 +47,7 @@ export async function importInto(
       session.photos.put(photo.fingerprint, {
         thumbnail,
         preview,
-        ...(sourceKind !== 'file' && { original }),
+        ...(photo.sourceKind !== 'file' && { original }),
       })
       known.set(photo.fingerprint, photo.id)
       seen.set(photo.fingerprint, photo.id)
@@ -69,6 +70,11 @@ export async function importInto(
     return { outcomes: [], counts: { added: added.length, duplicate: 0, skipped: 0, cancelled: 0 } }
   })
   const { outcomes, counts } = result
+  const idOf = (outcome: Outcome) => {
+    if (outcome.kind === 'added') return outcome.photoId
+    return outcome.kind === 'duplicate' ? known.get(outcome.fingerprint) : undefined
+  }
+  const inAlbums = outcomes.filter(({ album }) => album)
   return {
     added: counts.added,
     duplicates: counts.duplicate,
@@ -77,13 +83,11 @@ export async function importInto(
     ),
     cancelled: counts.cancelled,
     failure,
-    photoIds: failure
-      ? added
-      : outcomes.flatMap((outcome) => {
-          if (outcome.kind === 'added') return [outcome.photoId]
-          const id = outcome.kind === 'duplicate' && known.get(outcome.fingerprint)
-          return id ? [id] : []
-        }),
+    photoIds: failure ? added : outcomes.flatMap((outcome) => idOf(outcome) ?? []),
+    albums: [...Map.groupBy(inAlbums, ({ album = '' }) => album)].map(([name, inAlbum]) => ({
+      name,
+      photoIds: [...new Set(inAlbum.flatMap((outcome) => idOf(outcome) ?? []))],
+    })),
     sentIds,
     lastPhotos: waiting,
   }

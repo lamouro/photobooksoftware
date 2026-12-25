@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Editor, Id, Photo } from '@photobook/core'
+import { type Editor, type Id, newId, type Photo } from '@photobook/core'
 import type { ImportProgress, ImportSummary } from '../../shared/photos.ts'
 
 export type Importer = {
   progress: ImportProgress | null
   summary: ImportSummary | null
   choose: (kind: 'files' | 'folder') => Promise<void>
+  run: (work: () => Promise<ImportSummary | null>) => Promise<Id[]>
   drop: (files: Iterable<File>) => Promise<Id[]>
   cancel: () => void
   dismiss: () => void
@@ -39,6 +40,21 @@ export function useImport(editor: Editor, sessionId: Id): Importer {
         check()
       })
 
+    function addToAlbums(found: ImportSummary['albums']): void {
+      const { albums, photos } = editor.state().history.book
+      const next = [...albums]
+      for (const { name, photoIds } of found) {
+        const here = photoIds.filter((id) => photos[id])
+        const at = next.findIndex((album) => album.name === name)
+        const album = next[at] ?? { id: newId(), name, photoIds: [] }
+        const all = [...new Set([...album.photoIds, ...here])]
+        if (all.length > album.photoIds.length)
+          next.splice(at < 0 ? next.length : at, 1, { ...album, photoIds: all })
+      }
+      const isChanged = next.some((album, index) => album !== albums[index])
+      if (isChanged) editor.edit([{ type: 'changeBook', values: { albums: next } }])
+    }
+
     async function run(work: () => Promise<ImportSummary | null>): Promise<Id[]> {
       running.current += 1
       try {
@@ -47,6 +63,7 @@ export function useImport(editor: Editor, sessionId: Id): Importer {
         if (!result) return []
         await arrival(result.sentIds)
         keep(result.lastPhotos)
+        addToAlbums(result.albums)
         setSummary(result)
         const { photos } = editor.state().history.book
         return result.photoIds.filter((id) => photos[id])
@@ -58,6 +75,10 @@ export function useImport(editor: Editor, sessionId: Id): Importer {
 
     return {
       keep,
+      run: (work: () => Promise<ImportSummary | null>) => {
+        setSummary(null)
+        return run(work)
+      },
       choose: async (kind: 'files' | 'folder') => {
         setSummary(null)
         await run(() => window.photos.choose(sessionId, kind))
@@ -67,7 +88,10 @@ export function useImport(editor: Editor, sessionId: Id): Importer {
         setProgress(starting)
         return run(() => window.photos.addDropped(sessionId, [...files]))
       },
-      cancel: () => void window.photos.cancel(sessionId),
+      cancel: () => {
+        void window.google.cancel()
+        void window.photos.cancel(sessionId)
+      },
       dismiss: () => setSummary(null),
     }
   }, [editor, sessionId])

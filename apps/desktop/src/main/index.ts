@@ -9,6 +9,7 @@ import { Library } from './books/library.ts'
 import { answerEditing } from './editing.ts'
 import { answerExports } from './exports.ts'
 import { fileFor } from './files.ts'
+import { answerGoogle } from './google/requests.ts'
 import { answerHome } from './home.ts'
 import { Log } from './log.ts'
 import { guardNetwork } from './network.ts'
@@ -77,7 +78,8 @@ function start(): void {
   protocol.handle('app', (request) => serve(request.url, library))
   handle(channels.version, [], () => app.getVersion())
   answerHome(library, recent, windows)
-  answerPhotos(library, settings)
+  const unpackIn = join(data, 'Unpacked')
+  const photos = answerPhotos(library, settings, unpackIn)
   answerEditing(library)
   const profileFile = join(data, 'print-profile.icc')
   answerSettings(settings, log, { booksFolder, profileFile })
@@ -87,6 +89,11 @@ function start(): void {
   })
   answerAi(library, log, {
     folder: join(data, 'AI'),
+    isOffline: () => settings.current.offline,
+  })
+  answerGoogle(library, photos, log, {
+    folder: join(data, 'Google'),
+    unpackIn,
     isOffline: () => settings.current.offline,
   })
 
