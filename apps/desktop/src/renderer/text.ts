@@ -237,7 +237,7 @@ export const text = {
   addPhotos: 'Add photos',
   addFolder: 'Add folder',
   noPhotos: 'Add photos to get started. You can drop a folder here.',
-  dropPhotos: 'Drop to add these photos',
+  dropFiles: 'Drop to add to the book',
   adding: 'Adding photos',
   addingPhoto: (name: string) => (name ? `Adding ${name}` : 'Getting ready to add photos'),
   unpacking: (name: string) => `Unpacking ${name}`,

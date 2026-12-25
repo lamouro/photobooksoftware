@@ -8,6 +8,7 @@ import {
   type Clip,
   type Command,
   copyObjects,
+  isLinked,
   copyStyle,
   distribute,
   dropPhotos,
@@ -323,7 +324,7 @@ export function Editor({
     const current = spreadAt(now, spreadIndexOf(now, pages[0]!.id))
     if (!current) return
     const { commands, ids } = dropPhotos(now, current, photoIds, at)
-    commit(commands, 'place', { ids })
+    if (ids.length) commit(commands, 'place', { ids })
   }
   function place(photoIds: Id[]) {
     const empty = objectsOn(scene).find(
@@ -367,10 +368,17 @@ export function Editor({
     })
     commit(commands, 'paste', { ids })
   }
+  function tellCopied(ids: Id[]) {
+    const isPart = objectsOn(scene, ids).some(
+      (object) => object.kind === 'text' && isLinked(book, object.storyId),
+    )
+    if (isPart) setRefusal(words.copiedWhole)
+  }
   function duplicate() {
     const clip = copyObjects(book, spread, withCaptions(book, selection))
     const { commands, ids } = pasteObjects(book, spread, clip, { x: pasteStep, y: pasteStep })
     if (ids.length) commit(commands, 'duplicate', { ids })
+    tellCopied(selection)
   }
   const deletion = (ids = selection) =>
     pages.flatMap((page): Command[] => {
@@ -567,6 +575,7 @@ export function Editor({
     event.preventDefault()
     event.clipboardData.setData(clipType, JSON.stringify({ sessionId, clip }))
     if (isCut) commit(deletion(taken), 'cut', { ids: [] })
+    tellCopied(taken)
   })
 
   useEffect(() => {

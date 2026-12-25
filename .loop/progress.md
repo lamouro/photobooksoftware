@@ -18,13 +18,15 @@ All of this is joined into one app:
 | M8 Google download and Google Photos | T-16, T-17 | built, waiting for audit |
 | M15 faces, smart crop, Enhance | T-32, T-33 | built, waiting for audit |
 | M12 to M15 pages, layouts, themes, cover, sorting, drafting | T-24 to T-27, T-30, T-31, T-34 | built, waiting for audit |
+| Linked text, Word import, trade books | T-50 to T-52 | built, waiting for audit |
+| Magazines, notebooks, wall art, EPUB, PDF check, barcodes | T-53 to T-58 | built, waiting for audit |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
 Not built:
 
-- Spell check (TXT-8), "continue on the next page" (T-50), font collections and variable fonts from Windows, country flag emoji.
-- A sample book and a fixed-page EPUB.
+- Spell check (TXT-8), font collections and variable fonts from Windows, country flag emoji.
+- A sample book.
 
 Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
 
@@ -254,20 +256,33 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Whole analysis of one photo, machine busy | 141 ms in the middle, 65 to 80 ms of it for faces |
 | Added files | 195 KB, 158 KB compressed |
 
+## Sizes and kinds of book
+
+- `SizeId` in core `book.ts` is one family: photo books, trade books, notebooks, `magazine` and `wall`. `setup.ts` lists them (`resizableSizes` are photo and trade books, `otherSizes` the rest) and holds the one spine and paper estimate.
+- `limits.ts` is the one place for page counts. Use `pagesToAdd(book, wanted)` whenever pages are added, so a magazine gets whole steps, four unless its printer profile says otherwise. The commands still take pages in pairs, and the check says how many are missing.
+- The size decides which optional parts a book has: `issue` and `insideCovers` for a magazine, `notebook`, `wall`. `bookProblem` refuses any other mix, so a book never changes kind and undo stays exact.
+- `allPages` goes in reading order: cover, inside front, pages, inside back. Use it wherever something must reach every page.
+- Printer measurements belong to a size, cover, page count and paper for every kind, through `profileFor` and `isMeasuredFor`.
+- `core/tests/kinds.test.ts` saves, undoes and redoes every optional part. `nothing-lost.test.ts` runs random actions on all seven shapes, linked text included.
+
 ## Long text and trade books
 
 - `packages/core/src/links.ts` lists the boxes of a story, `margins.ts` holds the fold margin and the text area.
 - `packages/text/src/flow.ts` breaks a story into boxes. It keeps the measured paragraphs, so an edit only measures what changed. `packages/render/src/flow.ts` keeps the last flow of each story.
 - `packages/layouts/src/flowing.ts` adds and removes pages, links and unlinks boxes, and turns headings into chapters. `apps/desktop/src/renderer/book/in-step.ts` runs it after every edit, in the same undo step.
-- `packages/text/src/import/` reads Word, RTF and plain text in the sandboxed window. The main process only unpacks the file, with limits.
+- A title, subtitle, chapter or heading moves on when the lines after it would not fit in its box. This holds in linked boxes only.
+- Text follows its pages only while at least one of its boxes is shown. A page with a note, a background, a lock or waiting photos is never removed.
+- Copying one linked box copies the whole text, and a message says so.
+- `packages/text/src/import/` reads Word, RTF and plain text in the sandboxed window. The main process only unpacks the file, with limits. A file dropped on the window opens the same dialog; photos dropped with it are added as usual. Wall art takes no text file.
 
 ## Other formats
 
-- Optional parts of a book: `issue` and `insideCovers` (magazines), `notebook`, `wall`. `allPages` includes the inside covers. A planner's lines and dates are drawn from `notebook` at render time, so no page holds them.
+- A planner's lines and dates are drawn from `notebook` at render time, so no page holds them.
 - Magazine: 8.5 x 11 in, 24 to 240 pages in steps of 4, and a printer profile can set another step (public help pages of a book printer). Notebooks: 5 x 8, 6 x 9 and 8 x 10 in, 72 to 480 pages (same). Magazine spines, notebook boards and paper thickness are estimates.
 - Wall art starts at a depth of 1.5 in with 0.5 in for the back, the usual sizes at canvas printers. `changeWall` moves frames that touch the edge. Mirrored edges are drawn when exporting, not in the editor.
 - PDF inspection leaves out the last part-pixel of an area, because neighbouring mirrored areas meet inside it.
 - Barcode: 0.33 mm modules, 22.85 mm bars, quiet zones of 11 and 7 modules (GS1).
+- An EPUB is written page by page to disk and zipped from there, so memory hardly grows with the book.
 - The EPUB checker needs Java and is used in tests only.
 
 ## Tests and tools
@@ -294,5 +309,6 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Dragging one of 16 photos | 59 to 60 frames a second. With the machine busy, 7 of 619 frames were slower than 30 a second, so the test allows 2%, looser than the target. |
 | Print 40 full-photo pages | 40 s, 712 MB, 213 MB file |
 | Print 440 full-photo pages, machine busy | 448 s, 889 MB, 2.34 GB file |
+| EPUB of 40 and of 120 pages of 24 megapixel photos, machine busy | 38 s and 126 s, 515 and 585 MB, files of 47 and 141 MB |
 
 Proposed target for 500 HEIC photos: 8 minutes. The plan is not changed; the owner decides.

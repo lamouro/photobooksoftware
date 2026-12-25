@@ -39,6 +39,7 @@ const heading = (text: string): Paragraph => ({
   look: { newPage: true },
   runs: [{ text }],
 })
+const styled = (styleId: string, text: string): Paragraph => ({ styleId, runs: [{ text }] })
 const boxesOf = (book: Book, storyId: Id) => linkedBoxes(book, storyId)
 const onlyStory = (book: Book): Id =>
   book.pages.flatMap(({ objects }) => objects).find((object) => object.kind === 'text')!.storyId
@@ -74,6 +75,26 @@ describe('linked boxes', () => {
     const id = onlyStory(book)
     expect(drawnLetters(book, id)).toBe(storyLetters(book, id))
     expect(linesIn(book, id).every(({ overflow }) => !overflow)).toBe(true)
+  })
+
+  test('a heading never ends a box', () => {
+    const story = prose(24, 30).flatMap((paragraph, index) => [
+      ...(index % 4 ? [] : [styled('chapter', `Part ${index}`)]),
+      styled('heading', `Heading ${index}`),
+      { ...paragraph, runs: [{ text: `${index} ${'word '.repeat(5 + 9 * (index % 7))}` }] },
+    ])
+    for (const height of [150, 190, 230, 270, 310]) {
+      const book = withBoxes(
+        story,
+        Array.from({ length: 60 }, (_, at) => ({ width: 200, height, page: at % 20 })),
+        blank,
+      )
+      const id = onlyStory(book)
+      const ends = linesIn(book, id).flatMap((box) => box.lines.at(-1)?.text ?? [])
+      expect(ends.length).toBeGreaterThan(8)
+      expect(ends.filter((text) => /^(Part|Heading) /.test(text))).toEqual([])
+      expect(drawnLetters(book, id)).toBe(storyLetters(book, id))
+    }
   })
 
   test('deleting a box moves its text along', () => {
@@ -207,6 +228,27 @@ describe('pages in step with the text', () => {
     const next = applyCommands(book, addPagesUntilItFits(book, id, fonts))
     expect(next.stories[id]?.addsPages).toBe(true)
     expect(drawnLetters(next, id)).toBe(storyLetters(next, id))
+  })
+
+  test('a hidden box and a page with photos waiting are left alone', async () => {
+    const book = await textBook(prose(20))
+    const { id } = storyOf(book)
+    const links = linkedBoxes(book, id)
+    const hidden = applyCommands(
+      book,
+      links.map(({ page, box }) => ({
+        type: 'changeObjects',
+        pageId: page.id,
+        objects: { [box.id]: { hidden: true } },
+      })),
+    )
+    expect(keepInStep(hidden, fonts)).toEqual([])
+    const last = links.at(-1)!.page
+    const waiting = applyCommands(book, [
+      { type: 'changePage', pageId: last.id, values: { tray: ['photo'] } },
+    ])
+    const short = edited(waiting, () => prose(1))
+    expect(short.pages.some(({ tray }) => tray?.includes('photo'))).toBe(true)
   })
 
   test('a book at its longest keeps the rest of the text and marks it', async () => {

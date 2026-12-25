@@ -36,6 +36,7 @@ export const words = {
   addPages: 'Add pages until the text fits',
   addPagesHelp: 'Pages come and go as the text gets longer or shorter.',
   linked: 'Linked text',
+  copiedWhole: 'This box shows part of a linked text. The copy has the whole text.',
   link: 'Link boxes',
   linkHelp: 'Text that doesn’t fit in the first box runs on in the second.',
   linkedAt: (at: number, count: number) => `Box ${at} of ${count} for this text.`,

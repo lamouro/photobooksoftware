@@ -15,7 +15,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
 import { Menu } from '../ui/Menu.tsx'
 import { useBook } from './BookContext.ts'
-import { chooseText, ImportText, type TextChoice } from './ImportText.tsx'
+import { ImportText, readChoice, type TextChoice } from './ImportText.tsx'
 import { Compact, type Compacted } from './Compact.tsx'
 
 export type Screen =
@@ -29,14 +29,16 @@ type Props = {
   onScreen: (screen: Screen | null) => void
   onCompacted: (opened: OpenedBook, result: Compacted) => void
   onShowPage: (pageId: Id) => void
+  textChoice: TextChoice | null
+  onText: (choice: TextChoice | null) => void
 }
 
 export function BookTools(props: Props) {
-  const { editor, pageId, check, screen, onScreen, onCompacted, onShowPage } = props
+  const { editor, pageId, check, screen, onScreen, onCompacted, onShowPage, textChoice, onText } =
+    props
   const { sessionId, readOnly, importer } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const [files, setFiles] = useState<string[]>([])
-  const [textChoice, setTextChoice] = useState<TextChoice | null>(null)
   const [problem, setProblem] = useState<NotOpened | null>(null)
   const close = useCallback(() => onScreen(null), [onScreen])
   const shared = { book, sessionId, beforeExport: editor.flush, onClose: close }
@@ -81,7 +83,10 @@ export function BookTools(props: Props) {
           {
             name: text.importTextNow,
             disabled: readOnly || Boolean(book.wall),
-            onChoose: () => void chooseText(sessionId).then(setTextChoice),
+            onChoose: () =>
+              void window.texts
+                .choose(sessionId)
+                .then((chosen) => onText(chosen && readChoice(chosen))),
           },
           {
             name: text.sendToPrinter,
@@ -142,7 +147,7 @@ export function BookTools(props: Props) {
           editor={editor}
           pageId={pageId}
           onShowPage={onShowPage}
-          onClose={() => setTextChoice(null)}
+          onClose={() => onText(null)}
         />
       )}
       {problem && (

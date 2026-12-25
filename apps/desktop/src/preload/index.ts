@@ -171,6 +171,7 @@ const google: GoogleBridge = {
 
 const texts: TextsBridge = {
   choose: (id) => ipcRenderer.invoke(textChannels.choose, id),
+  read: (id, file) => ipcRenderer.invoke(textChannels.read, id, webUtils.getPathForFile(file)),
   addPictures: (id, pictures) => ipcRenderer.invoke(textChannels.addPictures, id, pictures),
 }
 

@@ -2,6 +2,7 @@ import { type Editor, type Id, newId, type Paragraph } from '@photobook/core'
 import { placeText } from '@photobook/layouts'
 import { type ImportedText, type LeftOut, readText } from '@photobook/text'
 import { useState } from 'react'
+import type { ChosenText } from '../../shared/texts.ts'
 import { fonts, loadFonts } from '../fonts.ts'
 import { text } from '../text.ts'
 import { Banner } from '../ui/Banner.tsx'
@@ -22,9 +23,10 @@ export type TextChoice = {
   problem?: keyof typeof text.textProblems
 }
 
-export async function chooseText(sessionId: Id): Promise<TextChoice | null> {
-  const chosen = await window.texts.choose(sessionId)
-  if (!chosen || 'problem' in chosen) return chosen
+export const isTextFile = ({ name }: File): boolean => /\.(?:docx?|rtf|txt)$/i.test(name)
+
+export function readChoice(chosen: ChosenText): TextChoice {
+  if ('problem' in chosen) return chosen
   try {
     return { name: chosen.name, found: readText(chosen.file) }
   } catch {

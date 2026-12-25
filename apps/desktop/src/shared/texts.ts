@@ -7,10 +7,12 @@ export type ChosenText =
 
 export const textChannels = {
   choose: 'texts:choose',
+  read: 'texts:read',
   addPictures: 'texts:add-pictures',
 } as const
 
 export type TextsBridge = {
   choose: (sessionId: Id) => Promise<ChosenText | null>
+  read: (sessionId: Id, file: File) => Promise<ChosenText>
   addPictures: (sessionId: Id, pictures: Uint8Array[]) => Promise<ImportSummary>
 }

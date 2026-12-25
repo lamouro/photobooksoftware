@@ -4,19 +4,32 @@ import {
   allPages,
   applyCommands,
   type Book,
-  bookSizes,
+  canResize,
   type Command,
+  drawBarcode,
+  duplicateSpread,
   edit,
   facingPages,
+  fillYear,
   fitChoices,
   type History,
   type Id,
+  insidesOf,
   isBook,
+  type Isbn,
   isChange,
+  linkedBoxes,
+  makeSpec,
   jump,
   newId,
   type PageObject,
+  pageCountProblem,
+  pageLimits,
+  readIsbn,
   redo,
+  removeBarcode,
+  resizableSizes,
+  type SizeId,
   sizeOf,
   spreadPages,
   spreadsOf,
@@ -29,16 +42,23 @@ import { expect, test, vi } from 'vitest'
 import { photoFrame, textBox } from '../../core/tests/sample-book.ts'
 import { randomFrom } from '../../core/tests/random-edits.ts'
 import {
+  addPagesUntilItFits,
   applyTheme,
   autoflow,
   changeSpec,
+  changeWall,
   contentsPage,
+  continueOnNextPage,
   draftBook,
   fillEmpty,
+  keepInStep,
   layoutFromPage,
   layouts,
   layOut,
+  linkBoxes,
+  magazineLayouts,
   mirrorPage,
+  placeText,
   recolorTheme,
   redoSpread,
   resizeBook,
@@ -47,12 +67,14 @@ import {
   shufflePhotos,
   spineText,
   themes,
+  unlinkBox,
   usualChoices,
   withCover,
   withTray,
 } from '../src/index.ts'
 import { lostBetween } from '../src/lost.ts'
-import { sampleBook, samplePhoto, shapes } from './samples.ts'
+import { prose } from './long-text.ts'
+import { profile, sampleBook, samplePhoto, shapes } from './samples.ts'
 
 vi.setConfig({ testTimeout: 180_000 })
 
@@ -67,12 +89,14 @@ await fonts.load(
   (file) => readFile(`packages/text/fonts/${file}`),
 )
 
-type Listed = { commands: Command[]; photoIds?: Id[]; words?: string[] }
+type Listed = { commands: Command[]; photoIds?: Id[]; words?: string[]; isMoved?: true }
 const listed = ({ commands, leftOut, words: gone }: ReturnType<typeof draftBook>): Listed => ({
   commands,
   photoIds: leftOut.map(({ photoId }) => photoId),
   words: gone,
 })
+
+const isbn = readIsbn('9783161484100') as Isbn
 
 type Action = [name: string, act: () => Command[] | Listed]
 
@@ -85,14 +109,38 @@ const photos = Array.from({ length: 48 }, (_, index) =>
   }),
 )
 
+const kinds = [
+  ...Object.values(shapes),
+  ...(['trade-6x9', 'magazine', 'notebook-6x9', 'wall'] satisfies SizeId[]).map((size) =>
+    makeSpec({ size, cover: 'softcover', paper: 'standard', profile }),
+  ),
+]
+const notForWall = new Set([
+  'add pages',
+  'add pages until it fits',
+  'contents',
+  'copy spread',
+  'cover type',
+  'draft at the end',
+  'draft instead',
+  'draft some instead',
+  'flow',
+  'go on',
+  'lock pages',
+  'place text',
+  'spine',
+  'swap sides',
+])
+
 function actionsOn(book: Book, random: () => number): Action[] {
   const whole = (limit: number) => Math.floor(random() * limit)
   const one = <T>(items: T[]): T => items[whole(items.length)]!
   const inside = one(book.pages.filter(({ locked }) => !locked))
-  const page = random() < 0.2 && !book.cover.locked ? book.cover : inside
+  const covers = [book.cover, ...insidesOf(book)].filter(({ locked }) => !locked)
+  const page = random() < 0.2 && covers.length ? one(covers) : inside
   const spread = facingPages(book, inside.id) ?? [inside]
   const ids = spread.map(({ id }) => id)
-  const all = [...layouts, ...(book.layouts ?? [])]
+  const all = [...layouts, ...(book.issue ? magazineLayouts : []), ...(book.layouts ?? [])]
   const words = `Typed ${newId()}`
   const boxes = allPages(book).flatMap(({ objects }) =>
     objects.filter((object) => object.kind === 'text'),
@@ -121,7 +169,88 @@ function actionsOn(book: Book, random: () => number): Action[] {
         seed: whole(100),
       }),
     )
-  return [
+  const linked = one(boxes.filter(({ storyId }) => linkedBoxes(book, storyId).length > 1))
+  const visible = allPages(book).flatMap((on) =>
+    on.objects.flatMap((box) => (box.kind === 'text' && !box.hidden ? [{ page: on, box }] : [])),
+  )
+  const box = one(visible)
+  const isList = (storyId: Id) =>
+    book.stories[storyId]?.paragraphs.some(({ runs }) =>
+      runs.some((run) => 'field' in run && run.field === 'contents'),
+    )
+  const actions: Action[] = [
+    ['place text', () => placeText(book, prose(1 + whole(6), 90), inside.id, fonts).commands],
+    [
+      'go on',
+      () => (box && box.page.kind === 'page' ? continueOnNextPage(book, box.box.storyId) : []),
+    ],
+    [
+      'add pages until it fits',
+      () => (box ? addPagesUntilItFits(book, box.box.storyId, fonts) : []),
+    ],
+    [
+      'link',
+      () => {
+        const other = one(visible)
+        return box && other ? { commands: linkBoxes(book, box, other), isMoved: true as const } : []
+      },
+    ],
+    [
+      'unlink',
+      () => (linked ? { commands: unlinkBox(book, linked, fonts), isMoved: true as const } : []),
+    ],
+    [
+      'delete a linked box',
+      () => {
+        const home = allPages(book).find(({ objects }) => linked && objects.includes(linked))
+        return home && linked
+          ? [{ type: 'deleteObjects', pageId: home.id, objectIds: [linked.id] }]
+          : []
+      },
+    ],
+    ['copy spread', () => withCover(book, duplicateSpread(book, one(spreadsOf(book))))],
+    [
+      'issue',
+      () =>
+        book.issue
+          ? [{ type: 'changeBook', values: { issue: { ...book.issue, number: words } } }]
+          : [],
+    ],
+    [
+      'planner',
+      () => {
+        if (!book.notebook) return []
+        const design = one(['lined', 'week', 'diary'] as const)
+        const notebook = { ...book.notebook, design, startsOn: one([null, '2028-01-01']) }
+        return [{ type: 'changeBook', values: { notebook } }, ...fillYear(book, notebook)]
+      },
+    ],
+    [
+      'wall edge',
+      () =>
+        book.wall
+          ? changeWall(book, book.pages[0]!, {
+              ...book.wall,
+              edge: one(['wrap', 'mirror', 'color', 'none']),
+              depth: 36 + whole(72),
+            })
+          : [],
+    ],
+    [
+      'barcode',
+      () => {
+        const removed = removeBarcode(book)
+        const gone = removed.flatMap((each) =>
+          each.type === 'deleteObjects' ? each.objectIds : [],
+        )
+        return {
+          commands: random() < 0.7 ? drawBarcode(book, isbn) : removed,
+          words: boxes
+            .filter(({ id }) => gone.includes(id))
+            .map((each) => wordsOf(book, each.storyId)),
+        }
+      },
+    ],
     ['layout', () => layOut(book, page.id, one(all.filter((item) => item.kind === kind)))],
     ['layout', () => layOut(book, page.id, one(all.filter((item) => item.kind === kind)))],
     [
@@ -148,8 +277,13 @@ function actionsOn(book: Book, random: () => number): Action[] {
     [
       'size',
       () => {
+        if (!canResize(book.spec)) return []
         const { cover, paper } = book.spec
-        const resized = resizeBook(book, fitChoices({ size: one(bookSizes).id, cover, paper }), all)
+        const resized = resizeBook(
+          book,
+          fitChoices({ size: one(resizableSizes).id, cover, paper }),
+          all,
+        )
         return 'commands' in resized ? resized.commands : []
       },
     ],
@@ -194,12 +328,9 @@ function actionsOn(book: Book, random: () => number): Action[] {
     [
       'type',
       () => {
-        const box = boxes[whole(boxes.length)]
-        const isList = book.stories[box?.storyId ?? '']?.paragraphs.some(({ runs }) =>
-          runs.some((run) => 'field' in run && run.field === 'contents'),
-        )
-        return box && !isList
-          ? { commands: [story(box.storyId)], words: [wordsOf(book, box.storyId)] }
+        const typed = one(boxes)
+        return typed && !isList(typed.storyId)
+          ? { commands: [story(typed.storyId)], words: [wordsOf(book, typed.storyId)] }
           : []
       },
     ],
@@ -242,7 +373,22 @@ function actionsOn(book: Book, random: () => number): Action[] {
         })),
     ],
   ]
+  return book.wall ? actions.filter(([name]) => !notForWall.has(name)) : actions
 }
+
+const lettersIn = (book: Book) =>
+  [
+    ...new Set(
+      allPages(book).flatMap(({ objects }) =>
+        objects.flatMap((object) =>
+          object.kind === 'text' && !object.hidden ? [object.storyId] : [],
+        ),
+      ),
+    ),
+  ]
+    .flatMap((id) => Array.from(wordsOf(book, id).replaceAll(/\s/g, '')))
+    .toSorted()
+    .join('')
 
 const wordsOf = (book: Book, id: Id) =>
   (book.stories[id]?.paragraphs ?? [])
@@ -254,14 +400,14 @@ const settled = (book: Book) =>
     JSON.stringify({ ...book, header: null, endpapers: null, layouts: book.layouts ?? [] }),
   ) as unknown
 
-test.each(Array.from({ length: 40 }, (_, index) => index + 1))(
+test.each([...Array.from({ length: 70 }, (_, index) => index + 1), 140])(
   'random actions %i lose no word and no photo, and undo restores the book',
   (seed) => {
     const random = randomFrom(seed)
-    const shape = Object.values(shapes)[seed % 3]!
+    const shape = kinds[seed % kinds.length]!
     const start = sampleBook(shape, photos)
     let history: History = startHistory(
-      seed % 2
+      seed % 2 && !start.wall
         ? applyCommands(start, draftBook(start, { ...usualChoices, into: 'replace' }).commands)
         : start,
     )
@@ -276,25 +422,33 @@ test.each(Array.from({ length: 40 }, (_, index) => index + 1))(
       const attempt = () => {
         try {
           const result = act()
-          const all = Array.isArray(result) ? { commands: result } : result
-          return { all, next: all.commands.length ? edit(history, all.commands, { name }) : null }
+          const all: Listed = Array.isArray(result) ? { commands: result } : result
+          const { commands } = all
+          if (!commands.length) return { all, next: null }
+          const followed = keepInStep(applyCommands(book, commands), fonts)
+          return { all, next: edit(history, [...commands, ...followed], { name }) }
         } catch (error) {
+          if (error instanceof Error && error.message === pageLimits(book.spec).reason)
+            return { all: { commands: [] }, next: null }
           throw new Error(label, { cause: error })
         }
       }
       const { all, next } = attempt()
       if (!next) continue
       history = next
-      const { photoIds = [], words = [] } = all
+      const { photoIds = [], words = [], isMoved } = all
       const lost = lostBetween(book, history.book)
       expect(
         lost.photoIds.filter((id) => !photoIds.includes(id)),
         label,
       ).toEqual([])
-      expect(
-        lost.words.filter((text) => !words.includes(text)),
-        label,
-      ).toEqual([])
+      if (isMoved) expect(lettersIn(history.book), label).toBe(lettersIn(book))
+      else
+        expect(
+          lost.words.filter((text) => !words.includes(text)),
+          label,
+        ).toEqual([])
+      if (!pageCountProblem(book)) expect(pageCountProblem(history.book), label).toBeNull()
       expect(isBook(history.book), label).toBe(true)
       expect(isChange(history.steps.at(-1)?.reverse), label).toBe(true)
       const back = undo(history)

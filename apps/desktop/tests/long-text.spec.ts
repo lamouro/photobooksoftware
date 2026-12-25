@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import { word } from '../../../packages/layouts/tests/import-samples.ts'
 import { writeZip } from '../../../packages/photos/tests/zips.ts'
 import { BookFile } from '../src/main/books/book-file.ts'
-import { answerDialogs, bookPath, capture, newWindow, test } from './app.ts'
+import { answerDialogs, bookPath, capture, dropFiles, newWindow, test } from './app.ts'
 
 const slow = { timeout: 60_000 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -65,6 +65,10 @@ test('a trade book takes a Word file, flows it over pages and follows every chan
   await button(page, 'File').click()
   await page.getByRole('menuitem', { name: 'Import text…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Import text' })
+  await expect(dialog).toContainText('crossing.docx')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await dropFiles(page, page.locator('.book-editor'), [path])
   await expect(dialog).toContainText('96 paragraphs, 3 chapters, and 1 picture')
   await expect(dialog).toContainText('2 tables')
   await capture(page, 'long-text-2-import')
@@ -128,6 +132,10 @@ test('a box that is too full goes on to the next page, and boxes link and come a
   const [storyId = ''] = Object.keys(book.stories)
   expect(linkedBoxes(book, storyId)).toHaveLength(2)
   await capture(page, 'long-text-7-goes-on')
+  await page.keyboard.press('Control+d')
+  await expect(page.getByText('The copy has the whole text.')).toBeVisible()
+  await capture(page, 'long-text-7-copied')
+  await page.keyboard.press('Control+z')
   await button(page, 'Add pages until the text fits').click()
   book = await saved(page, info)
   expect(book.stories[storyId]?.addsPages).toBe(true)

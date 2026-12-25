@@ -23,7 +23,7 @@ import {
   textArea,
 } from '@photobook/core'
 import { boxHolding, flowOf, flowThrough } from '@photobook/render'
-import { type Fonts, paragraphText, textIn, wholeRange } from '@photobook/text'
+import { type Fonts, paragraphText, placeIn, textIn, wholeRange } from '@photobook/text'
 import { plainText } from './objects.ts'
 
 const near = 0.5
@@ -31,7 +31,8 @@ const mostRounds = 8
 const chapterStyle = 'chapter'
 const pageCounts = [150, 300, 500]
 
-const isBlank = ({ objects, background, locked }: Page) => !objects.length && !background && !locked
+const isBlank = ({ objects, background, locked, tray }: Page) =>
+  !objects.length && !background && !locked && !tray?.length
 
 const isSamePlace = (a: Box, b: Box) =>
   (['x', 'y', 'width', 'height'] as const).every((key) => Math.abs(a[key] - b[key]) < near)
@@ -111,8 +112,8 @@ function removeSpare(book: Book, storyId: Id, fonts: Fonts): Command[] {
       .slice(Math.max(1, used))
       .map(({ page }) => page)
       .filter(
-        ({ id, objects, background, locked }) =>
-          objects.length === 1 && !background && !locked && !noted.has(id),
+        ({ id, objects, background, locked, tray }) =>
+          objects.length === 1 && !background && !locked && !tray?.length && !noted.has(id),
       ),
   )
   const end = book.pages.findLastIndex((page) => spare.has(page)) + 1
@@ -166,7 +167,7 @@ export function keepInStep(book: Book, fonts: Fonts): Command[] {
     return added.length > 0
   }
   for (const story of Object.values(book.stories)) {
-    if (!story.addsPages) continue
+    if (!story.addsPages || !linkedBoxes(now, story.id).length) continue
     for (let round = 0; round < mostRounds; round++) {
       const steps = [
         apply(moveToMargins(now, story.id)),
@@ -263,9 +264,8 @@ export function unlinkBox(book: Book, box: TextBox, fonts: Fonts): Command[] {
   const links = linkedBoxes(book, box.storyId)
   const at = links.findIndex((link) => link.box.id === box.id)
   if (!story || at < 1) return []
-  const start = flowOf(book, story.id, fonts).startOf(at)
   const whole = wholeRange(story)
-  const from = start ?? whole.to
+  const from = placeIn(story, flowOf(book, story.id, fonts).startOf(at) ?? whole.to)
   const kept = textIn(story, { from: whole.from, to: from })
   const [opening, ...rest] = textIn(story, { from, to: whole.to })
   const isCut = from.offset > 0

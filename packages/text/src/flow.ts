@@ -21,7 +21,9 @@ type Known = {
 }
 
 const tolerance = 0.001
+const shortest = 3
 const pictureDensity = 200 / 72
+const headings = new Set(['title', 'subtitle', 'chapter', 'heading'])
 const known = new WeakMap<Paragraph, Known>()
 
 const hasField = ({ runs }: Paragraph) => runs.some((run) => 'field' in run)
@@ -83,10 +85,49 @@ export function fillBoxes(
     bottom = 0
   }
 
-  for (const [index, paragraph] of story.paragraphs.entries()) {
+  const looksOf = (paragraph: Paragraph) => {
     const style = styles[paragraph.styleId]
     if (!style) throw new Error(`There is no text style ${paragraph.styleId}`)
-    const look = { ...style.paragraph, ...paragraph.look }
+    return { style, look: { ...style.paragraph, ...paragraph.look } }
+  }
+  const pictureRow = (paragraph: Paragraph, measured: Measured): Row[] => {
+    const size = paragraph.photoId ? photo(paragraph.photoId) : undefined
+    if (!paragraph.photoId || !size) return []
+    const { width, height } = room()
+    const across = Math.min(width, size.width / pictureDensity, (height * size.width) / size.height)
+    const tall = (across * size.height) / size.width
+    const isLast = !measured.ends.length
+    const picture = { width: across, height: tall, photoId: paragraph.photoId }
+    return [{ start: 0, end: 0, isHyphenated: false, isLast, ascent: tall, height: tall, picture }]
+  }
+  const rowsIn = (paragraph: Paragraph, measured: Measured): Row[] => {
+    const pictures = pictureRow(paragraph, measured)
+    return pictures.length && !measured.ends.length
+      ? pictures
+      : [...pictures, ...rowsOf(measured, room().width, fonts, 0)]
+  }
+  const endsBox = (heading: number): boolean => {
+    let [end, space] = [bottom, gap]
+    for (const next of story.paragraphs.slice(heading)) {
+      const { style, look } = looksOf(next)
+      const isHeading = headings.has(next.styleId)
+      if (look.newPage && end > bottom) return false
+      const marker = markerFor(look.list, 1)
+      const rows = rowsIn(
+        next,
+        measure(next, style, marker, fonts, () => fields(box)),
+      )
+      const first = isHeading || rows.length <= shortest ? rows : rows.slice(0, 2)
+      end += space + look.spaceBefore + first.reduce((sum, { height }) => sum + height, 0)
+      if (end > room().height + tolerance) return true
+      if (!isHeading) return false
+      space = look.spaceAfter
+    }
+    return false
+  }
+
+  for (const [index, paragraph] of story.paragraphs.entries()) {
+    const { style, look } = looksOf(paragraph)
     number = look.list === 'number' ? number + 1 : 0
     const marker = markerFor(look.list, number)
     if (look.newPage && boxes[box]?.length) {
@@ -94,28 +135,7 @@ export function fillBoxes(
       else fits = false
     }
     const measured = measure(paragraph, style, marker, fonts, () => fields(box))
-    const size = paragraph.photoId ? photo(paragraph.photoId) : undefined
-
-    const pictureRow = (): Row[] => {
-      if (!paragraph.photoId || !size) return []
-      const { width, height } = room()
-      const across = Math.min(
-        width,
-        size.width / pictureDensity,
-        (height * size.width) / size.height,
-      )
-      const tall = (across * size.height) / size.width
-      const isLast = !measured.ends.length
-      const picture = { width: across, height: tall, photoId: paragraph.photoId }
-      return [
-        { start: 0, end: 0, isHyphenated: false, isLast, ascent: tall, height: tall, picture },
-      ]
-    }
     const textRows = (from: number, width = room().width) => rowsOf(measured, width, fonts, from)
-    const allRows = () => {
-      const pictures = pictureRow()
-      return pictures.length && !measured.ends.length ? pictures : [...pictures, ...textRows(0)]
-    }
     const place = (rows: Row[], isStart: boolean) => {
       for (const [at, row] of rows.entries()) {
         const top = bottom && bottom + gap + (isStart && at === 0 ? look.spaceBefore : 0)
@@ -134,7 +154,10 @@ export function fillBoxes(
       return over < 0 ? rows.length : over
     }
 
-    let rows = allRows()
+    if (isLinked && bottom && headings.has(paragraph.styleId) && nextWidth() && endsBox(index)) {
+      advance()
+    }
+    let rows = rowsIn(paragraph, measured)
     let isStart = true
     while (rows.length) {
       const isEnd = box === frames.length - 1 && column === room().columns - 1
@@ -160,7 +183,7 @@ export function fillBoxes(
       isStart &&= kept === 0
       const { width } = room()
       advance()
-      if (isStart) rows = allRows()
+      if (isStart) rows = rowsIn(paragraph, measured)
       else rows = room().width === width ? rows.slice(kept) : textRows(next.start)
     }
   }

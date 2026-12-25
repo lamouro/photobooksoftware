@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BrowserWindow, dialog } from 'electron'
-import { type Guard, isId, isListOf } from '@photobook/core'
+import { type Guard, isId, isListOf, isText } from '@photobook/core'
 import { textChannels as channels } from '../shared/texts.ts'
 import type { Library } from './books/library.ts'
 import type { PhotoAdder } from './photos/requests.ts'
@@ -23,6 +23,10 @@ export function answerTexts(library: Library, photos: PhotoAdder, unpackIn: stri
       filters: [{ name: 'Word, RTF and text files', extensions: ['docx', 'rtf', 'txt'] }],
     })
     return filePaths[0] ? readChosen(filePaths[0]) : null
+  })
+  handle(channels.read, [isId, isText(40_000)], (sender, id, path) => {
+    library.own(sender, id)
+    return readChosen(path)
   })
   handle(
     channels.addPictures,

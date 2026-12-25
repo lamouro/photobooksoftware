@@ -31,6 +31,7 @@ import { BookTools, type Screen } from './BookTools.tsx'
 import './BookWindow.css'
 import type { Compacted } from './Compact.tsx'
 import { ImportBar } from './ImportBar.tsx'
+import { isTextFile, readChoice, type TextChoice } from './ImportText.tsx'
 import { inStep } from './in-step.ts'
 import { Notices } from './Notices.tsx'
 import { useAnalysis } from './useAnalysis.ts'
@@ -46,8 +47,16 @@ const WritingHelp = (props: Omit<ComponentProps<typeof AiTools>, 'selection'>) =
   <AiTools {...props} selection={useTextSelection()} />
 )
 
-function Desk({ editor, onCompacted }: { editor: BookEditor; onCompacted: OnCompacted }) {
-  const { sessionId, readOnly, importer, sources } = useBook()
+type DeskProps = {
+  editor: BookEditor
+  textChoice: TextChoice | null
+  onText: (choice: TextChoice | null) => void
+  onFiles: (files: FileList) => Promise<Id[]>
+  onCompacted: OnCompacted
+}
+
+function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
+  const { sessionId, readOnly, sources } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const settings = useSettings()
   const [screen, setScreen] = useState<Screen | null>(null)
@@ -98,6 +107,8 @@ function Desk({ editor, onCompacted }: { editor: BookEditor; onCompacted: OnComp
               onScreen={setScreen}
               onCompacted={onCompacted}
               onShowPage={showPage}
+              textChoice={textChoice}
+              onText={onText}
             />
           </>
         )}
@@ -115,7 +126,7 @@ function Desk({ editor, onCompacted }: { editor: BookEditor; onCompacted: OnComp
           )
         }
         status={<WarningCount {...check} onOpen={() => setScreen('check')} />}
-        onFiles={importer.drop}
+        onFiles={onFiles}
         onHome={() => void window.books.showHome()}
       />
       {drafter.screens}
@@ -147,6 +158,7 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   )
   const [readOnly, setReadOnly] = useState(opened.viewing !== null)
   const [dropping, setDropping] = useState(false)
+  const [textChoice, setTextChoice] = useState<TextChoice | null>(null)
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
   const importer = useImport(editor, sessionId)
   const google = useGoogle(importer, sessionId)
@@ -167,6 +179,14 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
     [sessionId, readOnly, importer, google, sources, analysis, selection],
   )
 
+  async function drop(files: FileList): Promise<Id[]> {
+    const all = [...files]
+    const written = editor.state().history.book.wall ? undefined : all.find(isTextFile)
+    if (written) void window.texts.read(sessionId, written).then(readChoice).then(setTextChoice)
+    const others = all.filter((file) => file !== written)
+    return others.length ? importer.drop(others) : []
+  }
+
   function dragOver(event: DragEvent): void {
     if (!hasFiles(event)) return
     event.preventDefault()
@@ -186,13 +206,19 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
         onDrop={(event) => {
           if (!hasFiles(event) || readOnly) return
           event.preventDefault()
-          void importer.drop(event.dataTransfer.files)
+          void drop(event.dataTransfer.files)
         }}
       >
         <div className="book-editor">
-          <Desk editor={editor} onCompacted={onCompacted} />
+          <Desk
+            editor={editor}
+            textChoice={textChoice}
+            onText={setTextChoice}
+            onFiles={drop}
+            onCompacted={onCompacted}
+          />
         </div>
-        {dropping && <p className="book-drop">{text.dropPhotos}</p>}
+        {dropping && <p className="book-drop">{text.dropFiles}</p>}
         <ImportBar importer={importer} />
         <GoogleBar google={google} />
         {compacted && !isTold && (
