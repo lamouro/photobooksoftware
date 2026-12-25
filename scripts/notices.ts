@@ -179,6 +179,12 @@ export function notices(): string {
       license: 'CC0-1.0',
       text: textOf('packages/export/assets/profiles-license.txt'),
     },
+    {
+      name: 'Tiny face detector weights from @vladmandic/face-api',
+      version: '1.7.15',
+      license: 'MIT',
+      text: textOf('packages/photos/assets/face-finder-license.txt'),
+    },
     ...packages,
     ...fontParts(),
   ]

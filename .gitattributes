@@ -2,4 +2,6 @@
 *.ico binary
 *.png binary
 *.icc binary
+*.bin binary
+*.wasm binary
 .loop/ledger.jsonl merge=union

@@ -5,6 +5,7 @@ import sharp, { type Sharp } from 'sharp'
 import { analysePicture } from './analysis.ts'
 import { dateInName, dateInPhoto } from './dates.ts'
 import { details } from './details.ts'
+import { type Finder, loadFinder } from './faces.ts'
 import { identify } from './kind.ts'
 import { memoryLimit } from './memory.ts'
 import { measure, photoKind, type Source, upright } from './picture.ts'
@@ -28,6 +29,7 @@ type Held = { job: Job; bytes: Buffer; source: Source | undefined }
 
 const port = parentPort
 let held: Held | undefined
+let finder: Finder | null | undefined
 
 const skipped = (reason: SkipReason): Answer => ({ kind: 'skipped', reason })
 
@@ -137,12 +139,21 @@ async function shrink({ shrink: bytes, longestSide }: Shrink): Promise<ShrinkAns
   return { kind: 'small', bytes: data, width: info.width, height: info.height }
 }
 
+function faceFinder(): Finder | null {
+  try {
+    finder ??= loadFinder()
+  } catch {
+    finder = null
+  }
+  return finder
+}
+
 async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer> {
   if (typeof request === 'object' && 'shrink' in request) {
     return shrink(request).catch(() => skipped('damaged'))
   }
   if (request !== 'go' && 'preview' in request) {
-    return analysePicture(request.preview).then(
+    return analysePicture(request.preview, faceFinder()).then(
       (measured) => ({ kind: 'analysed', ...measured }),
       () => skipped('damaged'),
     )

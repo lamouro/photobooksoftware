@@ -192,6 +192,7 @@ export type Photo = {
   tags?: string[]
   fromRawPreview?: boolean
   sourceFile?: { bytes: number; modified: number }
+  enhance?: number
 }
 
 export type PhotoAnalysis = {
@@ -199,7 +200,11 @@ export type PhotoAnalysis = {
   brightness: number
   lookalike: string
   faces: Box[]
+  detail?: Point
+  tones?: Tones
 }
+
+export type Tones = { low: number; high: number; middle: number; red: number; blue: number }
 
 export type Chapter = { id: Id; name: string; startPageId: Id }
 export type Album = { id: Id; name: string; photoIds: Id[] }

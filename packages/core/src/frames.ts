@@ -5,6 +5,7 @@ import type {
   Id,
   Look,
   PageObject,
+  Photo,
   PhotoFrame,
   Point,
   Shape,
@@ -27,7 +28,7 @@ import {
   spreadPages,
   trimBox,
 } from './spread.ts'
-import { toPoints } from './units.ts'
+import { bindingLoss, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 
 export const plainLook: Look = {
   filter: 'none',
@@ -37,6 +38,13 @@ export const plainLook: Look = {
   saturation: 0,
   enhance: 0,
 }
+
+export const usualEnhance = 0.7
+
+export const lookFor = (photo: Photo | undefined, look = plainLook): Look => ({
+  ...look,
+  enhance: photo?.enhance ?? 0,
+})
 
 const black: Color = { space: 'cmyk', c: 0, m: 0, y: 0, k: 100 }
 const gray: Color = { space: 'cmyk', c: 0, m: 0, y: 0, k: 20 }
@@ -51,16 +59,16 @@ const base = (box: Box) => ({
   name: null,
 })
 
-const newFrame = (book: Book, box: Box, photoId: Id | null): PhotoFrame => ({
+const newFrame = (book: Book, box: Box, photoId: Id | null, crop = plainCrop): PhotoFrame => ({
   ...base(box),
   kind: 'photo',
   photoId,
-  crop: plainCrop,
+  crop,
   shape: 'rectangle',
   cornerRadius: 0,
   border: null,
   shadow: null,
-  look: plainLook,
+  look: lookFor(photoId === null ? undefined : book.photos[photoId]),
   background: null,
   captionId: null,
   ...book.theme?.frame,
@@ -133,7 +141,8 @@ const inside = (value: number, start: number, room: number) =>
 function frameForPhoto(book: Book, spread: Spread, photoId: Id, at: Point) {
   const page = pageUnder(spread, at.x)
   const trim = trimBox(book, page)
-  const { width, height } = book.photos[photoId]!
+  const photo = book.photos[photoId]!
+  const { width, height } = photo
   const scale = Math.min(trim.width, trim.height) / 2 / Math.max(width, height)
   const size = { width: width * scale, height: height * scale }
   const box = {
@@ -141,7 +150,7 @@ function frameForPhoto(book: Book, spread: Spread, photoId: Id, at: Point) {
     y: inside(at.y - size.height / 2, trim.y, trim.height - size.height),
     ...size,
   }
-  return { pageId: page.id, frame: newFrame(book, box, photoId) }
+  return { pageId: page.id, frame: newFrame(book, box, photoId, smartCrop(photo, box)) }
 }
 
 export function dropPhotos(
@@ -153,7 +162,7 @@ export function dropPhotos(
 ): Added {
   const photoIds = dropped.filter((id) => Object.hasOwn(book.photos, id))
   const objects = spreadObjects(book, spread)
-  const owner = new Map(objects.map(({ object, pageId }) => [object.id, pageId]))
+  const owner = new Map(objects.map((placed) => [placed.object.id, placed]))
   const filled = target
     ? [
         target,
@@ -165,13 +174,16 @@ export function dropPhotos(
   const added: Added = { commands: [], ids: [] }
   for (const [index, photoId] of photoIds.entries()) {
     const frameId = filled[index]
-    const pageId = frameId && owner.get(frameId)
-    if (frameId && pageId) {
-      added.ids.push(frameId)
+    const placed = frameId && owner.get(frameId)
+    if (placed && placed.object.kind === 'photo') {
+      const { pageId, object } = placed
+      const photo = book.photos[photoId]!
+      const crop = smartCrop(photo, object, foldIn(book, object))
+      added.ids.push(object.id)
       added.commands.push({
         type: 'changeObjects',
         pageId,
-        objects: { [frameId]: { photoId, crop: plainCrop } },
+        objects: { [object.id]: { photoId, crop, look: lookFor(photo, object.look) } },
       })
     } else {
       const step = (index - filled.length) * 18
@@ -191,11 +203,13 @@ export function swapPhotos(book: Book, spread: Spread, first: Id, second: Id): C
   )
   const [a, b] = frames
   if (!a || !b) return []
-  const give = (to: typeof a, { photoId, crop }: PhotoFrame): Command => ({
-    type: 'changeObjects',
-    pageId: to.pageId,
-    objects: { [to.object.id]: { photoId, crop } },
-  })
+  const give = ({ pageId, object }: typeof a, from: PhotoFrame): Command => {
+    const { photoId } = from
+    const photo = photoId ? book.photos[photoId] : undefined
+    const crop = photo ? keepFaces(photo, object, from.crop, foldIn(book, object)) : from.crop
+    const look = { ...object.look, enhance: from.look.enhance }
+    return { type: 'changeObjects', pageId, objects: { [object.id]: { photoId, crop, look } } }
+  }
   return [give(a, b.object), give(b, a.object)]
 }
 
@@ -209,7 +223,10 @@ export function fillWith(book: Book, spread: Spread, id: Id, area: 'page' | 'spr
     area === 'page'
       ? bleedBox(pageSheet(book, from))
       : { ...printed, x: printed.x - pageLeft(book, to) }
-  const values = { ...box, angle: 0, groupId: null }
+  const photo = object.kind === 'photo' && object.photoId ? book.photos[object.photoId] : undefined
+  const fold = area === 'spread' ? foldIn(book, printed) : null
+  const crop = object.kind === 'photo' && photo && keepFaces(photo, box, object.crop, fold)
+  const values = { ...box, angle: 0, groupId: null, ...(crop && { crop }) }
   if (from === to) {
     return [
       { type: 'changeObjects', pageId: from.id, objects: { [id]: values } },
@@ -256,8 +273,6 @@ export function linkCaption(book: Book, spread: Spread, photoId: Id, textId: Id)
     { type: 'changeObjects', pageId: home.id, objects: { [photoId]: { captionId: textId } } },
   ]
 }
-
-const bindingLoss = toPoints(0.25, 'in')
 
 export function foldBand(book: Book, spread: Spread, frame: PhotoFrame): Box | null {
   if (book.spec.cover === 'layflat' || !spread.left || !spread.right) return null

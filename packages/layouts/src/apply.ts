@@ -15,8 +15,12 @@ import {
   type TextBox,
   type Theme,
   coverGeometry,
+  foldIn,
+  keepFaces,
+  lookFor,
   panelAt,
   plainCrop,
+  smartCrop,
 } from '@photobook/core'
 import { coverLayouts } from './cover-layouts.ts'
 import {
@@ -36,7 +40,6 @@ import {
 } from './layout.ts'
 import {
   facingPages,
-  firstCrop,
   isFrame,
   isPartOf,
   isText,
@@ -271,16 +274,24 @@ export function applyLayout(
     parts.forEach((part, index) => {
       const old = (item ? !index && item.frame : empties.shift()) || undefined
       const from = { ...whole, x: whole.x - (index ? book.spec.trim.width : 0) }
-      const crop = photo ? firstCrop(photo) : plainCrop
+      const box = below?.box ?? part.box
+      const cropFor = (one: Photo) => {
+        if (groupId) {
+          const fold = foldIn(book, { ...whole, x: whole.x - book.spec.trim.width })
+          return partCrop(one, from, part.box, smartCrop(one, whole, fold))
+        }
+        return old ? keepFaces(one, box, old.crop) : smartCrop(one, box)
+      }
       added.get(part.pageId)?.push({
         ...plainFrame,
+        look: lookFor(photo),
         ...old,
         ...frameStyle(theme, slot),
         ...keptStyle(book, old, slot),
-        ...(below?.box ?? part.box),
+        ...box,
         id: old?.id ?? nextId(),
         photoId: item?.photoId ?? null,
-        crop: photo && groupId ? partCrop(photo, from, part.box, crop) : (old?.crop ?? crop),
+        crop: photo ? cropFor(photo) : (old?.crop ?? plainCrop),
         angle: slot.angle,
         groupId,
         captionId: index ? null : captionId,
@@ -402,7 +413,7 @@ export function shufflePhotos(
     const photo = from?.photoId ? book.photos[from.photoId] : undefined
     if (!from) return []
     const [caption, story] = [frame, from].map(({ captionId }) => texts.get(captionId ?? ''))
-    const crop = photo ? firstCrop(photo) : from.crop
+    const crop = photo ? smartCrop(photo, frame) : from.crop
     return [
       [frame.id, { photoId: from.photoId, crop, look: from.look }] as const,
       ...(caption && story ? [[caption.id, { storyId: story.storyId }] as const] : []),

@@ -22,7 +22,7 @@ import {
 } from './chapters.ts'
 import { withCover } from './cover.ts'
 import { coverLayouts } from './cover-layouts.ts'
-import { type Density, dpiIn, Filler, type Option } from './fill.ts'
+import { cutFaces, type Density, dpiIn, Filler, type Option } from './fill.ts'
 import { arrange, findLayout, type Layout, photoSlots } from './layout.ts'
 import { facingPages, isFrame, isPartOf, isText, isTyped, type NextId } from './objects.ts'
 import { pageLayouts } from './page-layouts.ts'
@@ -317,7 +317,7 @@ function canFill(book: Book, photo: Photo, { photos }: Piece): boolean {
   const { trim, profile } = book.spec
   const { top, bottom, outside } = profile.bleed
   const page = { x: 0, y: 0, width: trim.width + outside, height: trim.height + top + bottom }
-  return photos.length <= mostOnPage + 1 && dpiIn(photo, page) >= 200
+  return photos.length <= mostOnPage + 1 && dpiIn(photo, page) >= 200 && !cutFaces(photo, page)
 }
 
 function coverCommands(
@@ -343,7 +343,11 @@ function coverCommands(
         if (!frame) return []
         const print = Math.min(1, dpiIn(photo, frame.whole) / 200)
         const value =
-          (scores.get(photo.id) ?? 0) / 100 - cropLoss(photo, frame.whole) * 0.8 + print + jitter
+          (scores.get(photo.id) ?? 0) / 100 -
+          cropLoss(photo, frame.whole) * 0.8 -
+          cutFaces(photo, frame.whole) +
+          print +
+          jitter
         return [{ layout, photo, value }]
       })
     })

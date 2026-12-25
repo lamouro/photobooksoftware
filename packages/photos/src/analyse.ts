@@ -33,8 +33,8 @@ export async function analysePhotos(
         failed.push(photo.id)
         continue
       }
-      const { sharpness, brightness, lookalike } = answer
-      await save(photo.id, { sharpness, brightness, lookalike, faces: [] })
+      const { kind: _kind, ...analysis } = answer
+      await save(photo.id, analysis)
       analysed++
     }
   }

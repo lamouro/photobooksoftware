@@ -1,6 +1,7 @@
-import type { Box, Color, Id, Look, Sheet } from '@photobook/core'
+import type { Box, Color, Id, Sheet } from '@photobook/core'
 import type { TextFrame, TextLayout } from '@photobook/text'
 import type { Matrix, Path } from './geometry.ts'
+import type { ShownLook } from './look.ts'
 
 type Placed = { objectId: Id | null; matrix: Matrix }
 
@@ -15,7 +16,7 @@ export type PhotoItem = Placed & {
   photoId: Id
   clip: Path
   picture: Matrix
-  look: Look
+  look: ShownLook
   opacity: number
 }
 export type ShadowItem = Placed & {

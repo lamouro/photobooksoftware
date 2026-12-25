@@ -186,6 +186,28 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Sorting: `blurryPhotos`, `photoStacks`, `scorePhotos` and `similarPhotos` read the analysis. Blur limits follow the usual sharpness of photos with the same pixel size.
 - Drafting: `planDraft` for the numbers before drafting, then `draftBook`, `redoSpread`, `autoflow`. The caller keeps the choices and the seed.
 
+## Faces, smart crop and Enhance (T-32, T-33)
+
+This replaces three older lines here: `autoEnhance` is now used, `applyLook` now covers `enhance`, and `analysis.faces` is now filled.
+
+- Faces: `packages/photos/src/faces.ts` runs the tiny detector weights of @vladmandic/face-api 1.7.15 in the picture worker. Its sums are in `mixer.wat`. After changing that file, compile it with `wabt` into `assets/mixer.wasm`. `scripts/bundle-app.ts` copies the assets.
+- Without the asset files, or when the detector fails, `faces` is empty and everything else works.
+- Optional additions to the book: `analysis.detail`, `analysis.tones` and `photo.enhance`. A photo analyzed without `tones` cannot be enhanced until it is analyzed again.
+- Nothing here calls `analysePhotos` from the app. The panels branch does that, and its worker then finds faces and tones by itself.
+- `smartCrop` picks a new crop, `keepFaces` moves an existing one, `countLostFaces` counts cut faces. Placing, layouts, reflow, drafting and swaps use them. `firstCrop` in layouts still uses the middle, so page backgrounds should move to `smartCrop`.
+- A photo placed before its analysis is done keeps the middle crop.
+- Enhance: `describePage` adds the photo's `tones` to the look when `enhance` is over 0, so the page, the print PDF, pictures and Illustrator all get it from `applyLook`. `usualEnhance` is 0.7.
+- Book check: a face is reported as cut when 10 to 90% of it is outside the frame.
+
+| What | Result |
+| --- | --- |
+| Faces found in 48 generated scenes | 128 of 142, none false |
+| Crops that cut no face, when all faces have room | 390 of 390 |
+| The same, with frames too narrow for all faces | 390 of 456 (86%). Middle crops: 272 of 456 |
+| Drafted books, 3 shapes, 12 seeds, 46 photos with faces, 3 runs | 4,964 of 4,968 placed photos cut no face |
+| Whole analysis of one photo, machine busy | 141 ms in the middle, 65 to 80 ms of it for faces |
+| Added files | 195 KB, 158 KB compressed |
+
 ## Tests and tools
 
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.

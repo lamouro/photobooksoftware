@@ -1,5 +1,5 @@
-import type { Look, Photo } from '@photobook/core'
-import { applyLook, changesPixels, type PhotoItem } from '@photobook/render'
+import type { Photo } from '@photobook/core'
+import { applyLook, changesPixels, type PhotoItem, type ShownLook } from '@photobook/render'
 import { useEffect, useState } from 'react'
 
 type Kind = 'thumbnail' | 'preview'
@@ -11,9 +11,9 @@ const mostKept = 400
 
 const isAskedFor = (size: number) => 2 ** Math.ceil(Math.log2(Math.max(size, smallest)))
 
-const lookKey = (look: Look) => (changesPixels(look) ? JSON.stringify(look) : '')
+const lookKey = (look: ShownLook) => (changesPixels(look) ? JSON.stringify(look) : '')
 
-export function withLook(bitmap: ImageBitmap, look: Look): Promise<ImageBitmap> {
+export function withLook(bitmap: ImageBitmap, look: ShownLook): Promise<ImageBitmap> {
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
   const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) throw new Error('No canvas')
@@ -82,7 +82,7 @@ class Pictures {
     return file
   }
 
-  private async make(photo: Photo, look: Look, width: number): Promise<Sized | null> {
+  private async make(photo: Photo, look: ShownLook, width: number): Promise<Sized | null> {
     try {
       const small = await this.file(photo, 'thumbnail').then(createImageBitmap)
       const source =

@@ -1,0 +1,2 @@
+portrait.jpg: the astronaut Eileen Collins, NASA, public domain. A part of astronaut.png from scikit-image 0.22.0, which took it from the NASA Great Images collection (https://flic.kr/p/r9qvLn).
+Every other sample is drawn by packages/photos/tests/make-heic-samples.ts.

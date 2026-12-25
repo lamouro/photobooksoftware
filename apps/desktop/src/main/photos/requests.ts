@@ -59,6 +59,7 @@ export function answerPhotos(library: Library, settings: SettingsStore): void {
         worker,
         seen,
         skipDuplicates: settings.current.skipDuplicates,
+        autoEnhance: settings.current.autoEnhance,
         signal: controller.signal,
         onProgress: (progress) => send(channels.progress, progress),
         onAdded: (photos) => send(channels.added, photos),
