@@ -148,6 +148,7 @@ const frame = {
   border: orNull(isBorder),
   shadow: orNull(isShadow),
 }
+export const isFrameStyle: Guard<Theme['frame']> = isShape(frame)
 const isFrame: Guard<PhotoFrame> = isShape({
   ...base,
   ...frame,
@@ -210,7 +211,7 @@ const isPage: Guard<Page> = isShape(
     numberHidden: isFlag,
     objects: isListOf(isPageObject, 10_000),
   },
-  { guides: isListOf(isGuide, 1000) },
+  { guides: isListOf(isGuide, 1000), spacing: isShape({ gap: length, margin: length }) },
 )
 
 const textLook = {
@@ -247,6 +248,7 @@ const isRun: Guard<Run> = either(
     {
       field: isOneOf(
         'bookTitle',
+        'bookSubtitle',
         'author',
         'chapterName',
         'pageNumber',
@@ -300,15 +302,18 @@ const photoExtras = {
 }
 export const isPhoto: Guard<Photo> = isShape(photo, photoExtras)
 
-const isTheme: Guard<Theme> = isShape({
-  id: isId,
-  name,
-  colors: isListOf(isColor, 100),
-  background: orNull(isBackground),
-  frame: isShape(frame),
-  gap: length,
-  layoutIds: isListOf(isId),
-})
+export const isTheme: Guard<Theme> = isShape(
+  {
+    id: isId,
+    name,
+    colors: isListOf(isColor, 100),
+    background: orNull(isBackground),
+    frame: isFrameStyle,
+    gap: length,
+    layoutIds: isListOf(isId),
+  },
+  { margin: length, styles: isListOf(isStyle, 1000) },
+)
 const isAlbum: Guard<Album> = isShape({ id: isId, name, photoIds: isListOf(isId) })
 const isChapter: Guard<Chapter> = isShape({ id: isId, name, startPageId: isId })
 const isNote: Guard<Note> = isShape({ id: isId, pageId: isId, text: isText(1_000_000) })

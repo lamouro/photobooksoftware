@@ -41,7 +41,7 @@ const style = (
   },
 })
 
-const startingStyles = (): TextStyle[] => [
+export const startingStyles = (): TextStyle[] => [
   style('title', 'Title', 36, { weight: 700 }, { align: 'center', lineSpacing: 1.2 }),
   style('subtitle', 'Subtitle', 18, {}, { align: 'center' }),
   style('chapter', 'Chapter', 28, { weight: 700 }, { lineSpacing: 1.2 }),

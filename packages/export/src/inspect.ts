@@ -1,5 +1,5 @@
-import { type Box } from '@photobook/core'
-import { move, multiply, printedItems } from '@photobook/render'
+import { type Box, move, multiply } from '@photobook/core'
+import { printedItems } from '@photobook/render'
 import { colorsOf, type Leaf, type Leaves } from './leaves.ts'
 import { blankRaster, drawItems, type Output, type Raster } from './raster.ts'
 import { type Dictionary, PdfFile } from './read-pdf.ts'

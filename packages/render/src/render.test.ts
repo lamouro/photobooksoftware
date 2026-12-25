@@ -1,14 +1,6 @@
-import type { Crop, Look } from '@photobook/core'
+import { type Crop, type Look, type Matrix, multiply, placePhoto } from '@photobook/core'
 import { expect, test } from 'vitest'
-import {
-  applyLook,
-  type Matrix,
-  multiply,
-  placePhoto,
-  shadowPicture,
-  type ShadowItem,
-  toRgb,
-} from './index.ts'
+import { applyLook, shadowPicture, type ShadowItem, toRgb } from './index.ts'
 
 const crop: Crop = {
   x: 0.5,

@@ -1,5 +1,4 @@
 import {
-  bleedBox,
   type PageDrawing,
   type Path,
   type PhotoItem,
@@ -9,7 +8,7 @@ import {
   type TextItem,
   toRgb,
 } from '@photobook/render'
-import type { Color } from '@photobook/core'
+import { type Color, bleedBox } from '@photobook/core'
 import type { Fonts, GlyphRun } from '@photobook/text'
 import Pdf from 'pdfkit'
 

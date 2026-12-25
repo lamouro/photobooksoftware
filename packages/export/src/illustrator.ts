@@ -1,14 +1,17 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Book, Page } from '@photobook/core'
 import {
-  coverSheet,
-  describePage,
+  type Book,
+  type Page,
   type Matrix,
   multiply,
+  pageSheet,
+  printedCoverSheet,
+} from '@photobook/core'
+import {
+  describePage,
   type PageDrawing,
   type Path,
-  pageSheet,
   type PhotoItem,
   type PrintedItem,
   printedItems,
@@ -323,7 +326,7 @@ export async function writeIllustratorPackage(job: IllustratorJob): Promise<void
     onPage()
   }
   for (const [index, page] of book.pages.entries()) await add(page, index)
-  const sheet = coverSheet(book)
+  const sheet = printedCoverSheet(book)
   if (sheet) {
     const drawing = describePage(book, book.cover, fonts, sheet)
     const margin = cover === 'hardcover' ? profile.hardcoverSafeMargin : profile.safeMargin

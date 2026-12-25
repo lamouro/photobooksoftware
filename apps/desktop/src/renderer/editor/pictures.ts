@@ -13,7 +13,7 @@ const isAskedFor = (size: number) => 2 ** Math.ceil(Math.log2(Math.max(size, sma
 
 const lookKey = (look: Look) => (changesPixels(look) ? JSON.stringify(look) : '')
 
-function withLook(bitmap: ImageBitmap, look: Look): Promise<ImageBitmap> {
+export function withLook(bitmap: ImageBitmap, look: Look): Promise<ImageBitmap> {
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
   const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) throw new Error('No canvas')

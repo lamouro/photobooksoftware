@@ -1,8 +1,5 @@
-import { type Box, type Color, invert } from '@photobook/core'
+import { type Box, type Color, invert, type Matrix, move, multiply } from '@photobook/core'
 import {
-  type Matrix,
-  move,
-  multiply,
   type Path,
   type PhotoItem,
   type PrintedItem,

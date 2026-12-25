@@ -1,5 +1,5 @@
-import { type Box, invert } from '@photobook/core'
-import { applyLook, changesPixels, multiply, type PhotoItem } from '@photobook/render'
+import { type Box, invert, multiply } from '@photobook/core'
+import { applyLook, changesPixels, type PhotoItem } from '@photobook/render'
 import { openPicture } from '@photobook/photos/picture'
 import sharp, { type Sharp } from 'sharp'
 import { bounds, overlap } from './geometry.ts'

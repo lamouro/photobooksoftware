@@ -1,0 +1,12 @@
+{
+  "name": "@photobook/layouts",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@photobook/core": "*",
+    "@photobook/render": "*",
+    "@photobook/text": "*"
+  }
+}

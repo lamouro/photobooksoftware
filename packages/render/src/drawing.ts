@@ -2,8 +2,6 @@ import type { Box, Color, Id, Look, Sheet } from '@photobook/core'
 import type { TextFrame, TextLayout } from '@photobook/text'
 import type { Matrix, Path } from './geometry.ts'
 
-export type { Sheet }
-
 type Placed = { objectId: Id | null; matrix: Matrix }
 
 export type ShapeItem = Placed & {

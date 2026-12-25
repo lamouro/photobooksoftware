@@ -1,6 +1,6 @@
 import type { Box } from '@photobook/core'
 
-export { identity, type Matrix, move, multiply, placeBox } from '@photobook/core'
+export { identity, type Matrix, move, placeBox } from '@photobook/core'
 
 type PathStep =
   | ['M' | 'L', x: number, y: number]

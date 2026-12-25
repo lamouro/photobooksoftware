@@ -1,7 +1,6 @@
-import type { Book } from '@photobook/core'
+import { type Book, bleedBox } from '@photobook/core'
 import {
   applyLook,
-  bleedBox,
   describePage,
   drawPage,
   type PageDrawing,

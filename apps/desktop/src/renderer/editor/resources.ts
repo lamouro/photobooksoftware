@@ -1,5 +1,6 @@
 import type { Book } from '@photobook/core'
 import { Fonts } from '@photobook/text'
+import { readFont } from '../fonts.ts'
 import { useEffect, useState } from 'react'
 
 const tokens = [
@@ -60,12 +61,6 @@ export function usePixelRatio(): number {
     return () => query.removeEventListener('change', update)
   }, [ratio])
   return ratio
-}
-
-async function readFont(file: string): Promise<Uint8Array> {
-  const reply = await fetch(`/fonts/${file}`)
-  if (!reply.ok) throw new Error(`${file} is not in the app`)
-  return new Uint8Array(await reply.arrayBuffer())
 }
 
 type Text = Pick<Book, 'styles' | 'stories'>

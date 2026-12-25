@@ -1,4 +1,4 @@
-import { type Matrix, multiply } from '@photobook/render'
+import { type Matrix, multiply } from '@photobook/core'
 import { create, type Font } from 'fontkit'
 import sharp from 'sharp'
 import { apply } from './geometry.ts'

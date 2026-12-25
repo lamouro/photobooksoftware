@@ -1,12 +1,13 @@
-import type { Book, Box, Color, Page } from '@photobook/core'
 import {
+  type Book,
+  type Box,
+  type Color,
+  type Page,
   bleedBox,
-  coverSheet,
-  describePage,
-  type PageDrawing,
-  printedItems,
   printedPageSheet,
-} from '@photobook/render'
+  printedCoverSheet,
+} from '@photobook/core'
+import { describePage, type PageDrawing, printedItems } from '@photobook/render'
 import type { Fonts } from '@photobook/text'
 
 export type Part = { drawing: PageDrawing; x: number; y: number; area: Box }
@@ -67,7 +68,7 @@ export function pageLeaves(book: Book, fonts: Fonts): Leaves {
 }
 
 export function coverLeaves(book: Book, fonts: Fonts): Leaves | null {
-  const sheet = coverSheet(book)
+  const sheet = printedCoverSheet(book)
   if (!sheet) return null
   const { cropMarks } = book.spec.profile
   return {

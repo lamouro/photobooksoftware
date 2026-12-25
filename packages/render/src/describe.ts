@@ -9,10 +9,11 @@ import type {
   PhotoFrame,
   Shape,
   TextBox,
+  Sheet,
 } from '@photobook/core'
-import { bleedBox, bounds, pageSheet, placePhoto, sideOf } from '@photobook/core'
+import { bleedBox, bounds, pageSheet, placePhoto, plainLook, sideOf } from '@photobook/core'
 import { type FieldValues, type Fonts, layoutText, type TextFrame } from '@photobook/text'
-import type { DrawingItem, PageDrawing, ShapeItem, Sheet } from './drawing.ts'
+import type { DrawingItem, PageDrawing, ShapeItem } from './drawing.ts'
 import { captionFields, pageFields } from './fields.ts'
 import {
   grow,
@@ -30,15 +31,6 @@ const shadows = {
   soft: { spread: 4, dx: 0, dy: 3 },
   strong: { spread: 3, dx: 2, dy: 5 },
 }
-
-const plainLook = {
-  filter: 'none',
-  brightness: 0,
-  contrast: 0,
-  warmth: 0,
-  saturation: 0,
-  enhance: 0,
-} as const
 
 function outline(object: PhotoFrame | Shape, by: number): Path {
   const box = grow({ x: 0, y: 0, width: object.width, height: object.height }, by)
@@ -189,11 +181,12 @@ function sharedObjects(book: Book, page: Page): { page: Page; object: PageObject
     book.pages[book.pages.findIndex(({ id }) => id === page.id) + (side === 'left' ? 1 : -1)]
   if (!facing) return own
   const { width } = book.spec.trim
+  const reach = book.spec.profile.bleed.inside + 0.01
   const across = facing.objects
     .map((object) => ({ ...object, x: object.x + (side === 'left' ? width : -width) }))
     .filter((object) => {
       const box = bounds(object)
-      return side === 'left' ? box.x < width : box.x + box.width > 0
+      return side === 'left' ? box.x < width - reach : box.x + box.width > reach
     })
     .map((object) => ({ page: facing, object }))
   return side === 'left' ? [...own, ...across] : [...across, ...own]
