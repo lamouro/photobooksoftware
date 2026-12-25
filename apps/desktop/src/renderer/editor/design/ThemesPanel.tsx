@@ -8,10 +8,13 @@ import {
   themes,
   writeThemeFile,
 } from '@photobook/layouts'
-import { Ellipsis } from 'lucide-react'
+import { Ellipsis, Palette, Plus, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '../../ui/Button.tsx'
+import { Flyout } from '../../ui/Flyout.tsx'
+import { IconButton } from '../../ui/IconButton.tsx'
 import { Menu } from '../../ui/Menu.tsx'
+import { dragUse } from '../../library/dragging.ts'
 import { ColorField } from '../ColorField.tsx'
 import { toHex } from '../hex.ts'
 import { type Desk, sliding } from './desk.ts'
@@ -47,6 +50,10 @@ export function ThemesPanel({ desk }: { desk: Desk }) {
     const now = latest()
     commit(applyTheme(now, next, allLayouts(now), { reset }), name)
   }
+  const choose = (next: Theme) => {
+    rememberTheme(next.id)
+    apply(next, text.steps.theme)
+  }
   const recolor = (colors: Color[], slide?: string) => {
     const now = latest()
     if (!now.theme) return
@@ -58,34 +65,86 @@ export function ThemesPanel({ desk }: { desk: Desk }) {
   }
 
   return (
-    <div className="design-panel">
-      <div className="design-head">
-        <p className="hint">{text.themeHelp}</p>
-        <Menu
-          icon={Ellipsis}
-          label={text.themeActions}
-          items={[
-            { name: text.saveTheme, onChoose: () => setNaming(true) },
-            { name: text.importTheme, onChoose: () => file.current?.click() },
-            {
-              name: text.exportTheme,
-              disabled: !theme,
-              onChoose: () => {
-                const look = theme && themeFromBook(book, theme.name)
-                if (look) saveFile(look.name, writeThemeFile(look))
+    <div className="shelf-row">
+      <div className="shelf-lead">
+        <div>
+          <IconButton
+            icon={Plus}
+            label={text.saveTheme}
+            words={text.saveThemeWord}
+            onClick={() => setNaming(true)}
+          />
+          <Menu
+            icon={Ellipsis}
+            label={text.themeActions}
+            items={[
+              { name: text.importTheme, onChoose: () => file.current?.click() },
+              {
+                name: text.exportTheme,
+                disabled: !theme,
+                onChoose: () => {
+                  const look = theme && themeFromBook(book, theme.name)
+                  if (look) saveFile(look.name, writeThemeFile(look))
+                },
               },
-            },
-            {
-              name: text.deleteTheme,
-              disabled: !saved.some(({ id }) => id === theme?.id),
-              onChoose: () => {
-                if (theme) savedThemes.remove(theme.id)
+              {
+                name: text.deleteTheme,
+                disabled: !saved.some(({ id }) => id === theme?.id),
+                onChoose: () => {
+                  if (theme) savedThemes.remove(theme.id)
+                },
               },
-            },
-          ]}
-        />
+            ]}
+          />
+        </div>
+        <div>
+          <Flyout icon={Palette} label={text.themeColors} words={text.themeColors}>
+            {theme ? (
+              <fieldset className="page-settings flyout-fields" disabled={readOnly}>
+                <div className="theme-colors">
+                  {theme.colors.map((color, index) => (
+                    <ColorField
+                      key={index}
+                      label={text.colorNumber(index + 1)}
+                      color={color}
+                      onChange={(next) => recolor(theme.colors.with(index, next), `color ${index}`)}
+                    />
+                  ))}
+                </div>
+                <h2>{text.colorSets}</h2>
+                <div className="color-sets">
+                  {known
+                    .filter(({ colors }) => colors.length === theme.colors.length)
+                    .map(({ id, name, colors }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-label={text.colorSet(name)}
+                        title={text.colorSet(name)}
+                        onClick={() => recolor(colors)}
+                      >
+                        <Swatches colors={colors} />
+                      </button>
+                    ))}
+                </div>
+                <Button onClick={() => apply(theme, text.steps.reset, true)}>
+                  {text.resetTheme}
+                </Button>
+                <p className="hint">{text.resetHelp}</p>
+              </fieldset>
+            ) : (
+              <p className="hint">{text.noTheme}</p>
+            )}
+          </Flyout>
+        </div>
       </div>
-      <fieldset className="page-settings" disabled={readOnly}>
+      {hard.length > 0 && (
+        <p className="design-warning" role="status">
+          <TriangleAlert aria-hidden className="icon" />
+          {text.hardToRead(hard.join(', '))}
+        </p>
+      )}
+      <fieldset className="shelf-scroll" disabled={readOnly}>
         <ThemeCards
           label={text.theme}
           spec={book.spec}
@@ -93,55 +152,9 @@ export function ThemesPanel({ desk }: { desk: Desk }) {
           sessionId={sessionId}
           themes={all}
           chosen={theme?.id ?? null}
-          onChoose={(next) => {
-            rememberTheme(next.id)
-            apply(next, text.steps.theme)
-          }}
+          onChoose={choose}
+          onDrag={(event, next) => dragUse(event, () => choose(next))}
         />
-        <section aria-label={text.themeColors}>
-          <h2>{text.themeColors}</h2>
-          {theme ? (
-            <>
-              <div className="theme-colors">
-                {theme.colors.map((color, index) => (
-                  <ColorField
-                    key={index}
-                    label={text.colorNumber(index + 1)}
-                    color={color}
-                    onChange={(next) => recolor(theme.colors.with(index, next), `color ${index}`)}
-                  />
-                ))}
-              </div>
-              {hard.length > 0 && (
-                <p className="design-warning" role="status">
-                  {text.hardToRead(hard.join(', '))}
-                </p>
-              )}
-              <h2>{text.colorSets}</h2>
-              <div className="color-sets">
-                {known
-                  .filter(({ colors }) => colors.length === theme.colors.length)
-                  .map(({ id, name, colors }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-label={text.colorSet(name)}
-                      title={text.colorSet(name)}
-                      onClick={() => recolor(colors)}
-                    >
-                      <Swatches colors={colors} />
-                    </button>
-                  ))}
-              </div>
-              <Button onClick={() => apply(theme, text.steps.reset, true)}>
-                {text.resetTheme}
-              </Button>
-              <p className="hint">{text.resetHelp}</p>
-            </>
-          ) : (
-            <p className="hint">{text.noTheme}</p>
-          )}
-        </section>
       </fieldset>
       <FileInput
         input={file}

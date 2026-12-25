@@ -1,33 +1,29 @@
 .panel {
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
   box-sizing: border-box;
-  width: var(--panel-width);
-  min-width: calc(var(--photo-width) * 2);
-  min-height: 0;
+  min-height: var(--strip-height);
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
 
 .panel-edge {
-  position: relative;
-  flex: none;
-  width: var(--space-2);
-  padding: 0;
-  border: 0;
-  border-inline: 1px solid var(--line);
-  background: var(--surface-2);
-  cursor: ew-resize;
+  position: absolute;
+  inset: auto 0 calc(var(--space-1) * -1);
+  z-index: 1;
+  height: var(--space-2);
+  cursor: ns-resize;
   touch-action: none;
 }
 
 .panel-edge::before {
   position: absolute;
-  inset: 0 calc((100% - var(--target)) / 2);
-  z-index: 1;
+  inset: calc(var(--space-1) - 1px) 0;
   content: '';
 }
 
-.panel-edge:hover {
+.panel-edge:hover::before {
   background: var(--accent);
 }

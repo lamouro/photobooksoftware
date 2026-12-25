@@ -3,24 +3,34 @@ import type { Id, Photo } from '@photobook/core'
 import { useBook } from '../book/BookContext.ts'
 import { text } from '../text.ts'
 import { PhotoTile, tileId, type TileActions } from './PhotoTile.tsx'
-import { useRows } from './useRows.ts'
+import { useStrip } from './useStrip.ts'
 
-export type GridHandle = { columns: number; reveal: (index: number) => void; focus: () => void }
+export type GridHandle = {
+  besides: (index: number, step: number) => number
+  reveal: (index: number) => void
+  focus: () => void
+}
 type Props = TileActions & {
   handle: Ref<GridHandle>
   photos: Photo[]
+  isLarge: boolean
   uses: ReadonlyMap<Id, Id[]>
   selected: ReadonlySet<Id>
   active: Id | null
   onKeyDown: (event: KeyboardEvent) => void
 }
 
+const heights = { strip: 80, large: 132 }
+
 export function PhotoGrid(props: Props) {
-  const { handle, photos, uses, selected, active, onKeyDown, ...actions } = props
+  const { handle, photos, isLarge, uses, selected, active, onKeyDown, ...actions } = props
   const { sessionId, sources } = useBook()
-  const { scroller, inner, columns, from, to, measure, reveal } = useRows(photos.length)
+  const { scroller, inner, places, from, to, measure, reveal, besides } = useStrip(
+    photos,
+    isLarge ? heights.large : heights.strip,
+  )
   useImperativeHandle(handle, () => ({
-    columns,
+    besides,
     reveal,
     focus: () => scroller.current?.focus(),
   }))
@@ -30,17 +40,19 @@ export function PhotoGrid(props: Props) {
       role="listbox"
       aria-label={text.photoCount(photos.length)}
       aria-multiselectable
+      aria-orientation="horizontal"
       aria-activedescendant={active ? tileId(active) : undefined}
       tabIndex={0}
       className="photo-grid"
       onKeyDown={onKeyDown}
       onScroll={measure}
     >
-      <div ref={inner} role="presentation" className="photo-rows">
+      <div ref={inner} role="presentation" className="photo-tiles">
         {photos.slice(from, to).map((photo, index) => (
           <PhotoTile
             key={photo.id}
             photo={photo}
+            {...places[from + index]!}
             position={from + index + 1}
             total={photos.length}
             sessionId={sessionId}

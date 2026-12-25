@@ -1,4 +1,5 @@
 import {
+  cloneElement,
   type ComponentProps,
   type DragEvent,
   useEffect,
@@ -14,7 +15,6 @@ import { AiTools } from '../ai/AiTools.tsx'
 import { words } from '../ai/words.ts'
 import { CheckPanel } from '../check/CheckPanel.tsx'
 import { useCheck } from '../check/useCheck.ts'
-import { WarningCount } from '../check/WarningCount.tsx'
 import { useDrafter } from '../editor/design/Drafter.tsx'
 import { Editor } from '../editor/Editor.tsx'
 import { useTextSelection } from '../editor/text/selection.ts'
@@ -25,6 +25,8 @@ import { hasFiles } from '../library/dragging.ts'
 import { Library } from '../library/Library.tsx'
 import { useSettings } from '../settings.ts'
 import { text } from '../text.ts'
+import { Banner } from '../ui/Banner.tsx'
+import { Button } from '../ui/Button.tsx'
 import { Message } from '../ui/Messages.tsx'
 import { BookContext, type BookParts, useBook } from './BookContext.ts'
 import { BookTools, type Screen } from './BookTools.tsx'
@@ -34,6 +36,7 @@ import { ImportBar } from './ImportBar.tsx'
 import { isTextFile, readChoice, type TextChoice } from './ImportText.tsx'
 import { inStep } from './in-step.ts'
 import { Notices } from './Notices.tsx'
+import { hasEmptyPages, isUnstarted, StartCard } from './StartCard.tsx'
 import { useAnalysis } from './useAnalysis.ts'
 import { useCover } from './useCover.ts'
 import { useImport } from './useImport.ts'
@@ -56,13 +59,18 @@ type DeskProps = {
 }
 
 function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
-  const { sessionId, readOnly, sources } = useBook()
+  const { sessionId, readOnly, sources, importer } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const settings = useSettings()
   const [screen, setScreen] = useState<Screen | null>(null)
   const [suggested, setSuggested] = useState<{ ids: ReadonlySet<Id>; run: number } | null>(null)
   const check = useCheck(book, sessionId, screen === 'check' || screen === 'export')
   const drafter = useDrafter(editor, location.hash === '#draft')
+  const [offer, setOffer] = useState<'waiting' | 'shown' | 'over'>('waiting')
+  const isEmpty = hasEmptyPages(book)
+  const canSort = isEmpty && !readOnly && !book.wall
+  if (offer === 'waiting' && canSort && importer.summary?.added) setOffer('shown')
+  if (offer === 'shown' && !canSort) setOffer('over')
   return (
     <>
       <Editor
@@ -96,7 +104,8 @@ function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
             ),
           },
         ]}
-        renderActions={({ pageIds, showPage }) => (
+        start={isUnstarted(book) && !readOnly && <StartCard />}
+        renderActions={({ pageIds, showPage, history }) => (
           <>
             {drafter.button}
             <BookTools
@@ -107,6 +116,7 @@ function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
               onScreen={setScreen}
               onCompacted={onCompacted}
               onShowPage={showPage}
+              history={history}
               textChoice={textChoice}
               onText={onText}
             />
@@ -125,10 +135,15 @@ function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
             />
           )
         }
-        status={<WarningCount {...check} onOpen={() => setScreen('check')} />}
         onFiles={onFiles}
         onHome={() => void window.books.showHome()}
       />
+      {offer === 'shown' && (
+        <Banner kind="info" message={text.sortOffer}>
+          {cloneElement(drafter.button, {}, text.sortNow)}
+          <Button onClick={() => setOffer('over')}>{text.notNow}</Button>
+        </Banner>
+      )}
       {drafter.screens}
     </>
   )

@@ -40,6 +40,7 @@ import {
 import { describePage } from '@photobook/render'
 import {
   type DragEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
   useEffect,
@@ -47,6 +48,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { Layer, Rect, Stage } from 'react-konva'
 import {
   byGroup,
@@ -63,7 +65,7 @@ import {
   turnGesture,
 } from './gestures.ts'
 import { fonts } from '../fonts.ts'
-import { draggedPhotos, hasFiles, hasPhotos } from '../library/dragging.ts'
+import { draggedPhotos, hasFiles, hasPhotos, hasUse } from '../library/dragging.ts'
 import {
   CropHandles,
   GuideLine,
@@ -117,6 +119,7 @@ type Props = {
   onAcceptCrop: () => void
   onCommit: (commands: Command[], name: StepName | (string & {}), selection?: Id[]) => void
   onDrop: (photoIds: Id[], at: Point) => void
+  onUse: (at: Point) => void
   onDropFiles: (files: FileList, at: Point) => void
 }
 
@@ -134,7 +137,9 @@ type Active = {
 const startAfter = 3
 const restBeforeReading = 100
 const reach = 12
+const repeatWithin = 500
 const lineReach = 4
+const noPoint: Point = { x: 0, y: 0 }
 
 const keysOf = (event: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean }): Keys => ({
   shift: event.shiftKey,
@@ -155,6 +160,7 @@ export function Canvas(props: Props) {
   const { drawable, typing } = props
   const wrapper = useRef<HTMLDivElement>(null)
   const active = useRef<Active | null>(null)
+  const firstPress = useRef({ time: -Infinity, point: noPoint, at: noPoint, view: props.view })
   const [isSpaceHeld, setSpaceHeld] = useState(false)
   const [dropTarget, setDropTarget] = useState<Id | null>(null)
   const preview = usePreview(live, spread)
@@ -167,7 +173,7 @@ export function Canvas(props: Props) {
     const element = wrapper.current
     if (!element) return undefined
     const watcher = new ResizeObserver(() =>
-      onSize({ width: element.clientWidth, height: element.clientHeight }),
+      flushSync(() => onSize({ width: element.clientWidth, height: element.clientHeight })),
     )
     watcher.observe(element)
     return () => watcher.disconnect()
@@ -242,6 +248,13 @@ export function Canvas(props: Props) {
   const screenPoint = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
     const box = wrapper.current?.getBoundingClientRect()
     return { x: clientX - (box?.left ?? 0), y: clientY - (box?.top ?? 0) }
+  }
+  const isRepeat = (event: { timeStamp: number }, point: Point) =>
+    event.timeStamp - firstPress.current.time < repeatWithin &&
+    near(point, firstPress.current.point, reach)
+  const aimedAt = (event: MouseEvent): Point => {
+    const point = screenPoint(event)
+    return isRepeat(event, point) ? toScreen(view, firstPress.current.at) : point
   }
 
   const chosen = objectsOn(scene, selection)
@@ -385,6 +398,13 @@ export function Canvas(props: Props) {
     if (event.button > 1 || active.current) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const from = screenPoint(event)
+    const { at, view: seenIn } = firstPress.current
+    if (isRepeat(event, from)) {
+      firstPress.current.time = event.timeStamp
+      if (seenIn !== view && !near(toScreen(view, at), from, startAfter)) return
+    } else {
+      firstPress.current = { time: event.timeStamp, point: from, at: toSpread(view, from), view }
+    }
     const isPan = event.button === 1 || (isSpaceHeld && !typing.isOn)
     active.current = {
       madeOn: spreadPages(spread),
@@ -468,14 +488,15 @@ export function Canvas(props: Props) {
     }
   }
 
-  function open(event: { clientX: number; clientY: number }) {
+  function open(event: MouseEvent) {
     if (cropping) return
-    const at = toSpread(view, screenPoint(event))
+    const point = aimedAt(event)
+    const at = toSpread(view, point)
     if (typing.isOn && typing.holds(at)) {
       typing.chooseAt(at, 'word')
       return
     }
-    const hits = objectsAt(screenPoint(event))
+    const hits = objectsAt(point)
     const top = hits.find(({ id }) => selection.includes(id)) ?? hits[0]
     if (!top) return
     if (top.groupId && top.groupId !== inside) props.onSelect([top.id], top.groupId)
@@ -523,19 +544,21 @@ export function Canvas(props: Props) {
         if (!typing.isOn) return
         event.preventDefault()
         focusText()
-        if (event.detail === 3) typing.chooseAt(toSpread(view, screenPoint(event)), 'paragraph')
+        if (event.detail === 3) typing.chooseAt(toSpread(view, aimedAt(event)), 'paragraph')
       }}
       onDragOver={(event) => {
-        if (!hasPhotos(event) && !hasFiles(event)) return
+        const isUse = hasUse(event)
+        if (!isUse && !hasPhotos(event) && !hasFiles(event)) return
         event.preventDefault()
         event.dataTransfer.dropEffect = 'copy'
-        setDropTarget(under(event)?.id ?? null)
+        setDropTarget(isUse ? null : (under(event)?.id ?? null))
       }}
       onDragLeave={() => setDropTarget(null)}
       onDrop={(event) => {
         const at = toSpread(view, screenPoint(event))
         setDropTarget(null)
-        if (hasPhotos(event)) props.onDrop(draggedPhotos(event), at)
+        if (hasUse(event)) props.onUse(at)
+        else if (hasPhotos(event)) props.onDrop(draggedPhotos(event), at)
         else if (hasFiles(event)) props.onDropFiles(event.dataTransfer.files, at)
         else return
         event.preventDefault()

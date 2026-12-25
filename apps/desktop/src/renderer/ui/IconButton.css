@@ -17,6 +17,17 @@
   color: var(--text);
 }
 
+.with-words {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  width: auto;
+  min-width: var(--control-height);
+  padding: 0 var(--space-2);
+  font: inherit;
+  white-space: nowrap;
+}
+
 .icon-button:hover:enabled,
 .icon-button[aria-pressed='true'],
 .icon-button[aria-expanded='true'] {

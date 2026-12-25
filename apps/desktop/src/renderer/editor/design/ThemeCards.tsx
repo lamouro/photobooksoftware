@@ -1,5 +1,5 @@
 import type { Book, BookSpec, Id, Photo, Theme } from '@photobook/core'
-import { useId, useMemo, useState } from 'react'
+import { type DragEvent, useId, useMemo, useState } from 'react'
 import { ScenePicture } from '../pages/ScenePicture.tsx'
 import './design.css'
 import { bestPhotos, sampleBook, themeScene } from './theme-scene.ts'
@@ -13,14 +13,23 @@ type CardProps = {
   group: string
   isChosen: boolean
   onChoose: () => void
+  onDrag: ((event: DragEvent) => void) | undefined
 }
 
-function ThemeCard({ sample, theme, sessionId, group, isChosen, onChoose }: CardProps) {
+function ThemeCard({ sample, theme, sessionId, group, isChosen, onChoose, onDrag }: CardProps) {
   const make = useMemo(() => () => themeScene(sample, theme), [sample, theme])
   const { width, height } = sample.spec.trim
   return (
     <label className="design-card">
-      <input type="radio" name={group} checked={isChosen} onClick={onChoose} onChange={() => {}} />
+      <input
+        type="radio"
+        name={group}
+        checked={isChosen}
+        draggable={Boolean(onDrag)}
+        onDragStart={onDrag}
+        onClick={onChoose}
+        onChange={() => {}}
+      />
       <ScenePicture make={make} sessionId={sessionId} shape={(2 * width) / height} />
       <span>{theme.name}</span>
     </label>
@@ -35,9 +44,11 @@ type Props = {
   themes: Theme[]
   chosen: Id | null
   onChoose: (theme: Theme) => void
+  onDrag?: (event: DragEvent, theme: Theme) => void
 }
 
-export function ThemeCards({ label, spec, photos, sessionId, themes, chosen, onChoose }: Props) {
+export function ThemeCards(props: Props) {
+  const { label, spec, photos, sessionId, themes, chosen, onChoose, onDrag } = props
   const best = useMemo(() => bestPhotos(photos), [photos])
   const [shown, setShown] = useState(best)
   if (idsOf(shown) !== idsOf(best)) setShown(best)
@@ -54,6 +65,7 @@ export function ThemeCards({ label, spec, photos, sessionId, themes, chosen, onC
           group={group}
           isChosen={theme.id === chosen}
           onChoose={() => onChoose(theme)}
+          onDrag={onDrag && ((event) => onDrag(event, theme))}
         />
       ))}
     </div>

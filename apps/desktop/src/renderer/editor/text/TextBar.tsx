@@ -31,7 +31,7 @@ type Props = {
   onAddPages: () => void
 }
 
-const [gap, tallest, width] = [8, 200, 300]
+const [gap, tallest, width] = [8, 200, 264]
 
 export function TextBar({ book, typing, view, live, spread, size, ...props }: Props) {
   const { box, layout } = typing

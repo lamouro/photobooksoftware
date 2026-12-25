@@ -168,7 +168,6 @@ export function Results(props: Props) {
           {check && <CheckMark />}
           <div className="ai-row">
             <Button
-              kind="primary"
               disabled={readOnly || !pageId}
               onClick={() => pageId && finish(placeIntro(book, pageId, intro))}
             >
@@ -193,7 +192,7 @@ export function Results(props: Props) {
       )}
       {best.length > 0 && (
         <>
-          <Button kind="primary" onClick={() => onShowPhotos(best.map(({ photoId }) => photoId))}>
+          <Button onClick={() => onShowPhotos(best.map(({ photoId }) => photoId))}>
             {words.showInLibrary}
           </Button>
           <ul className="ai-list">

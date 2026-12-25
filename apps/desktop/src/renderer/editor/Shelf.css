@@ -1,0 +1,121 @@
+.shelf {
+  position: relative;
+  flex: none;
+}
+
+.shelf-tabs {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--tab-row);
+  align-items: center;
+  padding-inline-end: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.shelf-tabs .icon-button[aria-expanded] {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.tab-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.shelf-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shelf-lead {
+  display: grid;
+  flex: none;
+  gap: var(--space-1) var(--space-2);
+  align-content: center;
+  align-items: center;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-1);
+  border-inline-end: 1px solid var(--line);
+}
+
+.shelf-lead > div {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.shelf-scroll {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.shelf-row:not(.library) {
+  container-type: size;
+}
+
+@container (height < 12rem) {
+  .shelf-scroll {
+    flex-wrap: nowrap;
+    padding-bottom: 0;
+    overflow-y: hidden;
+  }
+}
+
+fieldset.shelf-scroll {
+  margin: 0;
+  border: 0;
+}
+
+.shelf-group {
+  display: contents;
+}
+
+.shelf-scroll h2 {
+  flex: none;
+  align-self: center;
+  width: min-content;
+  min-width: calc(var(--target) * 2);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--type-12);
+  font-weight: 600;
+}
+
+:is(.shelf-lead, .shelf-lead > div) > .button {
+  padding-inline: var(--space-2);
+}
+
+:is(.shelf-lead, .shelf-lead > div) > .field {
+  padding-inline-start: var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+:is(.shelf-lead, .shelf-lead > div) > .field label {
+  color: var(--text-2);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+:is(.shelf-lead, .shelf-lead > div) > .field [type='color'] {
+  width: calc(var(--target) * 2);
+  padding: var(--space-1);
+}
+
+:is(.shelf-lead, .shelf-lead > div) > .hint {
+  padding-inline-start: var(--space-2);
+}

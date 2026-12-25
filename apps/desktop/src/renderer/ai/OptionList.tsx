@@ -61,7 +61,7 @@ export function OptionList({ items, readOnly, onAccept }: Props) {
   return (
     <>
       {left.length > 1 && (
-        <Button kind="primary" disabled={readOnly} onClick={() => accept(left)}>
+        <Button disabled={readOnly} onClick={() => accept(left)}>
           {words.acceptAll(left.length)}
         </Button>
       )}

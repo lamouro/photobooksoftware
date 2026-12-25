@@ -31,11 +31,12 @@ export const pages: HelpPage[] = [
     about:
       'Photos stay where they are on your PC. The book keeps its own copy of each one you use.',
     steps: [
-      'In the *Photos* tab, press *Add photos* or *Add folder*. You can also drop photos or a folder on the window.',
-      'Drag a photo onto the page, or select it and press *Place on this page*.',
-      'Narrow a long list with *Search photos* and *Filter*. Mark the best ones with *Favorite*.',
+      'In the *Photos* tab, press *Add photos*, or *Add folder* in the *Other ways to add* menu. You can also drop photos or a folder on the window.',
+      'Click a photo to put it on the open page, or drag it where you want it. Hold Ctrl to select several, then press *Place on this page*.',
+      '*Not used* and *Best* narrow the row with one click. *Filter* has *Search photos* and the rest. Mark the ones you like with *Favorite*.',
     ],
     notes: [
+      'The number on a photo says how many times it is in the book. Press *Show more rows*, or drag the lower edge of the row down, to see more photos at once.',
       'JPG, PNG, HEIC, TIFF, WebP, AVIF and most camera files work. Videos are counted and skipped.',
       'If you move your photo folder, the app says which photos it can’t find and offers to look for them.',
     ],
@@ -47,7 +48,7 @@ export const pages: HelpPage[] = [
       'Photos go straight from the phone to this PC over your home Wi-Fi, not over the internet.',
     steps: [
       'Put the phone on the same Wi-Fi as this PC.',
-      'In the *Photos* tab, press *Add from a phone*, then *Show the code*.',
+      'In the *Photos* tab, choose *Add from a phone* in the *Other ways to add* menu, then press *Show the code*.',
       'Point the phone’s camera at the code, tap the link and choose photos.',
       'Keep the page open on the phone until they are copied, then close the window here.',
     ],
@@ -83,16 +84,16 @@ export const pages: HelpPage[] = [
   {
     id: 'pages',
     title: 'Change the pages',
-    about: 'The strip at the bottom shows every page. Press one to open it.',
+    about: 'The column on the left shows every page. Press one to open it.',
     steps: [
-      'Pick another arrangement in the *Layouts* tab.',
-      'Add, copy, delete or move pages with the *Change pages* menu next to the strip. *Move earlier* and *Move later* change the order.',
-      'Add a frame, words or a shape with *Add to page*.',
+      'Click an arrangement in the *Layouts* tab, or drag it onto a page. One *Undo* takes it back.',
+      'Drag pages up or down to move them. The *Change pages* menu above them adds, copies and deletes pages, and has *Move earlier* and *Move later*.',
+      'Add a frame, words or a shape with the buttons above the page.',
     ],
     notes: [
       'Drag to move and pull a corner to resize. The arrow keys move what is selected.',
-      'Turn on *Precise* for exact sizes, layers and more settings.',
-      '*History* lists every change and can go back to any of them.',
+      'Turn on *Precise* in the *View* menu for rulers, exact sizes, layers and a grid. *Guides* are in the same menu.',
+      '*History* in the *More* menu lists every change and can go back to any of them.',
     ],
   },
   {
@@ -114,9 +115,9 @@ export const pages: HelpPage[] = [
     title: 'Write on a page',
     about: 'Words live in boxes. A style keeps the same kind of words looking alike.',
     steps: [
-      'Press T, or choose *Text* in the *Add to page* menu, and type.',
+      'Press T, or *Text* above the page, and type.',
       'Choose a style in the panel on the right. Press Esc when you are done.',
-      'To change every caption at once, open the *Text styles* tab and change the style.',
+      'To change every caption at once, open the *Text styles* tab, press *Edit Caption* and change the style.',
     ],
     notes: [
       'Find words anywhere in the book with Ctrl+F.',
@@ -128,7 +129,7 @@ export const pages: HelpPage[] = [
     title: 'Long text',
     about: 'A long text runs through as many boxes and pages as it needs.',
     steps: [
-      'Choose *Import text…* in the *File* menu and pick a Word, RTF or text file. You can also drop the file on the window.',
+      'Choose *Import text…* in the *More* menu and pick a Word, RTF or text file. You can also drop the file on the window.',
       'Read what will stay behind, then press *Add to book*. The text starts on the next blank page.',
       'Change words anywhere. The pages after them follow.',
     ],
@@ -145,8 +146,8 @@ export const pages: HelpPage[] = [
       'Magazines, notebooks and wall art are at the end of the sizes when you press *New book*.',
     steps: [
       'For a magazine, choose *Magazine, 8.5 × 11 in*. Its title, issue number and date go on the cover, and the covers are printed inside too.',
-      'For a notebook or planner, choose one of the notebooks. In the book, choose lines, dots, a grid, weeks or days under *Every page is*. A planner can start on any day.',
-      'For a canvas or a poster, choose *Wall art* and type a size. In the book, choose what the sides show under *Edge style*.',
+      'For a notebook or planner, choose one of the notebooks. In the book, open *Page settings* and choose lines, dots, a grid, weeks or days under *Every page is*. A planner can start on any day.',
+      'For a canvas or a poster, choose *Wall art* and type a size. In the book, open *Page settings* and choose what the sides show under *Edge style*.',
     ],
     notes: ['A book keeps its kind, so choose it before you start.'],
   },
@@ -157,11 +158,11 @@ export const pages: HelpPage[] = [
     steps: [
       'Pick a theme in the *Themes* tab. Your photos and words stay.',
       'Change the paper color of one page or all of them in the *Backgrounds* tab.',
-      'Press *Cover* at the left end of the strip, then type a title and pick a cover layout.',
+      'Press *Cover* above the pages, pick a cover layout, then type a title under *Page settings*.',
     ],
     notes: [
       'The width of the spine follows the number of pages. Books under 0.25 in thick have no room for words there.',
-      'If you own an ISBN, type it in the panel on the right and press *Add barcode*. It goes on the back.',
+      'If you own an ISBN, type it under *Page settings* and press *Add barcode*. It goes on the back.',
     ],
   },
   {
@@ -176,7 +177,7 @@ export const pages: HelpPage[] = [
     ],
     notes: [
       '*Preview* shows the book as it will be cut, without guides.',
-      'To check a PDF from another app against this book, choose *Check a PDF* in the *File* menu. You can also place its pages in the book as pictures.',
+      'To check a PDF from another app against this book, choose *Check a PDF* in the *More* menu. You can also place its pages in the book as pictures.',
     ],
   },
   {
@@ -192,7 +193,7 @@ export const pages: HelpPage[] = [
       },
       {
         title: 'Open the calculator of your printer',
-        help: 'Press *Printer measurements*, then *Open the printer’s instructions*. Choose the same size, cover, paper and page count there.',
+        help: 'Open *Page settings*, press *Printer measurements*, then *Open the printer’s instructions*. Choose the same size, cover, paper and page count there.',
         picture: {
           title: 'Size calculator',
           lines: ['Size', 'Paper', 'Pages'],
@@ -224,9 +225,9 @@ export const pages: HelpPage[] = [
       'Press *What next* for a list of what to choose at the printer.',
     ],
     notes: [
-      'You can come back to that list with *Send to a printer* in the *File* menu.',
+      'You can come back to that list with *Send to a printer* in the *More* menu.',
       'Order one copy first. Paper shows colors differently from a screen.',
-      'For a quick look on paper, use *Print at home* in the *File* menu.',
+      'For a quick look on paper, use *Print at home* in the *More* menu.',
     ],
   },
   {
@@ -290,8 +291,8 @@ export const pages: HelpPage[] = [
     title: 'Keep your book safe',
     about: 'The app keeps backups by itself, but they are on the same PC.',
     steps: [
-      'To go back in time, choose *Restore a backup* in the *File* menu. The backup opens as a new book.',
-      'To move a book to another PC or drive, choose *Save a complete copy* in the *File* menu. It holds every photo at full size.',
+      'To go back in time, choose *Restore a backup* in the *More* menu. The backup opens as a new book.',
+      'To move a book to another PC or drive, choose *Save a complete copy* in the *More* menu. It holds every photo at full size.',
       'If the book file has grown large, choose *Compact this book*.',
     ],
     notes: ['Keep one complete copy on another drive before you order.'],

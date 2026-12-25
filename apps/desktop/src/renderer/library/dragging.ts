@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react'
-import type { Id } from '@photobook/core'
+import type { Id, Point } from '@photobook/core'
 
 const photoDragType = 'application/x-photobook-photos'
 
@@ -18,3 +18,23 @@ export const hasFiles = ({ dataTransfer }: Dragging): boolean =>
 
 export const draggedPhotos = ({ dataTransfer }: Dragging): Id[] =>
   dataTransfer.getData(photoDragType).split(' ').filter(Boolean)
+
+const useDragType = 'application/x-photobook-use'
+type Use = (pageId: Id, at: Point) => void
+let carried: Use | null = null
+
+export function dragUse({ dataTransfer, currentTarget }: DragEvent, use: Use): void {
+  carried = use
+  const card = currentTarget.closest('label')
+  if (card) dataTransfer.setDragImage(card, 0, 0)
+  dataTransfer.setData(useDragType, '')
+  dataTransfer.effectAllowed = 'copy'
+}
+
+export const hasUse = ({ dataTransfer }: Dragging): boolean =>
+  dataTransfer.types.includes(useDragType)
+
+export const dropUse: Use = (pageId, at) => {
+  carried?.(pageId, at)
+  carried = null
+}

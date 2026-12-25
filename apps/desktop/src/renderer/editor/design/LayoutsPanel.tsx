@@ -24,21 +24,21 @@ import {
   mirrorPage,
   photoSlots,
   readLayoutFile,
-  redoSpread,
   respace,
-  shufflePhotos,
   spacingOf,
   trayOf,
   withTray,
   writeLayoutFile,
 } from '@photobook/layouts'
-import { Ellipsis, FlipHorizontal2, RefreshCw, Shuffle, Star } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Ellipsis, FlipHorizontal2, Plus, Star, UnfoldHorizontal } from 'lucide-react'
+import { type DragEvent, useMemo, useRef, useState } from 'react'
 import { Button } from '../../ui/Button.tsx'
+import { Flyout } from '../../ui/Flyout.tsx'
 import { IconButton } from '../../ui/IconButton.tsx'
 import { Menu } from '../../ui/Menu.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Slider } from '../../ui/Slider.tsx'
+import { dragUse } from '../../library/dragging.ts'
 import { type Scene, shapeOf } from '../pages/draw.ts'
 import { ScenePicture, useStable } from '../pages/ScenePicture.tsx'
 import { commitCover, type Desk, sliding } from './desk.ts'
@@ -67,10 +67,11 @@ type CardProps = {
   isCurrent: boolean
   disabled: boolean
   onChoose: () => void
+  onDrag: (event: DragEvent) => void
 }
 
 function LayoutCard(props: CardProps) {
-  const { scene, pageId, layout, sessionId, isCurrent, disabled, onChoose } = props
+  const { scene, pageId, layout, sessionId, isCurrent, disabled, onChoose, onDrag } = props
   const make = useMemo(
     () => () => {
       const next = applyCommands(scene.book, layOut(scene.book, pageId, layout))
@@ -83,12 +84,14 @@ function LayoutCard(props: CardProps) {
       type="button"
       className="design-card"
       aria-pressed={isCurrent}
+      aria-label={layout.name}
       title={layout.name}
       disabled={disabled}
+      draggable
+      onDragStart={onDrag}
       onClick={onChoose}
     >
-      <ScenePicture make={make} sessionId={sessionId} shape={shapeOf(scene)} />
-      <span>{layout.name}</span>
+      <ScenePicture make={make} sessionId={sessionId} shape={shapeOf(scene)} size="strip" />
     </button>
   )
 }
@@ -119,7 +122,6 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
   const saved = useSavedLayouts()
   const [wantsBoth, setBoth] = useState(false)
   const [isNaming, setNaming] = useState(false)
-  const turn = useRef(0)
   const file = useRef<HTMLInputElement>(null)
   const pages = spreadPages(spread)
   const isPair = facingPages(book, page.id) !== null
@@ -144,17 +146,22 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
   const groups =
     kind === 'cover' ? [{ title: text.coverLayouts, layouts: found }] : grouped(found, count)
 
-  const apply = (layout: Layout) => {
-    const isOwn = 'favorite' in layout && !book.layouts?.some(({ id }) => id === layout.id)
+  const apply = (layout: Layout, pageId: Id) => {
+    const now = latest()
+    if (allPages(now).find(({ id }) => id === pageId)?.locked) {
+      tell(text.locked)
+      return
+    }
+    const isOwn = 'favorite' in layout && !now.layouts?.some(({ id }) => id === layout.id)
     const copied: Command[] = isOwn
       ? [
           {
             type: 'changeBook',
-            values: { layouts: [...(book.layouts ?? []), layout as CustomLayout] },
+            values: { layouts: [...(now.layouts ?? []), layout as CustomLayout] },
           },
         ]
       : []
-    commit([...copied, ...layOut(book, page.id, layout)], text.steps.layout)
+    commit([...copied, ...layOut(now, pageId, layout)], text.steps.layout)
   }
   const space = (values: Partial<Spacing>, slide: string) => {
     const now = latest()
@@ -175,116 +182,112 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
     else if (!photos) tell(text.nothingToFlow)
   }
 
+  const select = pages.length === 2 && (
+    <Select
+      label={text.layoutsFor}
+      value={kind === 'spread' ? 'both' : page.id}
+      options={[
+        ...pages.map(
+          (item) =>
+            [item.id, item.kind === 'page' ? text.left(item.order + 1) : pageName(item)] as const,
+        ),
+        ...(isPair ? ([['both', text.both]] as const) : []),
+      ]}
+      onChange={(next) => {
+        setBoth(next === 'both')
+        if (next !== 'both') setPage(next)
+      }}
+    />
+  )
+
   return (
-    <div className="design-panel">
-      {pages.length === 2 && (
-        <Select
-          label={text.layoutsFor}
-          value={kind === 'spread' ? 'both' : page.id}
-          options={[
-            ...pages.map(
-              (item) =>
-                [
-                  item.id,
-                  item.kind === 'page' ? text.left(item.order + 1) : pageName(item),
-                ] as const,
-            ),
-            ...(isPair ? ([['both', text.both]] as const) : []),
-          ]}
-          onChange={(next) => {
-            setBoth(next === 'both')
-            if (next !== 'both') setPage(next)
-          }}
-        />
-      )}
-      {isLocked && (
-        <div className="design-locked">
-          <p className="hint">{text.locked}</p>
-          <Button
-            disabled={readOnly}
-            onClick={() =>
-              commit(
-                ids.map((pageId) => ({ type: 'changePage', pageId, values: { locked: false } })),
-                text.unlock,
-              )
-            }
-          >
-            {text.unlock}
-          </Button>
+    <div className="shelf-row">
+      {(!isCover || isLocked) && (
+        <div className="shelf-lead">
+          {select}
+          {isLocked ? (
+            <div>
+              <p className="hint">{text.locked}</p>
+              <Button
+                disabled={readOnly}
+                onClick={() =>
+                  commit(
+                    ids.map((pageId) => ({
+                      type: 'changePage',
+                      pageId,
+                      values: { locked: false },
+                    })),
+                    text.unlock,
+                  )
+                }
+              >
+                {text.unlock}
+              </Button>
+            </div>
+          ) : (
+            <div>
+              <IconButton
+                icon={Plus}
+                label={text.saveLayout}
+                words={text.saveLayoutWord}
+                disabled={!page.objects.length}
+                onClick={() => setNaming(true)}
+              />
+              <IconButton
+                icon={FlipHorizontal2}
+                label={text.mirror}
+                words={text.mirror}
+                disabled={disabled || !current}
+                onClick={() =>
+                  commit(
+                    withTray(book, ids, mirrorPage(book, page.id, allLayouts(book))),
+                    text.steps.mirror,
+                  )
+                }
+              />
+              {spacing && current && (
+                <Flyout icon={UnfoldHorizontal} label={text.spacing} words={text.spacing}>
+                  <fieldset className="page-settings pairs" disabled={readOnly}>
+                    {(['gap', 'margin'] as const).map((key) => (
+                      <Slider
+                        key={key}
+                        label={text[key]}
+                        min={0}
+                        max={key === 'gap' ? 36 : 108}
+                        step={1}
+                        value={Math.round(spacing[key])}
+                        show={(value) => writeMeasure(value, units)}
+                        onChange={(value) => space({ [key]: value }, key)}
+                      />
+                    ))}
+                  </fieldset>
+                </Flyout>
+              )}
+              <Menu
+                icon={Ellipsis}
+                label={text.more}
+                items={[
+                  {
+                    name: text.fillEmpty,
+                    disabled,
+                    onChoose: () => commit(fillEmpty(book, page.id), text.steps.fill),
+                  },
+                  {
+                    name: text.flow,
+                    disabled: readOnly || !current || !photoSlots(current).length,
+                    onChoose: flow,
+                  },
+                  { name: text.importLayout, onChoose: () => file.current?.click() },
+                ]}
+              />
+            </div>
+          )}
         </div>
       )}
-      {!isCover && (
-        <div className="design-tools">
-          <IconButton
-            icon={FlipHorizontal2}
-            label={text.mirror}
-            disabled={disabled || !current}
-            onClick={() =>
-              commit(
-                withTray(book, ids, mirrorPage(book, page.id, allLayouts(book))),
-                text.steps.mirror,
-              )
-            }
-          />
-          <IconButton
-            icon={Shuffle}
-            label={text.shuffle}
-            disabled={disabled || count < 2}
-            onClick={() => commit(shufflePhotos(book, page.id), text.steps.shuffle)}
-          />
-          <IconButton
-            icon={RefreshCw}
-            label={text.redo}
-            disabled={disabled || !count}
-            onClick={() => {
-              commit(redoSpread(book, page.id, turn.current), text.steps.redo)
-              turn.current += 1
-            }}
-          />
-          <Menu
-            icon={Ellipsis}
-            label={text.more}
-            items={[
-              {
-                name: text.fillEmpty,
-                disabled,
-                onChoose: () => commit(fillEmpty(book, page.id), text.steps.fill),
-              },
-              {
-                name: text.flow,
-                disabled: readOnly || !current || !photoSlots(current).length,
-                onChoose: flow,
-              },
-              {
-                name: text.saveLayout,
-                disabled: !page.objects.length,
-                onChoose: () => setNaming(true),
-              },
-              { name: text.importLayout, onChoose: () => file.current?.click() },
-            ]}
-          />
-        </div>
-      )}
-      {spacing && current && !isLocked && (
-        <fieldset className="page-settings pairs" disabled={readOnly}>
-          {(['gap', 'margin'] as const).map((key) => (
-            <Slider
-              key={key}
-              label={text[key]}
-              min={0}
-              max={key === 'gap' ? 36 : 108}
-              step={1}
-              value={Math.round(spacing[key])}
-              show={(value) => writeMeasure(value, units)}
-              onChange={(value) => space({ [key]: value }, key)}
-            />
-          ))}
-        </fieldset>
-      )}
-      {groups.map(({ title, layouts }) => (
-        <section key={title} aria-label={title}>
-          <h2>{title}</h2>
-          <div className={kind === 'page' ? 'design-cards' : 'design-cards theme-cards'}>
+      <div className="shelf-scroll">
+        {groups.map(({ title, layouts }) => (
+          <section key={title} aria-label={title} className="shelf-group">
+            <h2>{title}</h2>
             {layouts.map((layout) => {
               const own = saved.find(({ id }) => id === layout.id)
               const card = (
@@ -296,37 +299,40 @@ export function LayoutsPanel({ desk }: { desk: Desk }) {
                   sessionId={sessionId}
                   isCurrent={current?.id.replace(/\.mirrored$/, '') === layout.id}
                   disabled={disabled}
-                  onChoose={() => apply(layout)}
+                  onChoose={() => apply(layout, page.id)}
+                  onDrag={(event) => dragUse(event, (pageId) => apply(layout, pageId))}
                 />
               )
               return own ? (
                 <div key={layout.id} className="own-card">
                   {card}
-                  <IconButton
-                    icon={Star}
-                    label={own.favorite ? text.unfavorite : text.favorite}
-                    aria-pressed={own.favorite}
-                    onClick={() => savedLayouts.put({ ...own, favorite: !own.favorite })}
-                  />
-                  <Menu
-                    icon={Ellipsis}
-                    label={text.layoutActions(own.name)}
-                    items={[
-                      {
-                        name: text.exportLayout,
-                        onChoose: () => saveFile(own.name, writeLayoutFile(own)),
-                      },
-                      { name: text.deleteLayout, onChoose: () => savedLayouts.remove(own.id) },
-                    ]}
-                  />
+                  <div>
+                    <IconButton
+                      icon={Star}
+                      label={own.favorite ? text.unfavorite : text.favorite}
+                      aria-pressed={own.favorite}
+                      onClick={() => savedLayouts.put({ ...own, favorite: !own.favorite })}
+                    />
+                    <Menu
+                      icon={Ellipsis}
+                      label={text.layoutActions(own.name)}
+                      items={[
+                        {
+                          name: text.exportLayout,
+                          onChoose: () => saveFile(own.name, writeLayoutFile(own)),
+                        },
+                        { name: text.deleteLayout, onChoose: () => savedLayouts.remove(own.id) },
+                      ]}
+                    />
+                  </div>
                 </div>
               ) : (
                 card
               )
             })}
-          </div>
-        </section>
-      ))}
+          </section>
+        ))}
+      </div>
       <FileInput
         input={file}
         onText={(content) => {

@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import type { Editor, Id } from '@photobook/core'
-import { Eye, FileText, ListChecks, Share } from 'lucide-react'
+import { MoreMenu } from '../editor/TopBar.tsx'
+import { BookOpen, Share } from 'lucide-react'
 import type { NotOpened, OpenedBook, OpenReply } from '../../shared/books.ts'
 import { Backups } from '../Backups.tsx'
+import { CheckButton } from '../check/CheckButton.tsx'
 import type { CheckState } from '../check/useCheck.ts'
 import { ExportWindow } from '../export/ExportWindow.tsx'
 import { PrintAtHome } from '../export/PrintAtHome.tsx'
 import { SendToPrinter } from '../export/SendToPrinter.tsx'
 import { CheckPdf } from '../pdf/CheckPdf.tsx'
-import { HelpMenu } from '../help/HelpMenu.tsx'
+import { useHelp } from '../help/useHelp.tsx'
 import { Preview } from '../preview/Preview.tsx'
 import { text } from '../text.ts'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
-import { Menu } from '../ui/Menu.tsx'
+import type { MenuItem } from '../ui/Menu.tsx'
 import { useBook } from './BookContext.ts'
 import { ImportText, readChoice, type TextChoice } from './ImportText.tsx'
+import { isUnstarted } from './StartCard.tsx'
 import { Compact, type Compacted } from './Compact.tsx'
 
 export type Screen =
@@ -30,15 +33,27 @@ type Props = {
   onScreen: (screen: Screen | null) => void
   onCompacted: (opened: OpenedBook, result: Compacted) => void
   onShowPage: (pageId: Id) => void
+  history: MenuItem
   textChoice: TextChoice | null
   onText: (choice: TextChoice | null) => void
 }
 
 export function BookTools(props: Props) {
-  const { editor, pageId, check, screen, onScreen, onCompacted, onShowPage, textChoice, onText } =
-    props
+  const {
+    editor,
+    pageId,
+    check,
+    screen,
+    onScreen,
+    onCompacted,
+    onShowPage,
+    textChoice,
+    onText,
+    history,
+  } = props
   const { sessionId, readOnly, importer, sources } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
+  const help = useHelp(readOnly)
   const [files, setFiles] = useState<string[]>([])
   const [problem, setProblem] = useState<NotOpened | null>(null)
   const close = useCallback(() => onScreen(null), [onScreen])
@@ -76,16 +91,18 @@ export function BookTools(props: Props) {
   )
   return (
     <>
-      <IconButton icon={Eye} label={text.preview} onClick={() => onScreen('preview')} />
       <IconButton
-        icon={ListChecks}
-        label={text.check}
-        aria-pressed={screen === 'check'}
-        onClick={() => onScreen(screen === 'check' ? null : 'check')}
+        icon={BookOpen}
+        label={text.preview}
+        words={text.previewWord}
+        onClick={() => onScreen('preview')}
       />
-      <Menu
-        icon={FileText}
-        label={text.file}
+      <CheckButton
+        {...check}
+        isOpen={screen === 'check'}
+        onToggle={() => onScreen(screen === 'check' ? null : 'check')}
+      />
+      <MoreMenu
         items={[
           {
             name: text.importTextNow,
@@ -109,10 +126,16 @@ export function BookTools(props: Props) {
             disabled: readOnly || importer.progress !== null,
             onChoose: () => onScreen('compact'),
           },
+          ...help.items,
+          history,
         ]}
       />
-      <HelpMenu readOnly={readOnly} />
-      <Button kind="primary" title={text.exportKey} onClick={() => onScreen('export')}>
+      {help.screens}
+      <Button
+        kind={isUnstarted(book) ? 'plain' : 'primary'}
+        title={text.exportKey}
+        onClick={() => onScreen('export')}
+      >
         <Share aria-hidden className="icon" />
         {text.export}
       </Button>

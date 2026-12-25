@@ -1,18 +1,17 @@
 import {
-  ArrowDownNarrowWide,
-  ArrowUpNarrowWide,
+  ArrowDownUp,
+  Ellipsis,
   EyeOff,
-  Folder,
   FolderPlus,
   Heart,
   ImageDown,
-  ImagePlus,
   Images,
   ListFilter,
   Maximize2,
   Minimize2,
-  Smartphone,
+  Plus,
   Trash2,
+  ZoomIn,
 } from 'lucide-react'
 import {
   type DragEvent,
@@ -34,8 +33,8 @@ import { text } from '../text.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
-import { EmptyState } from '../ui/EmptyState.tsx'
 import { Field } from '../ui/Field.tsx'
+import { Flyout } from '../ui/Flyout.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
 import { Menu } from '../ui/Menu.tsx'
 import { Select } from '../ui/Select.tsx'
@@ -45,8 +44,9 @@ import { FilterPanel } from './FilterPanel.tsx'
 import { LargePreview } from './LargePreview.tsx'
 import './Library.css'
 import { type GridHandle, PhotoGrid } from './PhotoGrid.tsx'
-import { everything, filterCount, selectPhotos, type Sort, usesOf } from './select.ts'
+import { everything, filterCount, type Filters, selectPhotos, type Sort, usesOf } from './select.ts'
 
+type PickEvent = Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'detail'>
 type Props = {
   editor: Editor
   onShowPage: (pageId: Id) => void
@@ -55,6 +55,7 @@ type Props = {
 }
 
 const none: ReadonlySet<Id> = new Set()
+const quickFilters = ['all', 'unused', 'best'] as const
 
 export function Library({ editor, suggested = null, onShowPage, onPlace }: Props) {
   const { readOnly, importer, google, sources, selection } = useBook()
@@ -63,7 +64,6 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const [filters, setFilters] = useState(everything)
   const [applied, setApplied] = useState<ReadonlySet<Id> | null>(null)
   const [sort, setSort] = useState<Sort>({ by: 'taken', descending: false })
-  const [filtering, setFiltering] = useState(false)
   const [full, setFull] = useState(false)
   const [onPhone, setOnPhone] = useState(false)
   const [selected, setSelected] = useState(none)
@@ -105,8 +105,10 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const current = shown[at]
   const [changedId] = sources.changed
   const changedPhoto = changedId && photos[changedId]
-  const latest = useRef({ shown, selected: chosenIds, active, uses })
-  latest.current = { shown, selected: chosenIds, active, uses }
+  const canDecide = Boolean(changedPhoto) && !readOnly
+  const facts = { shown, selected: chosenIds, active, uses, onPlace, canPlace: !readOnly && !full }
+  const latest = useRef(facts)
+  latest.current = facts
   selection.current = chosenIds
 
   const pageName = (pageId: Id) => {
@@ -115,7 +117,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
     return pageId === cover.id ? text.cover : text.insideCover
   }
 
-  const pick = useCallback((id: Id, { shiftKey, ctrlKey }: MouseEvent | KeyboardEvent) => {
+  const pick = useCallback((id: Id, { shiftKey, ctrlKey, detail }: PickEvent) => {
     const now = latest.current
     const from = now.shown.findIndex((photo) => photo.id === now.active)
     const to = now.shown.findIndex((photo) => photo.id === id)
@@ -126,7 +128,10 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
       const next = new Set(now.selected)
       if (!next.delete(id)) next.add(id)
       setSelected(next)
-    } else setSelected(new Set([id]))
+    } else {
+      setSelected(new Set([id]))
+      if (now.canPlace && detail === 1) now.onPlace([id])
+    }
     setActive(id)
   }, [])
 
@@ -190,24 +195,25 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
     const target = Math.max(0, Math.min(index, shown.length - 1))
     const photo = shown[target]
     if (!photo) return
-    if (event) pick(photo.id, { ...event, ctrlKey: false })
+    if (event) pick(photo.id, { shiftKey: event.shiftKey, ctrlKey: false, detail: 0 })
     else setActive(photo.id)
     grid.current?.reveal(target)
   }
 
   function press(event: KeyboardEvent): void {
-    const columns = grid.current?.columns ?? 1
+    const beside = (step: number) => grid.current?.besides(at, step) ?? 0
     const targets: Record<string, number> = {
       ArrowLeft: at - 1,
       ArrowRight: at + 1,
-      ArrowUp: at - columns,
-      ArrowDown: at < 0 ? 0 : at + columns,
+      ArrowUp: beside(-1),
+      ArrowDown: beside(1),
       Home: 0,
       End: shown.length - 1,
     }
     const target = targets[event.key]
     const list = chosen.length ? chosen : current ? [current] : []
     if (target !== undefined) moveTo(target, event)
+    else if (event.key === 'Enter' && list.length && !readOnly) onPlace(list.map(({ id }) => id))
     else if (event.key === ' ') setPreviewing(Boolean(current))
     else if (event.key === 'Delete') askToRemove(list)
     else if (event.key === 'a' && event.ctrlKey) setSelected(new Set(shown.map(({ id }) => id)))
@@ -246,133 +252,152 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
     ])
   }
 
-  const toolbar = (
-    <div className="library-bar">
-      <IconButton
-        icon={ImagePlus}
-        label={text.addPhotos}
-        disabled={readOnly}
-        onClick={() => void importer.choose('files')}
-      />
-      <IconButton
-        icon={FolderPlus}
-        label={text.addFolder}
-        disabled={readOnly}
-        onClick={() => void importer.choose('folder')}
-      />
-      <IconButton
-        icon={Images}
-        label={words.add}
-        disabled={readOnly || google.stage !== null}
-        onClick={() => void google.add()}
-      />
-      <IconButton
-        icon={Smartphone}
-        label={phoneWords.add}
-        disabled={readOnly}
-        onClick={() => setOnPhone(true)}
-      />
-      <span className="library-end">
-        <IconButton
-          icon={ListFilter}
-          label={filtersOn ? text.filtersOn(filtersOn) : text.filter}
-          aria-expanded={filtering}
-          aria-pressed={filtersOn > 0}
-          onClick={() => setFiltering(!filtering)}
-        />
-        <IconButton
-          icon={full ? Minimize2 : Maximize2}
-          label={full ? text.shrink : text.expand}
-          onClick={() => setFull(!full)}
-        />
-      </span>
-    </div>
-  )
+  const setFilter = (changes: Partial<Filters>) => setFilters((old) => ({ ...old, ...changes }))
+  const quick = filters.best ? 'best' : filters.use === 'unused' ? 'unused' : 'all'
 
   return (
-    <section className={full ? 'library library-full' : 'library'} aria-label={text.photos}>
-      {toolbar}
-      {total === 0 ? (
-        <EmptyState message={text.noPhotos}>
-          <Button kind="primary" disabled={readOnly} onClick={() => void importer.choose('files')}>
+    <section
+      className={full ? 'shelf-row library library-full' : 'shelf-row library'}
+      aria-label={text.photos}
+    >
+      <div className="shelf-lead">
+        <div>
+          <Button kind="quiet" disabled={readOnly} onClick={() => void importer.choose('files')}>
+            <Plus aria-hidden className="icon" />
             {text.addPhotos}
           </Button>
-          <Button disabled={readOnly} onClick={() => void importer.choose('folder')}>
-            {text.addFolder}
-          </Button>
-          <Button disabled={readOnly || google.stage !== null} onClick={() => void google.add()}>
-            {words.add}
-          </Button>
-          <Button disabled={readOnly} onClick={() => setOnPhone(true)}>
-            {phoneWords.add}
-          </Button>
-        </EmptyState>
-      ) : (
-        <>
-          <Albums
-            albums={albums}
-            total={total}
-            chosen={filters.albumId}
-            readOnly={readOnly}
-            editor={editor}
-            onChoose={(albumId) => setFilters((old) => ({ ...old, albumId }))}
+          <IconButton
+            icon={Images}
+            label={words.add}
+            words={words.short}
+            disabled={readOnly || google.stage !== null}
+            onClick={() => void google.add()}
           />
-          <div className="library-bar library-find">
-            <Field
-              label={text.search}
-              placeholder={text.search}
-              title={text.searchHint}
-              type="search"
-              value={filters.search}
-              onChange={({ target }) => setFilters((old) => ({ ...old, search: target.value }))}
+          <Menu
+            icon={Ellipsis}
+            label={text.morePhotos}
+            disabled={readOnly}
+            items={[
+              { name: text.addFolder, onChoose: () => void importer.choose('folder') },
+              { name: phoneWords.add, onChoose: () => setOnPhone(true) },
+            ]}
+          />
+        </div>
+        {total > 0 && (
+          <div>
+            <div className="choices" role="group" aria-label={text.show}>
+              {quickFilters.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={key === quick}
+                  onClick={() =>
+                    setFilter({ use: key === 'unused' ? 'unused' : 'any', best: key === 'best' })
+                  }
+                >
+                  {text.quickFilters[key]}
+                </button>
+              ))}
+            </div>
+            <Albums
+              albums={albums}
+              total={total}
+              chosen={filters.albumId}
+              readOnly={readOnly}
+              editor={editor}
+              onChoose={(albumId) => setFilter({ albumId })}
             />
-            <Select
-              label={text.sortBy}
-              value={sort.by}
-              options={Object.entries(text.sorts) as [Sort['by'], string][]}
-              onChange={(by) => setSort({ ...sort, by })}
-            />
+            <Flyout icon={ArrowDownUp} label={text.sort}>
+              <Select
+                label={text.sortBy}
+                value={sort.by}
+                options={Object.entries(text.sorts) as [Sort['by'], string][]}
+                onChange={(by) => setSort({ ...sort, by })}
+              />
+              <Select
+                label={text.order}
+                value={sort.descending ? 'descending' : 'ascending'}
+                options={Object.entries(text.orders) as ['ascending' | 'descending', string][]}
+                onChange={(order) => setSort({ ...sort, descending: order === 'descending' })}
+              />
+            </Flyout>
+            <Flyout
+              icon={ListFilter}
+              label={filtersOn ? text.filtersOn(filtersOn) : text.filter}
+              isOn={filtersOn > 0 || filters.search !== ''}
+            >
+              <Field
+                label={text.search}
+                title={text.searchHint}
+                type="search"
+                value={filters.search}
+                onChange={({ target }) => setFilter({ search: target.value })}
+              />
+              <FilterPanel filters={filters} analyzed={analyzed} onChange={setFilter} />
+            </Flyout>
             <IconButton
-              icon={sort.descending ? ArrowDownNarrowWide : ArrowUpNarrowWide}
-              label={sort.descending ? text.descending : text.ascending}
-              onClick={() => setSort({ ...sort, descending: !sort.descending })}
+              icon={full ? Minimize2 : Maximize2}
+              label={full ? text.shrink : text.expand}
+              onClick={() => setFull(!full)}
             />
           </div>
-          {filtering && (
-            <FilterPanel
-              filters={filters}
-              analyzed={analyzed}
-              onChange={(changes) => setFilters((old) => ({ ...old, ...changes }))}
-            />
+        )}
+      </div>
+      {total === 0 ? (
+        <p className="hint shelf-hint">{text.noPhotos}</p>
+      ) : shown.length ? (
+        <PhotoGrid
+          handle={grid}
+          photos={shown}
+          isLarge={full}
+          uses={uses}
+          selected={selected}
+          active={active}
+          onKeyDown={press}
+          onPick={pick}
+          onOpen={open}
+          onDrag={drag}
+          onShowUse={showUse}
+        />
+      ) : (
+        <div className="shelf-hint">
+          <p className="hint">{text.noMatches}</p>
+          <Button onClick={() => setFilters({ ...everything, albumId: filters.albumId })}>
+            {text.clearFilters}
+          </Button>
+        </div>
+      )}
+      {(sources.missing.size > 0 || sources.unchecked.size > 0 || note || canDecide) && (
+        <div className="photo-notes">
+          {sources.missing.size > 0 && (
+            <Banner kind="warn" message={text.missingSources(sources.missing.size)}>
+              {!readOnly && <Button onClick={() => void find()}>{text.findPhotos}</Button>}
+            </Banner>
           )}
-          {shown.length ? (
-            <PhotoGrid
-              handle={grid}
-              photos={shown}
-              uses={uses}
-              selected={selected}
-              active={active}
-              onKeyDown={press}
-              onPick={pick}
-              onOpen={open}
-              onDrag={drag}
-              onShowUse={showUse}
-            />
-          ) : (
-            <EmptyState message={text.noMatches}>
-              <Button onClick={() => setFilters({ ...everything, albumId: filters.albumId })}>
-                {text.clearFilters}
-              </Button>
-            </EmptyState>
+          {sources.unchecked.size > 0 && (
+            <Banner kind="info" message={text.uncheckedSources(sources.unchecked.size)}>
+              {!readOnly && <Button onClick={() => void find()}>{text.lookForPhotos}</Button>}
+            </Banner>
           )}
-        </>
+          {note && (
+            <Banner kind="info" message={note}>
+              <Button onClick={() => setNote(null)}>{text.gotIt}</Button>
+            </Banner>
+          )}
+          {canDecide && (
+            <Banner kind="warn" message={text.changedPhotos(sources.changed.size)}>
+              <Button onClick={() => setDeciding(true)}>{text.decide}</Button>
+            </Banner>
+          )}
+        </div>
       )}
       {chosen.length > 0 && !readOnly && (
-        <div className="library-bar library-chosen">
+        <div className="photo-actions" role="group" aria-label={text.forChosen}>
           <span>{text.selected(chosen.length)}</span>
           <IconButton
             icon={ImageDown}
             label={text.placeOnPage}
+            words={text.placeWord}
             onClick={() => onPlace(chosen.map(({ id }) => id))}
           />
           <IconButton
@@ -381,14 +406,9 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
             aria-pressed={chosen.every(({ favorite }) => favorite)}
             onClick={() => flip(chosen, 'favorite', text.favorite)}
           />
-          <IconButton
-            icon={EyeOff}
-            label={text.hide}
-            onClick={() => flip(chosen, 'hidden', text.hide)}
-          />
           {(albumItems.length > 0 || inAlbum) && (
             <Menu
-              icon={Folder}
+              icon={FolderPlus}
               label={text.addToAlbum}
               items={[
                 ...albumItems,
@@ -396,28 +416,18 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
               ]}
             />
           )}
+          <IconButton
+            icon={ZoomIn}
+            label={text.largeView}
+            onClick={() => open((current ?? chosen[0]!).id)}
+          />
+          <IconButton
+            icon={EyeOff}
+            label={text.hide}
+            onClick={() => flip(chosen, 'hidden', text.hide)}
+          />
           <IconButton icon={Trash2} label={text.removePhotos} onClick={() => askToRemove(chosen)} />
         </div>
-      )}
-      {sources.missing.size > 0 && (
-        <Banner kind="warn" message={text.missingSources(sources.missing.size)}>
-          {!readOnly && <Button onClick={() => void find()}>{text.findPhotos}</Button>}
-        </Banner>
-      )}
-      {sources.unchecked.size > 0 && (
-        <Banner kind="info" message={text.uncheckedSources(sources.unchecked.size)}>
-          {!readOnly && <Button onClick={() => void find()}>{text.lookForPhotos}</Button>}
-        </Banner>
-      )}
-      {note && (
-        <Banner kind="info" message={note}>
-          <Button onClick={() => setNote(null)}>{text.gotIt}</Button>
-        </Banner>
-      )}
-      {changedPhoto && !readOnly && (
-        <Banner kind="warn" message={text.changedPhotos(sources.changed.size)}>
-          <Button onClick={() => setDeciding(true)}>{text.decide}</Button>
-        </Banner>
       )}
       {onPhone && <PhoneDialog onClose={() => setOnPhone(false)} />}
       {previewing && current && (

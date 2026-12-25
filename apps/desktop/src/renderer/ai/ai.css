@@ -1,8 +1,14 @@
+.panel:has(.ai .field) {
+  min-height: min(var(--tall-strip), 40vh);
+}
+
 .ai {
   display: grid;
   flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--flyout-width) * 0.7), 1fr));
   align-content: start;
-  gap: var(--space-3);
+  align-items: end;
+  gap: var(--space-3) var(--space-4);
   min-height: 0;
   padding: var(--space-3);
   overflow-y: auto;
@@ -41,6 +47,14 @@
   min-width: 0;
 }
 
+.ai > :is(.ai-group, .ai-help, .banner, p) {
+  grid-column: 1 / -1;
+}
+
+.ai > :has(textarea) {
+  align-self: start;
+}
+
 .ai-row {
   display: flex;
   flex-wrap: wrap;
@@ -57,7 +71,8 @@
 
 .ai-list {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--flyout-width) * 0.9), 1fr));
+  gap: var(--space-3) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;

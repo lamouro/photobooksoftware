@@ -108,6 +108,7 @@ export const words = {
   pasted,
   stages,
   add: 'Add from Google Photos',
+  short: 'Google Photos',
   title: 'Set up Google Photos',
   about:
     'Pick photos in Google Photos and they are copied into your book. This needs a free Google key that you make once.',

@@ -1,7 +1,6 @@
 import {
   addSpread,
   type Command,
-  coverSpread,
   deleteSpread,
   duplicateSpread,
   type Id,
@@ -15,8 +14,17 @@ import {
   swapSides,
 } from '@photobook/core'
 import { withCover } from '@photobook/layouts'
-import { Bookmark, ChevronDown, ChevronUp, Ellipsis, Lock, StickyNote } from 'lucide-react'
+import {
+  Bookmark,
+  Ellipsis,
+  Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  StickyNote,
+} from 'lucide-react'
 import { type DragEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '../../ui/Button.tsx'
 import { IconButton } from '../../ui/IconButton.tsx'
 import { Menu } from '../../ui/Menu.tsx'
 import { commitCover, type Desk } from '../design/desk.ts'
@@ -41,22 +49,23 @@ type SpreadProps = {
   onDrop: (from: number, mark: Mark) => void
 }
 
-function sideAt({ clientX, currentTarget }: DragEvent): Mark {
-  const { left, width } = currentTarget.getBoundingClientRect()
-  return clientX < left + width / 2 ? 'before' : 'after'
+function sideAt({ clientY, currentTarget }: DragEvent): Mark {
+  const { top, height } = currentTarget.getBoundingClientRect()
+  return clientY < top + height / 2 ? 'before' : 'after'
 }
 
 function SpreadButton(props: SpreadProps) {
   const { index, sessionId, isCurrent, isTall, mark, onOpen, onMark, onDrop } = props
   const scene = useStable(props.scene)
   const make = useCallback(() => scene, [scene])
-  const button = useRef<HTMLButtonElement>(null)
   const { book } = props.scene
   const pages = spreadPages(props.scene.spread)
   const chapter = book.chapters.find(({ startPageId }) =>
     pages.some(({ id }) => id === startPageId),
   )
   const hasNote = book.notes.some(({ pageId }) => pages.some(({ id }) => id === pageId))
+  const { left, right } = props.scene.spread
+  const side = left && right ? 'both' : left ? 'left' : 'right'
   const isLocked = pages.some(({ locked }) => locked)
   const details = [
     ...(chapter ? [text.hasChapter(chapter.name)] : []),
@@ -64,29 +73,24 @@ function SpreadButton(props: SpreadProps) {
     ...(isLocked ? [text.isLocked] : []),
   ].join(', ')
 
-  useEffect(() => {
-    if (isCurrent) button.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [isCurrent])
-
   return (
     <button
-      ref={button}
       type="button"
-      className="strip-page"
-      aria-label={index < 0 ? text.cover : shared.pages(pages)}
+      className={`strip-page strip-${side}`}
+      aria-label={shared.pages(pages)}
       aria-current={isCurrent ? 'page' : undefined}
       title={details || undefined}
       data-drop={mark}
       draggable={isWholeSpread(props.scene.spread)}
       onDragStart={(event) => event.dataTransfer.setData(dragType, String(index))}
       onDragOver={(event) => {
-        if (index < 0 || !event.dataTransfer.types.includes(dragType)) return
+        if (!event.dataTransfer.types.includes(dragType)) return
         event.preventDefault()
         onMark(sideAt(event))
       }}
       onDragLeave={() => onMark(null)}
       onDrop={(event) => {
-        if (index < 0 || !event.dataTransfer.types.includes(dragType)) return
+        if (!event.dataTransfer.types.includes(dragType)) return
         event.preventDefault()
         onDrop(Number(event.dataTransfer.getData(dragType)), sideAt(event))
       }}
@@ -94,11 +98,11 @@ function SpreadButton(props: SpreadProps) {
     >
       {isTall && (
         <span className="strip-picture">
-          <ScenePicture make={make} sessionId={sessionId} shape={shapeOf(scene)} size="strip" />
+          <ScenePicture make={make} sessionId={sessionId} shape={shapeOf(scene)} size="page" />
         </span>
       )}
       <span className="strip-name">
-        {index < 0 ? text.cover : shared.shortPages(pages)}
+        {shared.shortPages(pages)}
         {isLocked && <Lock aria-hidden className="icon" />}
         {hasNote && <StickyNote aria-hidden className="icon" />}
         {chapter && <Bookmark aria-hidden className="icon" />}
@@ -113,10 +117,19 @@ export function PageStrip({ desk }: Props) {
   const { book, spread, spreadIndex, sessionId, readOnly, commit, open, tell } = desk
   const [isTall, setTall] = useState(true)
   const [mark, setMark] = useState<{ index: number; side: Mark } | null>(null)
+  const nav = useRef<HTMLElement>(null)
   const spreads = spreadsOf(book)
   const last = spreads.length - 1
   const isWhole = isWholeSpread(spread)
   const { least } = pageLimits(book.spec)
+  useEffect(() => {
+    const showCurrent = () =>
+      nav.current?.children[spreadIndex]?.scrollIntoView({ block: 'nearest' })
+    const watcher = new ResizeObserver(showCurrent)
+    if (nav.current) watcher.observe(nav.current)
+    return () => watcher.disconnect()
+  }, [spreadIndex])
+
   const change = (commands: Command[], name: string, next: number) => {
     if (!commands.length) return
     if (commitCover(desk, withCover(book, commands), name)) open(next)
@@ -154,9 +167,23 @@ export function PageStrip({ desk }: Props) {
 
   return (
     <div className={isTall ? 'strip' : 'strip strip-short'}>
-      {!book.wall && button(coverSpread(book), -1)}
-      <nav aria-label={text.strip}>{spreads.map(button)}</nav>
-      <div className="strip-tools">
+      <div className="strip-head">
+        {!book.wall && (
+          <Button
+            kind="quiet"
+            aria-current={spreadIndex < 0 ? 'page' : undefined}
+            onClick={() => open(-1)}
+          >
+            {text.cover}
+          </Button>
+        )}
+        <Button
+          kind="quiet"
+          aria-current={spreadIndex < 0 ? undefined : 'page'}
+          onClick={() => open(Math.max(0, spreadIndex))}
+        >
+          {text.strip}
+        </Button>
         <Menu
           icon={Ellipsis}
           label={text.actions}
@@ -223,8 +250,22 @@ export function PageStrip({ desk }: Props) {
             },
           ]}
         />
+      </div>
+      <nav ref={nav} aria-label={text.strip}>
+        {spreads.map(button)}
+      </nav>
+      <div className="strip-foot">
+        {!book.wall && (
+          <IconButton
+            icon={Plus}
+            label={text.addEnd}
+            words={text.steps.add}
+            disabled={readOnly}
+            onClick={() => add(last)}
+          />
+        )}
         <IconButton
-          icon={isTall ? ChevronDown : ChevronUp}
+          icon={isTall ? PanelLeftClose : PanelLeftOpen}
           label={isTall ? text.collapse : text.expand}
           onClick={() => setTall(!isTall)}
         />

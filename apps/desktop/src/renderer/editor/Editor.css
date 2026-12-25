@@ -8,32 +8,43 @@
 .top-bar,
 .status-bar {
   display: flex;
-  flex-wrap: wrap;
   flex: none;
+  box-sizing: border-box;
   gap: var(--space-2);
   align-items: center;
-  padding: var(--space-1) var(--space-2);
+  padding-inline: var(--space-2);
   background: var(--surface-2);
 }
 
 .top-bar {
+  height: var(--top-bar);
   border-bottom: 1px solid var(--line);
 }
 
+.top-bar h1,
+.top-bar output,
+.status-bar {
+  white-space: nowrap;
+}
+
 .top-bar h1 {
-  flex: 100 1 4em;
+  flex: 0 1 auto;
   overflow: hidden;
-  max-width: max-content;
+  min-width: 0;
   margin: 0;
   font-size: var(--type-15);
   font-weight: 600;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .status-bar {
+  height: var(--status-bar);
   border-top: 1px solid var(--line);
-  white-space: nowrap;
+}
+
+.status-bar .icon-button,
+.status-bar .button {
+  height: var(--status-control);
 }
 
 .space {
@@ -67,7 +78,21 @@
   min-height: 0;
 }
 
+.editor-work {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.editor-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .editor-center {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -126,11 +151,26 @@
 }
 
 .settings-panel {
-  box-sizing: border-box;
-  width: var(--panel-width);
   overflow-y: auto;
-  border-inline-start: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: var(--type-15);
+  font-weight: 600;
 }
 
 .section {
@@ -161,10 +201,6 @@
 .hint {
   margin: 0;
   color: var(--text-2);
-}
-
-.tab-panel > .hint {
-  padding: var(--space-3);
 }
 
 .buttons {
@@ -225,8 +261,11 @@
   display: flex;
   flex: none;
   flex-direction: column;
+  box-sizing: border-box;
   width: var(--panel-width);
   min-height: 0;
+  border-inline-start: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .editor-side > * {
@@ -237,6 +276,5 @@
 .editor-side > search {
   flex: 0 1 auto;
   overflow-y: auto;
-  border-inline-start: 1px solid var(--line);
-  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }

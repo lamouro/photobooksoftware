@@ -15,7 +15,6 @@ import {
   type Editor as BookEditor,
   type EditOptions,
   type FieldName,
-  fillWith,
   fitView,
   freePasteStep,
   fullSize,
@@ -36,6 +35,7 @@ import {
   safeBox,
   type Spread,
   pageUnder,
+  type PageObject,
   spreadAt,
   spreadIndexOf,
   spreadPages,
@@ -57,8 +57,7 @@ import {
   growToFit,
   shrinkToFit,
 } from '@photobook/layouts'
-import { captionFields, pageFields } from '@photobook/render'
-import { replaceText, type TextMatch, wholeRange } from '@photobook/text'
+import { replaceText, setStyle, type TextMatch, wholeRange } from '@photobook/text'
 import {
   type ReactNode,
   useCallback,
@@ -71,52 +70,49 @@ import {
 import { photoAddress } from '../book/address.ts'
 import { fonts } from '../fonts.ts'
 import { PrinterDialog } from '../setup/PrinterDialog.tsx'
-import { type Actions, ArrangePanel } from './ArrangePanel.tsx'
+import type { Actions } from './ArrangePanel.tsx'
 import { Canvas, type Cropping, type Size } from './Canvas.tsx'
 import { clipType, readClip } from './clip.ts'
 import './Editor.css'
-import { FramePanel } from './FramePanel.tsx'
 import { movable, objectsOn } from './gestures.ts'
 import { LayersPanel } from './LayersPanel.tsx'
 import { describeObjects } from './names.ts'
 import { PagePanel } from './PagePanel.tsx'
+import { PageTools } from './PageTools.tsx'
+import { SelectionPanel } from './SelectionPanel.tsx'
+import { Shelf, type ShelfTab } from './Shelf.tsx'
 import { BackgroundsPanel } from './design/BackgroundsPanel.tsx'
-import { CoverPanel } from './design/CoverPanel.tsx'
 import { commitCover, type Desk } from './design/desk.ts'
 import { LayoutsPanel } from './design/LayoutsPanel.tsx'
 import { text as designText } from './design/text.ts'
 import { ThemesPanel } from './design/ThemesPanel.tsx'
 import { Tray } from './design/Tray.tsx'
-import { PageSettings } from './pages/PageSettings.tsx'
 import { PageStrip } from './pages/PageStrip.tsx'
 import { useLive } from './preview.ts'
 import { useFonts } from './resources.ts'
 import { type EditorSettings, tidySettings } from './settings.ts'
 import { StatusBar } from './StatusBar.tsx'
 import { text } from './text.ts'
-import { BookPanel } from './text/BookPanel.tsx'
 import { FindPanel } from './text/FindPanel.tsx'
 import { formattingOf } from './text/formatting.ts'
-import { LinkPanel } from './text/LinkPanel.tsx'
-import { LinePanel, ShapePanel } from './text/ShapePanel.tsx'
-import { StylesPanel } from './text/StylesPanel.tsx'
+import { StyleCards } from './text/StyleCards.tsx'
+import { StylePanel } from './text/StylePanel.tsx'
 import { TextBar } from './text/TextBar.tsx'
-import { TextPanel } from './text/TextPanel.tsx'
 import { focusText } from './text/TypingLayer.tsx'
 import { useTyping } from './text/useTyping.ts'
 import { words } from './text/words.ts'
-import { TopBar } from './TopBar.tsx'
+import { MoreMenu, TopBar } from './TopBar.tsx'
+import { dropUse } from '../library/dragging.ts'
 import { Message, Messages } from '../ui/Messages.tsx'
-import { Panel } from '../ui/Panel.tsx'
-import { Tabs } from '../ui/Tabs.tsx'
+import type { MenuItem } from '../ui/Menu.tsx'
 
 type StepName = keyof typeof text.steps
-type Tab = { name: string; content: ReactNode }
 type EditorTools = {
   pageIds: Id[]
   place: (photoIds: Id[]) => void
   showPage: (pageId: Id, objectId?: Id | null) => void
   enterSize: () => void
+  history: MenuItem
 }
 type Props = {
   editor: BookEditor
@@ -125,11 +121,11 @@ type Props = {
   readOnly?: boolean
   renderLibrary: (tools: EditorTools) => ReactNode
   onFiles: (files: FileList) => Promise<Id[]>
-  renderTabs?: (tools: EditorTools) => Tab[]
+  renderTabs?: (tools: EditorTools) => ShelfTab[]
   tabsKey?: number
   renderActions?: (tools: EditorTools) => ReactNode
   renderSide?: (tools: EditorTools) => ReactNode
-  status?: ReactNode
+  start?: ReactNode
   onHome?: () => void
 }
 
@@ -148,6 +144,9 @@ const arrows: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
 }
 
+const isEmpty = (object: PageObject) =>
+  object.kind === 'photo' && !object.photoId && !object.locked && !object.hidden
+
 export function Editor({
   editor,
   sessionId,
@@ -159,7 +158,7 @@ export function Editor({
   tabsKey = 0,
   renderActions,
   renderSide,
-  status: moreStatus,
+  start,
   onHome,
 }: Props) {
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
@@ -178,8 +177,12 @@ export function Editor({
   const [guidesToggled, setGuidesToggled] = useState(false)
   const [trimmed, setTrimmed] = useState(false)
   const [precise, setPrecise] = useState(false)
+  const [areSettingsOpen, setSettingsOpen] = useState(false)
+  const [styleId, setStyleId] = useState<Id | null>(null)
+  const [isPressed, setPressed] = useState(false)
+  const [isSideShown, setSideShown] = useState(false)
   const [guidesForAll, setGuidesForAll] = useState(false)
-  const [panelShown, setPanelShown] = useState(true)
+  const [shelfShown, setShelfShown] = useState(true)
   const [styleClip, setStyleClip] = useState<StyleClip | null>(null)
   const [lostPhotos, setLostPhotos] = useState(0)
   const [isMeasuring, setMeasuring] = useState(false)
@@ -187,7 +190,8 @@ export function Editor({
   const [isFinding, setFinding] = useState(false)
   const drawable = useFonts(book)
   const live = useLive()
-  const guidesShown = settings.showGuides !== guidesToggled
+  const [lastPlaced, setLastPlaced] = useState('')
+  const guidesShown = (precise && settings.showGuides) !== guidesToggled
 
   const scene = { book, spread }
   const pages = spreadPages(spread)
@@ -238,8 +242,6 @@ export function Editor({
     change(carryCaptions(objectsOn(scene), changes), name)
   const changeAll = (values: ObjectChanges[string], name: StepName, objects = chosen) =>
     change(Object.fromEntries(objects.map(({ id }) => [id, values])), name)
-  const changeFree = (values: ObjectChanges[string], name: string, slide?: string) =>
-    change(Object.fromEntries(free.map(({ id }) => [id, values])), name, slide)
 
   const typing = useTyping({
     book,
@@ -256,10 +258,6 @@ export function Editor({
     },
   })
   const formatting = formattingOf(book, free, typing, commit)
-  const freeTexts = free.filter((object) => object.kind === 'text')
-  const freeShapes = free.filter((object) => object.kind === 'shape')
-  const freeLines = free.filter((object) => object.kind === 'line')
-  const isAll = (some: unknown[]) => some.length > 0 && some.length === chosen.length
 
   function openSpread(index: number) {
     const last = spreadsOf(editor.state().history.book).length - 1
@@ -279,8 +277,16 @@ export function Editor({
     if (crop) change({ [crop.id]: { crop: crop.crop } }, 'crop')
     setCropping(null)
   }
-  function add(kind: NewKind) {
-    const { commands, ids } = addObject(book, spread, kind)
+  function add(kind: NewKind, at?: Point, style = 'body') {
+    const { commands: plain, ids } = addObject(book, spread, kind, at)
+    const commands = plain.map((command) =>
+      command.type === 'putStories'
+        ? {
+            ...command,
+            stories: command.stories.map((story) => setStyle(story, wholeRange(story), style)),
+          }
+        : command,
+    )
     if (commit(commands, text.added[kind], { ids }) && kind === 'text' && ids[0]) {
       typing.begin(ids[0], { isFresh: true })
     }
@@ -327,13 +333,21 @@ export function Editor({
     if (ids.length) commit(commands, 'place', { ids })
   }
   function place(photoIds: Id[]) {
-    const empty = objectsOn(scene).find(
-      (object) => object.kind === 'photo' && !object.photoId && !object.locked && !object.hidden,
-    )
-    const target = (freeFrames[0] ?? empty)?.id ?? null
-    const middle = center(safeBox(book, spread.right ?? pages[0]!))
-    const { commands, ids } = dropPhotos(book, spread, photoIds, middle, target)
-    commit(commands, 'place', { ids })
+    const isGoingOn = selection.length > 0 && selection.join() === lastPlaced
+    const empty = activePage.objects.find(isEmpty) ?? objectsOn(scene).find(isEmpty)
+    const target = ((isGoingOn ? null : freeFrames[0]) ?? empty)?.id ?? null
+    const at = center(safeBox(book, activePage))
+    const isTaken = () =>
+      objectsOn(scene).some((object) => {
+        const { x, y } = center(object)
+        return Math.hypot(x - at.x, y - at.y) < 1
+      })
+    while (isTaken()) {
+      at.x += pasteStep
+      at.y += pasteStep
+    }
+    const { commands, ids } = dropPhotos(book, spread, photoIds, at, target)
+    if (commit(commands, 'place', { ids })) setLastPlaced(ids.join())
   }
 
   async function paste(
@@ -474,7 +488,7 @@ export function Editor({
     '0': () => fitTo('spread'),
     '1': () => zoomTo(fullSize),
     ';': () => setGuidesToggled((isToggled) => !isToggled),
-    '\\': () => setPanelShown((isShown) => !isShown),
+    '\\': () => setShelfShown((isShown) => !isShown),
     f: () => setFinding(true),
   }
   const ctrlShiftKeys: Record<string, () => void> = {
@@ -544,7 +558,8 @@ export function Editor({
   }
 
   const press = useEffectEvent((event: KeyboardEvent) => {
-    const isElsewhere = document.querySelector('dialog[open], .menu:popover-open') !== null
+    const isElsewhere =
+      document.querySelector('dialog[open], .menu:popover-open, .flyout:popover-open') !== null
     const isCtrl = event.ctrlKey || event.metaKey
     const isHeld = isTyping(event.target) && !(isCtrl && worksInFields.test(event.key))
     if (isElsewhere || isHeld || event.defaultPrevented || event.altKey) return
@@ -597,6 +612,18 @@ export function Editor({
 
   const shownIds = pages.map(({ id }) => id).join(' ')
   const pageIds = useMemo(() => shownIds.split(' '), [shownIds])
+  const marked = (at: number, name: string) => ({
+    name: `${history.position === at ? '• ' : ''}${name}`,
+    onChoose: () => editor.jump(at),
+  })
+  const historyItem: MenuItem = {
+    name: text.history,
+    startsGroup: true,
+    items: [
+      marked(0, text.start),
+      ...history.steps.map(({ name }, index) => marked(index + 1, `${index + 1}. ${name}`)),
+    ].toReversed(),
+  }
   const tools: EditorTools = {
     pageIds,
     place,
@@ -605,6 +632,7 @@ export function Editor({
       if (objectId) select([objectId])
     },
     enterSize: () => setMeasuring(true),
+    history: historyItem,
   }
   const sidePanel = renderSide?.(tools)
   const desk: Desk = {
@@ -625,14 +653,35 @@ export function Editor({
     },
     tell: setRefusal,
   }
-  const leftTabs: [Tab, ...Tab[]] = [
+  const editedStyle = styleId ? book.styles[styleId] : undefined
+  const needsSide =
+    chosen.length > 0 || areSettingsOpen || isFinding || Boolean(sidePanel || editedStyle)
+  if (!isPressed && isSideShown !== needsSide) setSideShown(needsSide)
+  const tabs: [ShelfTab, ...ShelfTab[]] = [
     { name: text.photosTab, content: renderLibrary(tools) },
     { name: designText.tabs.layouts, content: <LayoutsPanel desk={desk} /> },
     { name: designText.tabs.themes, content: <ThemesPanel desk={desk} /> },
     { name: designText.tabs.backgrounds, content: <BackgroundsPanel desk={desk} /> },
     {
       name: words.stylesTab,
-      content: <StylesPanel book={book} precise={precise} onCommit={commit} />,
+      content: (
+        <StyleCards
+          book={book}
+          readOnly={readOnly}
+          onAdd={() => {
+            const style = { ...book.styles.body!, id: newId(), name: words.newStyle }
+            if (commit([{ type: 'putStyles', styles: [style] }], words.steps.newStyle))
+              setStyleId(style.id)
+          }}
+          onEdit={setStyleId}
+          onUse={(id) =>
+            formatting.count
+              ? formatting.chooseStyle(id)
+              : add('text', center(safeBox(book, activePage)), id)
+          }
+          onDrop={(id, at) => add('text', at, id)}
+        />
+      ),
     },
     ...(renderTabs?.(tools) ?? []),
   ]
@@ -642,227 +691,192 @@ export function Editor({
       <TopBar
         title={book.title}
         status={status}
-        history={history}
-        precise={precise}
-        actions={renderActions?.(tools)}
+        actions={renderActions ? renderActions(tools) : <MoreMenu items={[historyItem]} />}
         onHome={onHome}
-        onPanel={() => setPanelShown((isShown) => !isShown)}
-        onUndo={() => editor.undo()}
-        onRedo={() => editor.redo()}
-        onJump={(to) => editor.jump(to)}
-        onAdd={add}
-        onPrecise={setPrecise}
       />
+      <Shelf key={tabsKey} tabs={tabs} isOpen={shelfShown} onOpen={setShelfShown} />
       <div className="editor-middle">
-        {panelShown && (
-          <Panel label={text.leftPanel} resizeLabel={text.resizePanel}>
-            <Tabs key={tabsKey} label={text.leftPanel} tabs={leftTabs} />
-          </Panel>
-        )}
-        <main
-          className="editor-center"
-          onPointerDownCapture={({ target, clientX, currentTarget }) => {
-            if (!(target as Element).closest('.editor-canvas')) return
-            const x = clientX - currentTarget.getBoundingClientRect().left
-            setWantedPageId(pageUnder(spread, toSpread(view, { x, y: 0 }).x).id)
-          }}
-        >
-          <Canvas
-            book={book}
-            drawable={drawable}
-            typing={typing}
-            textKeys={{
-              onUndo: () => editor.undo(),
-              onRedo: () => editor.redo(),
-              onToggle: formatting.toggle,
-            }}
-            spread={spread}
-            view={view}
-            size={size}
-            selection={selection}
-            inside={inside}
-            cropping={crop}
-            settings={settings}
+        <div className="editor-work">
+          <PageTools
+            desk={desk}
+            history={history}
+            areSettingsOpen={areSettingsOpen}
             guidesShown={guidesShown}
-            precise={precise}
             trimmed={trimmed}
-            guidesForAll={guidesForAll}
-            live={live}
-            address={address}
-            onSize={setSize}
-            onView={setFreeView}
-            onSelect={select}
-            onCrop={setCropping}
-            onAcceptCrop={acceptCrop}
-            onCommit={(commands, name, ids) => commit(commands, name, ids ? { ids } : {})}
-            onDrop={drop}
-            onDropFiles={(files, at) => void dropFiles(files, at)}
-          >
-            <ul className="for-readers" aria-label={text.objects}>
-              {describeObjects(book, spread).map(({ id, words: name }) => (
-                <li key={id}>
-                  <button
-                    type="button"
-                    aria-pressed={selection.includes(id)}
-                    onFocus={() => select([id])}
-                    onClick={() => select([id])}
-                  >
-                    {name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Canvas>
-          {!crop && (
-            <TextBar
-              book={book}
-              typing={typing}
-              view={view}
-              live={live}
-              spread={spread}
-              size={size}
-              onShrink={() =>
-                fitText(
-                  (from, pageId, id) => shrinkToFit(from, pageId, fonts, (box) => box.id === id),
-                  words.steps.shrink,
-                )
-              }
-              onGrow={() => fitText(growToFit, words.steps.grow)}
-              onGoOn={() => continueText(continueOnNextPage, words.steps.goOn)}
-              onAddPages={() => continueText(addPagesUntilItFits, words.steps.addPages)}
-            />
-          )}
-          <Tray desk={desk} onPlace={place} />
-        </main>
-        <div className="editor-side">
-          {isFinding && (
-            <FindPanel
-              book={book}
-              onShow={showMatch}
-              onReplace={(commands, name) => {
-                commit(commands, name)
-                return editor.state().history.book
+            precise={precise}
+            onUndo={() => editor.undo()}
+            onRedo={() => editor.redo()}
+            onAdd={add}
+            onSettings={() => {
+              setStyleId(null)
+              setSettingsOpen(Boolean(editedStyle) || !areSettingsOpen)
+            }}
+            onGuides={ctrlKeys[';']!}
+            onTrimmed={plainKeys.w!}
+            onPrecise={() => setPrecise(!precise)}
+            onFit={fitTo}
+          />
+          <div className="editor-row">
+            <main
+              className="editor-center"
+              onPointerDownCapture={({ target, clientX, currentTarget }) => {
+                if (!(target as Element).closest('.editor-canvas')) return
+                setPressed(true)
+                const x = clientX - currentTarget.getBoundingClientRect().left
+                setWantedPageId(pageUnder(spread, toSpread(view, { x, y: 0 }).x).id)
               }}
-              onClose={() => setFinding(false)}
-            />
-          )}
-          {sidePanel}
-          <aside
-            className="settings-panel"
-            aria-label={text.settingsPanel}
-            hidden={Boolean(sidePanel)}
-          >
-            {chosen.length ? (
-              <>
-                {freeFrames.length > 0 && freeFrames.length === chosen.length && (
-                  <FramePanel
-                    book={book}
-                    spread={spread}
-                    frames={freeFrames}
-                    cropping={crop}
-                    address={address}
-                    onChange={(values, name, slide) =>
-                      change(
-                        Object.fromEntries(freeFrames.map((frame) => [frame.id, values(frame)])),
-                        name,
-                        slide,
-                      )
-                    }
-                    onCrop={setCropping}
-                    onAcceptCrop={acceptCrop}
-                    onFill={(area) => {
-                      const [frame] = freeFrames
-                      if (frame) commit(fillWith(book, spread, frame.id, area), 'fill')
-                    }}
-                  />
-                )}
-                {isAll(freeTexts) && (
-                  <TextPanel
-                    book={book}
-                    boxes={freeTexts}
-                    typing={typing}
-                    formatting={formatting}
-                    fields={{
-                      ...(homePage && pageFields(book, homePage)),
-                      ...(homePage && typing.box && captionFields(book, homePage, typing.box)),
-                    }}
-                    units={settings.units}
-                    precise={precise}
-                    onBox={(values, slide) => changeFree(values, words.steps.box, slide)}
-                    onField={addField}
-                    onEdit={() => typing.box && typing.begin(typing.box.id)}
-                  />
-                )}
-                {isAll(freeTexts) && !readOnly && (
-                  <LinkPanel book={book} boxes={freeTexts} typing={typing} onCommit={commit} />
-                )}
-                {isAll(freeShapes) && (
-                  <ShapePanel
-                    shapes={freeShapes}
-                    precise={precise}
-                    onChange={(values, slide) => changeFree(values, words.steps.shape, slide)}
-                  />
-                )}
-                {isAll(freeLines) && (
-                  <LinePanel
-                    lines={freeLines}
-                    onChange={(values, slide) => changeFree(values, words.steps.line, slide)}
-                  />
-                )}
-                {!crop && (
-                  <ArrangePanel
-                    book={book}
-                    page={homePage}
-                    objects={chosen}
-                    settings={settings}
-                    precise={precise}
-                    isStyleReady={chosen.some(({ kind }) => kind === styleClip?.kind)}
-                    actions={actions}
-                  />
-                )}
-              </>
-            ) : spreadIndex < 0 ? (
-              <CoverPanel desk={desk} onMeasure={() => setMeasuring(true)} />
-            ) : (
-              <>
-                <PagePanel
-                  book={book}
-                  spread={spread}
-                  settings={settings}
-                  precise={precise}
-                  guidesForAll={guidesForAll}
-                  onGuidesForAll={setGuidesForAll}
-                  onChange={(commands, slide) =>
-                    commit(commands, 'guide', slide ? { merge: { key: slide, pause: 1000 } } : {})
-                  }
-                  onMeasurements={() => setMeasuring(true)}
-                >
-                  <PageSettings desk={desk} />
-                </PagePanel>
-                <BookPanel
-                  book={book}
-                  onChange={(values, slide) =>
-                    commit([{ type: 'changeBook', values }], words.steps.book, {
-                      merge: { key: `book ${slide}`, pause: 1000 },
-                    })
-                  }
-                />
-              </>
-            )}
-            {precise && !crop && (
-              <LayersPanel
+              onPointerUp={() => setPressed(false)}
+              onPointerCancel={() => setPressed(false)}
+            >
+              <Canvas
                 book={book}
-                pages={pages}
+                drawable={drawable}
+                typing={typing}
+                textKeys={{
+                  onUndo: () => editor.undo(),
+                  onRedo: () => editor.redo(),
+                  onToggle: formatting.toggle,
+                }}
+                spread={spread}
+                view={view}
+                size={size}
                 selection={selection}
-                onSelect={(id) => select([id])}
-                onReorder={(page, id, step) => commit(reorder(page, [id], step), 'order')}
-                onChange={(id, values, name) => change({ [id]: values }, name)}
-              />
+                inside={inside}
+                cropping={crop}
+                settings={settings}
+                guidesShown={guidesShown}
+                precise={precise}
+                trimmed={trimmed}
+                guidesForAll={guidesForAll}
+                live={live}
+                address={address}
+                onSize={setSize}
+                onView={setFreeView}
+                onSelect={select}
+                onCrop={setCropping}
+                onAcceptCrop={acceptCrop}
+                onCommit={(commands, name, ids) => commit(commands, name, ids ? { ids } : {})}
+                onDrop={drop}
+                onUse={(at) => dropUse(pageUnder(spread, at.x).id, at)}
+                onDropFiles={(files, at) => void dropFiles(files, at)}
+              >
+                <ul className="for-readers" aria-label={text.objects}>
+                  {describeObjects(book, spread).map(({ id, words: name }) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-pressed={selection.includes(id)}
+                        onFocus={() => select([id])}
+                        onClick={() => select([id])}
+                      >
+                        {name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Canvas>
+              {!crop && (
+                <TextBar
+                  book={book}
+                  typing={typing}
+                  view={view}
+                  live={live}
+                  spread={spread}
+                  size={size}
+                  onShrink={() =>
+                    fitText(
+                      (from, pageId, id) =>
+                        shrinkToFit(from, pageId, fonts, (box) => box.id === id),
+                      words.steps.shrink,
+                    )
+                  }
+                  onGrow={() => fitText(growToFit, words.steps.grow)}
+                  onGoOn={() => continueText(continueOnNextPage, words.steps.goOn)}
+                  onAddPages={() => continueText(addPagesUntilItFits, words.steps.addPages)}
+                />
+              )}
+              {start}
+              <Tray desk={desk} onPlace={place} />
+            </main>
+            {isSideShown && (
+              <div className="editor-side">
+                {isFinding && (
+                  <FindPanel
+                    book={book}
+                    onShow={showMatch}
+                    onReplace={(commands, name) => {
+                      commit(commands, name)
+                      return editor.state().history.book
+                    }}
+                    onClose={() => setFinding(false)}
+                  />
+                )}
+                {sidePanel}
+                {editedStyle && (
+                  <StylePanel
+                    key={editedStyle.id}
+                    edited={editedStyle}
+                    precise={precise}
+                    onCommit={commit}
+                    onClose={() => setStyleId(null)}
+                  />
+                )}
+                {(!sidePanel || areSettingsOpen) && !editedStyle && (
+                  <aside
+                    className="settings-panel"
+                    aria-label={chosen.length ? text.settingsPanel : text.pageSettings}
+                  >
+                    {chosen.length ? (
+                      <SelectionPanel
+                        book={book}
+                        spread={spread}
+                        page={homePage}
+                        chosen={chosen}
+                        crop={crop}
+                        typing={typing}
+                        formatting={formatting}
+                        settings={settings}
+                        precise={precise}
+                        readOnly={readOnly}
+                        isStyleReady={chosen.some(({ kind }) => kind === styleClip?.kind)}
+                        actions={actions}
+                        address={address}
+                        onChange={change}
+                        onCommit={commit}
+                        onCrop={setCropping}
+                        onAcceptCrop={acceptCrop}
+                        onField={addField}
+                      />
+                    ) : (
+                      areSettingsOpen && (
+                        <PagePanel
+                          desk={desk}
+                          precise={precise}
+                          guidesForAll={guidesForAll}
+                          onGuidesForAll={setGuidesForAll}
+                          onMeasurements={() => setMeasuring(true)}
+                          onClose={() => setSettingsOpen(false)}
+                        />
+                      )
+                    )}
+                    {precise && !crop && (
+                      <LayersPanel
+                        book={book}
+                        pages={pages}
+                        selection={selection}
+                        onSelect={(id) => select([id])}
+                        onReorder={(page, id, step) => commit(reorder(page, [id], step), 'order')}
+                        onChange={(id, values, name) => change({ [id]: values }, name)}
+                      />
+                    )}
+                  </aside>
+                )}
+              </div>
             )}
-          </aside>
+          </div>
         </div>
+        <PageStrip desk={desk} />
       </div>
-      <PageStrip desk={desk} />
       <StatusBar
         book={book}
         spread={spread}
@@ -870,14 +884,8 @@ export function Editor({
         view={view}
         live={live}
         cropping={crop}
-        guidesShown={guidesShown}
-        trimmed={trimmed}
-        more={moreStatus}
         onTurn={(by) => openSpread(spreadIndex + by)}
         onScale={zoomTo}
-        onFit={fitTo}
-        onGuides={ctrlKeys[';']!}
-        onTrimmed={plainKeys.w!}
       />
       <Messages />
       {refusal && <Message kind="info" message={refusal} onClose={() => setRefusal(null)} />}

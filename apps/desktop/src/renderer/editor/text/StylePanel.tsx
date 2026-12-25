@@ -1,8 +1,8 @@
-import { type Book, type Command, type Id, startingStyles, type TextStyle } from '@photobook/core'
-import { ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
+import { type Command, startingStyles, type TextStyle } from '@photobook/core'
+import { X } from 'lucide-react'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
+import { IconButton } from '../../ui/IconButton.tsx'
 import { Section } from '../Section.tsx'
 import { focusNow } from './elements.ts'
 import { ParagraphFields, TextFields } from './LookFields.tsx'
@@ -10,46 +10,24 @@ import type { Commit } from './useTyping.ts'
 import { words } from './words.ts'
 import './text.css'
 
-type Props = { book: Book; precise: boolean; onCommit: Commit }
+type Props = { edited: TextStyle; precise: boolean; onCommit: Commit; onClose: () => void }
 
 const fixed = new Set(startingStyles().map(({ id }) => id))
 
-export function StylesPanel({ book, precise, onCommit }: Props) {
-  const [chosen, setChosen] = useState<Id | null>(null)
-  const style = chosen ? book.styles[chosen] : undefined
-  const styles = Object.values(book.styles)
-
-  if (!style) {
-    return (
-      <div className="text-styles">
-        <Section title={words.stylesTab}>
-          <p className="hint">{words.stylesHelp}</p>
-          <ul className="style-list">
-            {styles.map(({ id, name, text: { family, size } }) => (
-              <li key={id}>
-                <button type="button" onClick={() => setChosen(id)}>
-                  <strong>{name}</strong>
-                  <span className="hint">{words.styleSample(family, size)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      </div>
-    )
-  }
-
+export function StylePanel({ edited: style, precise, onCommit, onClose }: Props) {
   const change = (values: Partial<TextStyle>, slide?: string) => {
     const command: Command = { type: 'putStyles', styles: [{ ...style, ...values }] }
     const merge = slide && { key: `${slide} ${style.id}`, pause: 1000 }
     onCommit([command], words.steps.style, merge ? { merge } : {})
   }
   return (
-    <div className="text-styles">
-      <Section title={style.name}>
-        <Button kind="quiet" ref={focusNow} onClick={() => setChosen(null)}>
-          <ArrowLeft aria-hidden className="icon" /> {words.backToStyles}
-        </Button>
+    <aside className="settings-panel" aria-label={words.editStyle(style.name)}>
+      <header className="panel-head">
+        <h2>{style.name}</h2>
+        <IconButton icon={X} label={words.closeStyle} ref={focusNow} onClick={onClose} />
+      </header>
+      <Section title={words.style}>
+        <p className="hint">{words.stylesHelp}</p>
         <Field
           label={words.styleName}
           value={style.name}
@@ -73,7 +51,7 @@ export function StylesPanel({ book, precise, onCommit }: Props) {
         {!fixed.has(style.id) && (
           <Button
             onClick={() => {
-              setChosen(null)
+              onClose()
               onCommit(
                 [{ type: 'deleteStyle', styleId: style.id, replaceWith: 'body' }],
                 words.steps.deleteStyle,
@@ -84,6 +62,6 @@ export function StylesPanel({ book, precise, onCommit }: Props) {
           </Button>
         )}
       </Section>
-    </div>
+    </aside>
   )
 }

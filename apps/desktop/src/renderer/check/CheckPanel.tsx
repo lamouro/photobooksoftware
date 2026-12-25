@@ -1,7 +1,7 @@
 import type { Fix, Warning } from '@photobook/render/check'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 import './CheckPanel.css'
-import './WarningCount.css'
+import './tones.css'
 import { checkText as text } from './text.ts'
 import { Button } from '../ui/Button.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
