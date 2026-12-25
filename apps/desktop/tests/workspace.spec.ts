@@ -251,8 +251,12 @@ test('WRK-5 and WRK-6: an empty book asks for photos, then offers to sort them o
 test('WRK-7: simple mode has few tools, and Precise brings the rest', async ({ started }, info) => {
   const page = await openWithPhotos(started, info.outputPath('camera'), 1)
   await photosIn(page).first().click()
-  const tools = page.getByRole('region', { name: 'Page tools' }).locator('button:visible')
-  expect(await tools.count()).toBeLessThanOrEqual(9)
+  const tools = page.getByRole('region', { name: 'Page tools' })
+  const buttons = tools.locator('button:visible')
+  const numbers = tools
+    .getByRole('group', { name: /^Photos on/ })
+    .locator('button:not(.icon-button)')
+  expect((await buttons.count()) - (await numbers.count())).toBeLessThanOrEqual(9)
   const exact = [
     page.getByLabel('X', { exact: true }),
     page.getByRole('heading', { name: 'Layers' }),

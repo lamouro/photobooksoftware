@@ -49,7 +49,7 @@ test('a book is drafted from 40 photos, tried again and taken back', async ({ st
   await page.waitForTimeout(500)
   await capture(page, 'draft-4-inside')
 
-  await page.getByRole('button', { name: 'Try another' }).click()
+  await page.getByRole('button', { name: 'Try another', exact: true }).click()
   await expect(page.getByText('Version 2')).toBeVisible()
   await expect(page).toHaveTitle('Our summer – Saved')
   expect(readBook(bookPath(info, 'Our summer')).pages).not.toEqual(drafted.pages)
