@@ -158,3 +158,28 @@ Still open: AI and Google Photos in Settings, the sample book, the question abou
 - `apps/desktop/src/renderer/editor/ui/` holds copies of the shared controls. At the merge, point the imports to `../ui/` and delete the folder. Keep `key={index}` in `Menu`: with the name as the key, a menu whose names change on a click stays open.
 - App tests run the editor through `apps/desktop/tests/editor/harness.html`, built by the tests and never shipped. `desk.ts` opens a real book file in it.
 - Guides stay within 0.5 px of the drawn page from 10 to 800%. Dragging one of 16 photos gave 59 to 60 frames a second. When other work kept the 4 cores busy, up to 7 of 619 frames were slower than 30 a second, so the test allows 2%, which is looser than the target. A quiet machine and Windows have not been measured.
+
+## Export (M5), built and waiting for its audit: T-10 print PDF, T-11 Illustrator package
+
+The main process uses `@photobook/export`. Only the worker loads the rest. `packages/export/src/worker.ts` is bundled to `dist/app/export/worker.js`, with the color profiles and the Illustrator script beside it in `assets`.
+
+- `exportPrint(request)` writes `cover.pdf` and the pages file or files. `exportForIllustrator({ ...request, embedPhotos })` writes the package folder with those PDFs in it. Both work in a temporary folder inside `request.folder`, move the finished files at the end, and add " (2)" to a name that is taken.
+- `request` is `{ book, folder, parts, readPhoto, profile, signal, onProgress }`. From the main process, `parts` is `{ worker: join(import.meta.dirname, '../export/worker.js'), assets: '../export/assets', fonts: '../renderer/fonts' }`, both folders also joined to `import.meta.dirname`.
+- `readPhoto(fingerprint, 'original' | 'preview')` can be `session.photos.read`. Both kinds are needed, because the finished PDF is compared with the previews.
+- `profile` is `{ bytes, name }` for an ICC file the user picked. It has to be a version 2 CMYK printer profile, or the result is `failed` with `profile`.
+- The result is `done` with `paths`, `files` (quality and lowest density of each) and `coverLeftOut`, or `cancelled`, or `failed` with `missingPhoto`, `tooLarge`, `inspection`, `profile`, `full`, `cannotWrite` or `broken`. Words for the screen belong in the app.
+- Faded photos, shadows and photos with see-through parts become one opaque 300 DPI picture of everything beneath them. Text above stays text.
+- After writing, the PDF is read back with its own reader, drawn small and compared with the page description. A missing line, photo or color stops the export.
+- `coverSheet(book)` and `printedPageSheet(book, page)` in `packages/render` give the sizes with bleed. `openPicture(bytes, true)` in `packages/photos` keeps the photo's own color profile unconverted, for one-step conversion to print colors.
+- The Illustrator script is `packages/export/assets/illustrator.js`, written in ES3. The data line is plain ASCII. The tests parse it as ES3 and run it in a stand-in of the scripting objects.
+- fontkit reads a data file from its own folder in Node, so `scripts/bundle-app.ts` points `#binary-trie` to the copy with the data inside.
+
+Measured on the shared 4-core build machine, 12-megapixel photos filling 10 by 8 inch pages with bleed:
+
+| What | Time | Most memory | File |
+| --- | --- | --- | --- |
+| 40 full-photo pages | 40 s, 26 s of it writing | 712 MB, 348 MB of it the test program | 213 MB |
+| 440 full-photo pages, other work running | 448 s | 889 MB, 339 MB of it the test program | 2.34 GB |
+| 8 pages with a faded photo over the whole page | 21 s | 736 MB | not noted |
+
+Not tested: real Illustrator, Windows, a certified PDF/X preflight. Not built: the export window and its channel to the page (T-36), `order-notes.txt`, exporting a range of pages.

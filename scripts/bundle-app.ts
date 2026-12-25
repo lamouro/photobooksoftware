@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { cpSync, rmSync, writeFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { build, type InlineConfig } from 'vite'
 import { product } from '../packages/core/src/index.ts'
@@ -12,6 +13,9 @@ const node = (entry: string, folder: string, format: 'es' | 'cjs', file: string)
   configFile: false,
   logLevel: 'warn',
   publicDir: false,
+  resolve: {
+    alias: { '#binary-trie': resolve('node_modules/unicode-properties/binaryTrie.browser.js') },
+  },
   ssr: { noExternal: true, external: ['electron', 'sharp', ...builtinModules] },
   build: {
     ssr: entry,
@@ -47,8 +51,10 @@ export async function bundleApp(version: string): Promise<void> {
   await build(node(`${source}/main/index.ts`, 'main', 'es', 'index.js'))
   await build(node(`${source}/preload/index.ts`, 'preload', 'cjs', 'index.cjs'))
   await build(node('packages/photos/src/worker.ts', 'photos', 'es', 'worker.js'))
+  await build(node('packages/export/src/worker.ts', 'export', 'es', 'worker.js'))
   await build(renderer)
   cpSync('packages/text/fonts', `${appFolder}/renderer/fonts`, { recursive: true })
+  cpSync('packages/export/assets', `${appFolder}/export/assets`, { recursive: true })
   const manifest = {
     name: product.fileName.toLowerCase(),
     productName: product.name,

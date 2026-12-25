@@ -33,18 +33,24 @@ export async function measure(bytes: Buffer, kind: PhotoKind): Promise<Source> {
   return { kind, bytes, width: autoOrient.width, height: autoOrient.height }
 }
 
-export async function upright({ kind, bytes }: Source): Promise<Sharp> {
-  if (kind === 'heic') return sharp(decodeHeic(bytes), options)
-  if (kind === 'bmp') return sharp(decodeBmp(bytes), options)
-  if (kind === 'raw') {
-    const angle = degrees[await rawTurn(bytes)] ?? 0
-    return sharp(largestJpeg(bytes).bytes, options).rotate(angle)
-  }
-  return sharp(bytes, options).autoOrient()
+async function open(bytes: Buffer, ownColors: boolean): Promise<Sharp> {
+  if (!ownColors) return sharp(bytes, options)
+  const { space, depth } = await sharp(bytes, options).metadata()
+  return sharp(bytes, { ...options, ignoreIcc: space === 'srgb' && depth === 'uchar' })
 }
 
-export async function openPicture(bytes: Buffer): Promise<Sharp> {
+export async function upright({ kind, bytes }: Source, ownColors = false): Promise<Sharp> {
+  if (kind === 'heic') return open(decodeHeic(bytes), ownColors)
+  if (kind === 'bmp') return open(decodeBmp(bytes), ownColors)
+  if (kind === 'raw') {
+    const angle = degrees[await rawTurn(bytes)] ?? 0
+    return (await open(largestJpeg(bytes).bytes, ownColors)).rotate(angle)
+  }
+  return (await open(bytes, ownColors)).autoOrient()
+}
+
+export async function openPicture(bytes: Buffer, ownColors = false): Promise<Sharp> {
   const kind = photoKind(bytes)
   if (!kind || kind === 'video' || kind === 'document') throw new Error('This is not a photo')
-  return upright(await measure(bytes, kind))
+  return upright(await measure(bytes, kind), ownColors)
 }

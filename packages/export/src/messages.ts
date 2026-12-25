@@ -1,0 +1,39 @@
+import type { Book } from '@photobook/core'
+import type { InspectionProblem } from './inspect.ts'
+
+export type PhotoKind = 'original' | 'preview'
+export type Profile = {
+  bytes: Uint8Array
+  name: string
+  condition: string
+  registry: string | null
+}
+
+export type Job = {
+  kind: 'print' | 'illustrator'
+  book: Book
+  name: string
+  folder: string
+  fonts: { file: string; bytes: Uint8Array }[]
+  profiles: { cmyk: Profile; rgb: Uint8Array }
+  script: string
+  embedPhotos: boolean
+}
+
+export type Failure =
+  | { reason: 'missingPhoto'; photoId: string }
+  | { reason: 'tooLarge'; file: string }
+  | { reason: 'inspection'; file: string; problems: InspectionProblem[] }
+  | { reason: 'profile' | 'full' | 'cannotWrite' | 'broken'; detail: string }
+
+export type Written = {
+  file: string
+  quality: number
+  lowestDensity: number | null
+}
+
+export type Message =
+  | { kind: 'photo'; photoId: string; want: PhotoKind }
+  | { kind: 'progress'; done: number; total: number }
+  | { kind: 'done'; files: Written[] }
+  | ({ kind: 'failed' } & Failure)

@@ -3,10 +3,17 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./worker": "./src/worker.ts"
+  },
   "dependencies": {
+    "@photobook/core": "*",
+    "@photobook/photos": "*",
     "@photobook/render": "*",
     "@photobook/text": "*",
-    "pdfkit": "0.21.0"
+    "fontkit": "3.1.1",
+    "pdfkit": "0.21.0",
+    "sharp": "0.35.6"
   }
 }

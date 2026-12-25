@@ -23,3 +23,8 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Paste moves the copy by 12 pt only when its place is taken. Paste in place never moves it. T-21. Nothing waits.
 - Dragging a filled frame moves it, so swapping two photos starts from the round handle in the middle of a selected frame. T-20. Nothing waits.
 - “One level of nesting” is read as groups that cannot hold other groups. T-21. Nothing waits.
+- Near-black text and lines, up to 35 of 255 in every channel, print as 100% black ink. Plain black areas of at least half an inch on both sides print as rich black, 60/50/50/100. T-10. Nothing waits.
+- The bundled CMYK profile is GRACoL TR006 Coated, public domain (CC0), with a 300% ink limit. Which profile the print company wants is not confirmed. T-10. A loaded profile replaces it.
+- An RGB export is still PDF/X-3: sRGB pictures and colors with the CMYK profile as the output profile. T-10. Nothing waits.
+- A book without a cover size exports without its cover, and the result says so. T-10. Nothing waits.
+- No certified PDF/X preflight tool was available. A free one or a test order should confirm the PDF. T-10. Nothing waits.

@@ -60,7 +60,7 @@ const newline = /^(\r\n|[\n\v\f\r\u0085\u2028\u2029])$/
 const bulletIndent = 1.5
 const numberIndent = 2
 const markerGap = 0.35
-const shifts = { normal: 0, raised: -raise, lowered: lower }
+export const shifts = { normal: 0, raised: -raise, lowered: lower }
 
 const trailingSpacing = ({ look, size }: Cluster) => (look.letterSpacing / 1000) * size
 const isNewline = (cluster: Cluster | undefined) => !!cluster && newline.test(cluster.text)

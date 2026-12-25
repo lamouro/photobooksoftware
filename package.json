@@ -16,7 +16,7 @@
   "scripts": {
     "app": "node scripts/bundle.ts && electron dist/app",
     "check": "npm run types && npm run lint && npm run format && npm run unused && npm run repository",
-    "types": "tsc -b . packages/core packages/text packages/render packages/export apps/desktop apps/desktop/src/renderer apps/desktop/tests packages/photos packages/photos/tests",
+    "types": "tsc -b . packages/core packages/text packages/render packages/export packages/export/tests apps/desktop apps/desktop/src/renderer apps/desktop/tests packages/photos packages/photos/tests",
     "lint": "oxlint -c scripts/oxlint.json --type-aware --deny-warnings apps packages scripts",
     "format": "prettier --check apps packages scripts \"*.{json,ts}\" \".github/{ISSUE_TEMPLATE,workflows}/!(security).yml\"",
     "format:fix": "prettier --write apps packages scripts \"*.{json,ts}\" \".github/{ISSUE_TEMPLATE,workflows}/!(security).yml\"",
@@ -31,7 +31,15 @@
   "prettier": {
     "printWidth": 100,
     "semi": false,
-    "singleQuote": true
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "packages/export/assets/*.js",
+        "options": {
+          "trailingComma": "none"
+        }
+      }
+    ]
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",
@@ -44,10 +52,12 @@
     "@types/react-dom": "19.3.0",
     "@types/yazl": "3.3.1",
     "@vitejs/plugin-react": "6.4.0",
+    "acorn": "8.19.2",
     "electron": "45.8.2",
     "knip": "6.58.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "prettier": "3.10.3",
     "typescript": "7.1.2",
@@ -87,6 +97,12 @@
       "packages/*": {
         "project": [
           "src/**/*.ts!"
+        ]
+      },
+      "packages/export": {
+        "project": [
+          "src/**/*.ts!",
+          "tests/**/*.ts"
         ]
       }
     }

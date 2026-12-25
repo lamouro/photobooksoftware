@@ -1,3 +1,4 @@
+/// <reference path="./exifr.d.ts" />
 import { orientation } from 'exifr/dist/full.esm.mjs'
 
 export type Preview = { width: number; height: number; bytes: Buffer }

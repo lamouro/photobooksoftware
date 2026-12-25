@@ -173,6 +173,12 @@ export function notices(): string {
       license: 'Zlib, with parts under bzip2 and CPL-1.0 with an exception',
       text: readFileSync('apps/desktop/installer/nsis-license.txt', 'utf8').trim(),
     },
+    {
+      name: 'Color profiles GRACoL TR006 Coated and sRGB-v2-micro',
+      version: '2',
+      license: 'CC0-1.0',
+      text: textOf('packages/export/assets/profiles-license.txt'),
+    },
     ...packages,
     ...fontParts(),
   ]

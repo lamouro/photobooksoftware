@@ -143,7 +143,7 @@ export {
   spineEstimate,
   writeProfile,
 } from './setup.ts'
-export { bleedBox, pageSheet, type Sheet, sideOf } from './sheet.ts'
+export { bleedBox, pageSheet, printedPageSheet, type Sheet, sideOf } from './sheet.ts'
 export {
   type Axis,
   gridBoxes,
