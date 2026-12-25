@@ -5,3 +5,5 @@
 {"at": "2026-12-25T06:41:32+00:00", "milestone": "M1", "step": "check", "changed": 77, "problems": 0, "size": 27960}
 {"at": "2026-12-25T06:43:37+00:00", "milestone": "M4", "step": "start", "base": "6005a54e54bc48c886fa788fceca1bfa3b4fe476"}
 {"at": "2026-12-25T07:12:05+00:00", "milestone": "M4", "step": "check", "changed": 147, "problems": 3, "size": 860917}
+{"at": "2026-12-25T07:18:38+00:00", "milestone": "M4", "step": "audit", "file": ".loop/audits/M4-audit-1.json", "confirmed": 4, "unproven": 0, "dropped": 0, "blocker": 0, "major": 2, "minor": 2}
+{"at": "2026-12-25T07:18:38+00:00", "milestone": "M4", "step": "redteam", "file": ".loop/audits/M4-redteam-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 0, "minor": 1}

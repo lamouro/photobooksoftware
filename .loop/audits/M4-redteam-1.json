@@ -1,0 +1,31 @@
+{
+ "findings": [
+  {
+   "title": "A pattern named after an inherited property (toString, __proto__) calls that property or throws, so a shared book stops its page or export, while other unknown names draw plain",
+   "severity": "minor",
+   "file": "packages/render/src/patterns.ts",
+   "line": 30,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted",
+   "repro_path": ".loop/repros/M4-redteam-1/pattern.ts",
+   "repro_cmd": "node .loop/repros/M4-redteam-1/pattern.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A pattern named after an inherited property (toString, __proto__) calls that property or throws, so a shared book stops its page or export, while other unknown names draw plain",
+   "severity": "minor",
+   "file": "packages/render/src/patterns.ts",
+   "line": 30,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted",
+   "repro_path": ".loop/repros/M4-redteam-1/pattern.ts",
+   "repro_cmd": "node .loop/repros/M4-redteam-1/pattern.ts",
+   "same_mistake": [],
+   "output": "no such pattern ok\ntoString Error: unsupported number: undefined\n__proto__ TypeError: marks[pattern] is not a function"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
