@@ -1,0 +1,31 @@
+{
+ "findings": [
+  {
+   "title": "The year page of a planner that starts late in a month leaves out the last month of its days",
+   "severity": "major",
+   "file": "packages/core/src/notebook.ts",
+   "line": 45,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "Dated planners take a start date and fill in the days and months.",
+   "repro_path": ".loop/repros/M24-audit-1/calendar-month.ts",
+   "repro_cmd": "node .loop/repros/M24-audit-1/calendar-month.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "The year page of a planner that starts late in a month leaves out the last month of its days",
+   "severity": "major",
+   "file": "packages/core/src/notebook.ts",
+   "line": 45,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "Dated planners take a start date and fill in the days and months.",
+   "repro_path": ".loop/repros/M24-audit-1/calendar-month.ts",
+   "repro_cmd": "node .loop/repros/M24-audit-1/calendar-month.ts",
+   "same_mistake": [],
+   "output": "R_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   '2029-02-01',\n+   '2029-02-02',\n+   '2029-02-03',\n+   '2029-02-04',\n+   '2029-02-05',\n+   '2029-02-06',\n+   '2029-02-07',\n+   '2029-02-08',\n+   '2029-02-09',\n+   '2029-02-10',\n+   '2029-02-11',\n+   '2029-02-12',\n+   '2029-02-13',\n+   '2029-02-14',\n+   '2029-02-15',\n+   '2029-02-16',\n+   '2029-02-17',\n+   '2029-02-18',\n+   '2029-02-19',\n+   '2029-02-20',\n+   '2029-02-21',\n+   '2029-02-22',\n+   '2029-02-23',\n+   '2029-02-24',\n+   '2029-02-25',\n+   '2029-02-26',\n+   '2029-02-27',\n+   '2029-02-28'\n+ ]\n- []\n\n    at .loop/repros/M24-audit-1/calendar-month.ts:10:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [\n    '2029-02-01', '2029-02-02', '2029-02-03',\n    '2029-02-04', '2029-02-05', '2029-02-06',\n    '2029-02-07', '2029-02-08', '2029-02-09',\n    '2029-02-10', '2029-02-11', '2029-02-12',\n    '2029-02-13', '2029-02-14', '2029-02-15',\n    '2029-02-16', '2029-02-17', '2029-02-18',\n    '2029-02-19', '2029-02-20', '2029-02-21',\n    '2029-02-22', '2029-02-23', '2029-02-24',\n    '2029-02-25', '2029-02-26', '2029-02-27',\n    '2029-02-28'\n  ],\n  expected: [],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

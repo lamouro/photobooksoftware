@@ -127,3 +127,7 @@
 {"at": "2026-12-25T14:08:52+00:00", "milestone": "M25", "step": "start", "base": "a440c80311ab5e88dbb15b3f02f63ed462057554"}
 {"at": "2026-12-25T15:36:10+00:00", "milestone": "M25", "step": "check", "changed": 114, "problems": 2, "size": 983726}
 {"at": "2026-12-25T15:52:47+00:00", "milestone": "M25", "step": "check", "changed": 119, "problems": 1, "size": 983738}
+{"at": "2026-12-25T18:29:46+00:00", "milestone": "M23", "step": "audit", "file": ".loop/audits/M23-audit-1.json", "confirmed": 6, "unproven": 0, "dropped": 0, "blocker": 0, "major": 4, "minor": 2}
+{"at": "2026-12-25T18:29:46+00:00", "milestone": "M24", "step": "audit", "file": ".loop/audits/M24-audit-1.json", "confirmed": 1, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 0}
+{"at": "2026-12-25T18:30:10+00:00", "milestone": "M25", "step": "audit", "file": ".loop/audits/M25-audit-1.json", "confirmed": 10, "unproven": 0, "dropped": 0, "blocker": 0, "major": 10, "minor": 0}
+{"at": "2026-12-25T18:30:53+00:00", "milestone": "M23", "step": "redteam", "file": ".loop/audits/M23-redteam-1.json", "confirmed": 4, "unproven": 0, "dropped": 0, "blocker": 0, "major": 4, "minor": 0}
