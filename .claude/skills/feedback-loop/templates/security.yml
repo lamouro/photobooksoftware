@@ -1,0 +1,97 @@
+name: security
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  SEMGREP_RULES_SHA: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  OSV_VERSION: 2.8.0
+  OSV_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+
+jobs:
+  scan:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - run: pip install semgrep==1.190.0 bandit==1.9.4 uv==0.11.32 zizmor==1.33.1 pyyaml==6.0.3
+      - if: ${{ !cancelled() }}
+        name: Community rules, pinned
+        run: |
+          git init -q "$RUNNER_TEMP/rules"
+          git -C "$RUNNER_TEMP/rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules "$SEMGREP_RULES_SHA"
+          git -C "$RUNNER_TEMP/rules" checkout -q FETCH_HEAD
+      - if: ${{ !cancelled() }}
+        name: Scan (local rules, no account, no telemetry)
+        run: |
+          R="$RUNNER_TEMP/rules"
+          semgrep scan --metrics=off --disable-version-check --json -o "$RUNNER_TEMP/semgrep.json" \
+            --config "$R/python" --config "$R/typescript" --config "$R/javascript" \
+            --config "$R/generic/secrets" --config "$R/yaml/github-actions" --exclude .claude .
+      - if: ${{ !cancelled() }}
+        run: python3 .claude/skills/feedback-loop/scripts/gate.py semgrep "$RUNNER_TEMP/semgrep.json"
+      - if: ${{ !cancelled() }}
+        run: bandit -q -r . -x ./node_modules,./.claude --exit-zero -f json -o "$RUNNER_TEMP/bandit.json"
+      - if: ${{ !cancelled() }}
+        run: python3 .claude/skills/feedback-loop/scripts/gate.py bandit "$RUNNER_TEMP/bandit.json"
+      - if: ${{ !cancelled() }}
+        name: Install gitleaks (checksum pinned)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gl.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
+      - name: Every commit in the pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --verbose --exit-code 1 --log-opts="$BASE..$HEAD"'
+      - name: Full history
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --exit-code 1'
+      - if: ${{ !cancelled() }}
+        name: Install osv-scanner (checksum pinned) and uv
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64"
+          echo "$OSV_SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - if: ${{ !cancelled() }}
+        name: Resolve every pyproject.toml into a lock list
+        run: |
+          mkdir -p "$RUNNER_TEMP/py"
+          for f in $(git ls-files '*pyproject.toml'); do
+            uv pip compile -q --all-extras --python-version 3.13 "$f" -o "$RUNNER_TEMP/py/$(dirname "$f" | tr / _).requirements.txt"
+          done
+      - if: ${{ !cancelled() }}
+        name: Scan every lockfile, requirements file and resolved pyproject
+        run: |
+          args=()
+          shopt -s nullglob
+          for f in "$RUNNER_TEMP"/py/*.txt; do args+=(-L "requirements.txt:$f"); done
+          "$RUNNER_TEMP/osv-scanner" scan source -r --format json "${args[@]}" . > "$RUNNER_TEMP/osv.json" || [ $? -eq 1 ]
+      - if: ${{ !cancelled() }}
+        run: python3 .claude/skills/feedback-loop/scripts/gate.py osv "$RUNNER_TEMP/osv.json"
+      - if: ${{ !cancelled() }}
+        run: zizmor --offline --no-exit-codes --format json . > "$RUNNER_TEMP/zizmor.json"
+      - if: ${{ !cancelled() }}
+        run: python3 .claude/skills/feedback-loop/scripts/gate.py zizmor "$RUNNER_TEMP/zizmor.json"

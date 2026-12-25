@@ -1,0 +1,7 @@
+{
+ "milestones": [{"id": "M1", "title": "Price display", "ui": false}],
+ "items": [
+  {"id": "W-1", "milestone": "M1", "task": "Price from cents, and Free for zero", "files": ["src/price.py"], "depends_on": [],
+   "strict": false, "replaces_tests": [], "status": "todo"}
+ ]
+}
