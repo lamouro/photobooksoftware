@@ -12,6 +12,7 @@ import {
   dropPhotos,
   type Editor as BookEditor,
   type EditOptions,
+  type FieldName,
   fillWith,
   fitView,
   freePasteStep,
@@ -44,6 +45,9 @@ import {
   zoomAt,
   zoomCrop,
 } from '@photobook/core'
+import { growToFit, shrinkToFit } from '@photobook/layouts'
+import { captionFields, pageFields } from '@photobook/render'
+import { replaceText, type TextMatch, wholeRange } from '@photobook/text'
 import {
   type ReactNode,
   useCallback,
@@ -54,6 +58,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { photoAddress } from '../book/address.ts'
+import { fonts } from '../fonts.ts'
 import { PrinterDialog } from '../setup/PrinterDialog.tsx'
 import { type Actions, ArrangePanel } from './ArrangePanel.tsx'
 import { Canvas, type Cropping, type Size } from './Canvas.tsx'
@@ -66,9 +71,20 @@ import { describeObjects } from './names.ts'
 import { PagePanel } from './PagePanel.tsx'
 import { PageStrip } from './PageStrip.tsx'
 import { type Preview, useLive } from './preview.ts'
-import type { EditorSettings } from './settings.ts'
+import { useFonts } from './resources.ts'
+import { type EditorSettings, tidySettings } from './settings.ts'
 import { StatusBar } from './StatusBar.tsx'
 import { text } from './text.ts'
+import { BookPanel } from './text/BookPanel.tsx'
+import { FindPanel } from './text/FindPanel.tsx'
+import { formattingOf } from './text/formatting.ts'
+import { LinePanel, ShapePanel } from './text/ShapePanel.tsx'
+import { StylesPanel } from './text/StylesPanel.tsx'
+import { TextBar } from './text/TextBar.tsx'
+import { TextPanel } from './text/TextPanel.tsx'
+import { focusText } from './text/TypingLayer.tsx'
+import { useTyping } from './text/useTyping.ts'
+import { words } from './text/words.ts'
 import { TopBar } from './TopBar.tsx'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
@@ -105,6 +121,7 @@ const isTyping = (target: EventTarget | null) =>
 const isOnControl = (target: EventTarget | null) =>
   target instanceof Element &&
   target.closest(':not(.for-readers *):is(button, input, select), [popover], dialog') !== null
+const worksInFields = /^[01;\\f]$/i
 const arrows: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -147,6 +164,8 @@ export function Editor({
   const [lostPhotos, setLostPhotos] = useState(0)
   const [isMeasuring, setMeasuring] = useState(false)
   const [isPastingInPlace, setPastingInPlace] = useState(false)
+  const [isFinding, setFinding] = useState(false)
+  const drawable = useFonts(book)
   const live = useLive<Preview | null>(null)
   const guidesShown = settings.showGuides !== guidesToggled
 
@@ -177,16 +196,35 @@ export function Editor({
     name: StepName | (string & {}),
     { ids, ...options }: EditOptions & { ids?: Id[] } = {},
   ) => {
-    if (readOnly || !commands.length) return
+    if (readOnly || !commands.length) return false
     const known = text.steps[name as StepName] ?? name
-    if (editor.edit(commands, { name: known, ...options }) && ids) select(ids)
+    const isDone = editor.edit(commands, { name: known, ...options })
+    if (isDone && ids) select(ids)
+    return isDone
   }
-  const change = (changes: ObjectChanges, name: StepName, merge?: string) =>
+  const change = (changes: ObjectChanges, name: StepName | (string & {}), merge?: string) =>
     commit(changeOnSpread(book, spread, changes), name, {
       ...(merge && { merge: { key: `${merge} ${selection.join()}`, pause: 1000 } }),
     })
   const changeAll = (values: ObjectChanges[string], name: StepName, objects = chosen) =>
     change(Object.fromEntries(objects.map(({ id }) => [id, values])), name)
+  const changeFree = (values: ObjectChanges[string], name: string, slide?: string) =>
+    change(Object.fromEntries(free.map(({ id }) => [id, values])), name, slide)
+
+  const typing = useTyping({
+    book,
+    drawable,
+    spread,
+    selection,
+    readOnly,
+    tidying: tidySettings(settings),
+    commit,
+  })
+  const formatting = formattingOf(book, free, typing, commit)
+  const freeTexts = free.filter((object) => object.kind === 'text')
+  const freeShapes = free.filter((object) => object.kind === 'shape')
+  const freeLines = free.filter((object) => object.kind === 'line')
+  const isAll = (some: unknown[]) => some.length > 0 && some.length === chosen.length
 
   function openSpread(index: number) {
     setWantedIndex(Math.min(spreads.length - 1, Math.max(0, index)))
@@ -206,7 +244,29 @@ export function Editor({
   }
   function add(kind: NewKind) {
     const { commands, ids } = addObject(book, spread, kind)
-    commit(commands, text.added[kind], { ids })
+    if (commit(commands, text.added[kind], { ids }) && kind === 'text' && ids[0]) {
+      typing.begin(ids[0], { isFresh: true })
+    }
+  }
+  function fitText(work: typeof growToFit, name: string) {
+    const box = typing.box
+    const page = pages.find(({ objects }) => objects.some(({ id }) => id === box?.id))
+    return Boolean(box && page && commit(work(book, page.id, box.id, fonts), name))
+  }
+  function addField(field: FieldName) {
+    const story = typing.story ?? null
+    if (typing.isOn) typing.insert([[{ field }]], words.steps.field)
+    else if (story) {
+      const { to } = wholeRange(story)
+      const next = replaceText(story, { from: to, to }, [[{ field }]])
+      commit([{ type: 'putStories', stories: [next.story] }], words.steps.field)
+    }
+    requestAnimationFrame(focusText)
+  }
+  function showMatch({ pageId, objectId, range }: TextMatch) {
+    openSpread(spreadIndexOf(book, pageId))
+    select([objectId])
+    typing.begin(objectId, { range, takesFocus: false })
   }
   function drop(photoIds: Id[], at: Point) {
     const { commands, ids } = dropPhotos(book, spread, photoIds, at)
@@ -363,6 +423,7 @@ export function Editor({
     '1': () => zoomTo(fullSize),
     ';': () => setGuidesToggled((isToggled) => !isToggled),
     '\\': () => setPanelShown((isShown) => !isShown),
+    f: () => setFinding(true),
   }
   const ctrlShiftKeys: Record<string, () => void> = {
     z: () => void editor.redo(),
@@ -390,7 +451,7 @@ export function Editor({
         !frames[0].locked
       ) {
         setCropping({ id: frames[0].id, crop: frames[0].crop })
-      }
+      } else if (typing.box) typing.begin(typing.box.id)
     },
   }
 
@@ -432,7 +493,14 @@ export function Editor({
 
   const press = useEffectEvent((event: KeyboardEvent) => {
     const isElsewhere = document.querySelector('dialog[open], .menu:popover-open') !== null
-    if (isElsewhere || isTyping(event.target) || event.defaultPrevented || event.altKey) return
+    const isCtrl = event.ctrlKey || event.metaKey
+    const isHeld = isTyping(event.target) && !(isCtrl && worksInFields.test(event.key))
+    if (isElsewhere || isHeld || event.defaultPrevented || event.altKey) return
+    if (typing.isOn && !isCtrl) {
+      if (event.key === 'Escape') typing.end()
+      else if (!isOnControl(event.target)) focusText()
+      return
+    }
     if (runKey(event)) event.preventDefault()
   })
   const useClipboard = useEffectEvent((event: ClipboardEvent) => {
@@ -483,6 +551,11 @@ export function Editor({
   const sidePanel = renderSide?.(tools)
   const photosTab: Tab = { name: text.photosTab, content: renderLibrary(tools) }
 
+  const stylesTab: Tab = {
+    name: words.stylesTab,
+    content: <StylesPanel book={book} precise={precise} onCommit={commit} />,
+  }
+
   return (
     <div className="editor">
       <TopBar
@@ -505,13 +578,20 @@ export function Editor({
             <Tabs
               key={tabsKey}
               label={text.leftPanel}
-              tabs={[photosTab, ...(renderTabs?.(tools) ?? [])]}
+              tabs={[photosTab, stylesTab, ...(renderTabs?.(tools) ?? [])]}
             />
           </Panel>
         )}
         <main className="editor-center">
           <Canvas
             book={book}
+            drawable={drawable}
+            typing={typing}
+            textKeys={{
+              onUndo: () => editor.undo(),
+              onRedo: () => editor.redo(),
+              onToggle: formatting.toggle,
+            }}
             spread={spread}
             view={view}
             size={size}
@@ -535,7 +615,7 @@ export function Editor({
             onDropFiles={(files, at) => void dropFiles(files, at)}
           >
             <ul className="for-readers" aria-label={text.objects}>
-              {describeObjects(book, spread).map(({ id, words }) => (
+              {describeObjects(book, spread).map(({ id, words: name }) => (
                 <li key={id}>
                   <button
                     type="button"
@@ -543,79 +623,148 @@ export function Editor({
                     onFocus={() => select([id])}
                     onClick={() => select([id])}
                   >
-                    {words}
+                    {name}
                   </button>
                 </li>
               ))}
             </ul>
           </Canvas>
+          {!crop && (
+            <TextBar
+              book={book}
+              typing={typing}
+              view={view}
+              live={live}
+              size={size}
+              onShrink={() =>
+                fitText(
+                  (from, pageId, id) => shrinkToFit(from, pageId, fonts, (box) => box.id === id),
+                  words.steps.shrink,
+                )
+              }
+              onGrow={() => fitText(growToFit, words.steps.grow)}
+            />
+          )}
         </main>
-        {sidePanel}
-        <aside
-          className="settings-panel"
-          aria-label={text.settingsPanel}
-          hidden={Boolean(sidePanel)}
-        >
-          {chosen.length ? (
-            <>
-              {freeFrames.length > 0 && freeFrames.length === chosen.length && (
-                <FramePanel
+        <div className="editor-side">
+          {isFinding && (
+            <FindPanel
+              book={book}
+              onShow={showMatch}
+              onReplace={(commands, name) => {
+                commit(commands, name)
+                return editor.state().history.book
+              }}
+              onClose={() => setFinding(false)}
+            />
+          )}
+          {sidePanel}
+          <aside
+            className="settings-panel"
+            aria-label={text.settingsPanel}
+            hidden={Boolean(sidePanel)}
+          >
+            {chosen.length ? (
+              <>
+                {freeFrames.length > 0 && freeFrames.length === chosen.length && (
+                  <FramePanel
+                    book={book}
+                    spread={spread}
+                    frames={freeFrames}
+                    cropping={crop}
+                    onChange={(values, name, slide) =>
+                      change(
+                        Object.fromEntries(freeFrames.map((frame) => [frame.id, values(frame)])),
+                        name,
+                        slide,
+                      )
+                    }
+                    onCrop={setCropping}
+                    onAcceptCrop={acceptCrop}
+                    onFill={(area) => {
+                      const [frame] = freeFrames
+                      if (frame) commit(fillWith(book, spread, frame.id, area), 'fill')
+                    }}
+                  />
+                )}
+                {isAll(freeTexts) && (
+                  <TextPanel
+                    book={book}
+                    boxes={freeTexts}
+                    typing={typing}
+                    formatting={formatting}
+                    fields={{
+                      ...(homePage && pageFields(book, homePage)),
+                      ...(homePage && typing.box && captionFields(book, homePage, typing.box)),
+                    }}
+                    units={settings.units}
+                    precise={precise}
+                    onBox={(values, slide) => changeFree(values, words.steps.box, slide)}
+                    onField={addField}
+                    onEdit={() => typing.box && typing.begin(typing.box.id)}
+                  />
+                )}
+                {isAll(freeShapes) && (
+                  <ShapePanel
+                    shapes={freeShapes}
+                    precise={precise}
+                    onChange={(values, slide) => changeFree(values, words.steps.shape, slide)}
+                  />
+                )}
+                {isAll(freeLines) && (
+                  <LinePanel
+                    lines={freeLines}
+                    onChange={(values, slide) => changeFree(values, words.steps.line, slide)}
+                  />
+                )}
+                {!crop && (
+                  <ArrangePanel
+                    book={book}
+                    page={homePage}
+                    objects={chosen}
+                    settings={settings}
+                    precise={precise}
+                    isStyleReady={chosen.some(({ kind }) => kind === styleClip?.kind)}
+                    actions={actions}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                <PagePanel
                   book={book}
                   spread={spread}
-                  frames={freeFrames}
-                  cropping={crop}
-                  onChange={(values, name, slide) =>
-                    change(
-                      Object.fromEntries(freeFrames.map((frame) => [frame.id, values(frame)])),
-                      name,
-                      slide,
-                    )
-                  }
-                  onCrop={setCropping}
-                  onAcceptCrop={acceptCrop}
-                  onFill={(area) => {
-                    const [frame] = freeFrames
-                    if (frame) commit(fillWith(book, spread, frame.id, area), 'fill')
-                  }}
-                />
-              )}
-              {!crop && (
-                <ArrangePanel
-                  book={book}
-                  page={homePage}
-                  objects={chosen}
                   settings={settings}
                   precise={precise}
-                  isStyleReady={chosen.some(({ kind }) => kind === styleClip?.kind)}
-                  actions={actions}
+                  guidesForAll={guidesForAll}
+                  onGuidesForAll={setGuidesForAll}
+                  onChange={(commands, slide) =>
+                    commit(commands, 'guide', slide ? { merge: { key: slide, pause: 1000 } } : {})
+                  }
+                  onMeasurements={() => setMeasuring(true)}
                 />
-              )}
-            </>
-          ) : (
-            <PagePanel
-              book={book}
-              spread={spread}
-              settings={settings}
-              precise={precise}
-              guidesForAll={guidesForAll}
-              onGuidesForAll={setGuidesForAll}
-              onChange={(commands, slide) =>
-                commit(commands, 'guide', slide ? { merge: { key: slide, pause: 1000 } } : {})
-              }
-              onMeasurements={() => setMeasuring(true)}
-            />
-          )}
-          {precise && !crop && (
-            <LayersPanel
-              book={book}
-              pages={pages}
-              selection={selection}
-              onSelect={(id) => select([id])}
-              onReorder={(page, id, step) => commit(reorder(page, [id], step), 'order')}
-              onChange={(id, values, name) => change({ [id]: values }, name)}
-            />
-          )}
-        </aside>
+                <BookPanel
+                  book={book}
+                  onChange={(values, slide) =>
+                    commit([{ type: 'changeBook', values }], words.steps.book, {
+                      merge: { key: `book ${slide}`, pause: 1000 },
+                    })
+                  }
+                />
+              </>
+            )}
+            {precise && !crop && (
+              <LayersPanel
+                book={book}
+                pages={pages}
+                selection={selection}
+                onSelect={(id) => select([id])}
+                onReorder={(page, id, step) => commit(reorder(page, [id], step), 'order')}
+                onChange={(id, values, name) => change({ [id]: values }, name)}
+              />
+            )}
+          </aside>
+        </div>
       </div>
       <PageStrip book={book} spreadIndex={spreadIndex} onOpen={openSpread} />
       <StatusBar

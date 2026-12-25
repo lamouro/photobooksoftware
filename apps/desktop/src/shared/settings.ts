@@ -19,6 +19,9 @@ export type Settings = {
   snapToObjects: boolean
   snapToGrid: boolean
   nudge: number
+  curlyQuotes?: boolean
+  tidyDashes?: boolean
+  tidyDots?: boolean
   autoEnhance: boolean
   skipDuplicates: boolean
   colorProfile: string | null
@@ -26,7 +29,7 @@ export type Settings = {
   offline: boolean
 }
 
-export const settingGuards: { [K in keyof Settings]: Guard<Settings[K]> } = {
+export const settingGuards: { [K in keyof Settings]-?: Guard<Exclude<Settings[K], undefined>> } = {
   units: isOneOf('in', 'cm'),
   theme: isOneOf('system', 'light', 'dark'),
   interfaceSize: isNumber(0.9, 1.5),
@@ -36,6 +39,9 @@ export const settingGuards: { [K in keyof Settings]: Guard<Settings[K]> } = {
   snapToObjects: isFlag,
   snapToGrid: isFlag,
   nudge: isNumber(0.1, 100),
+  curlyQuotes: isFlag,
+  tidyDashes: isFlag,
+  tidyDots: isFlag,
   autoEnhance: isFlag,
   skipDuplicates: isFlag,
   colorProfile: orNull(isText(1000)),

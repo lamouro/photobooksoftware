@@ -91,6 +91,7 @@ const shadowDensity = 2
 const newline = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g
 const paragraphEnd = '\r'
 const lineBreak = '\u0003'
+const emSpace = '\u2003'
 
 const angleOf = ([a, b]: Matrix) => (Math.atan2(b, a) * 180) / Math.PI
 
@@ -195,6 +196,11 @@ class Links {
 function textOf(item: TextItem, { inks, fonts }: Output): BuiltText | null {
   const { frame, paragraphs, lines, matrix } = item
   if (!paragraphs.some(({ spans }) => spans.some(({ text }) => text.trim()))) return null
+  const pictures = item.problems
+    .flatMap((problem) => (problem.kind === 'emoji' ? [problem.character] : []))
+    .toSorted((a, b) => b.length - a.length)
+  const spaced = (text: string) =>
+    pictures.reduce((words, picture) => words.replaceAll(picture, emSpace), text)
   const spans: BuiltText['spans'] = []
   const blocks: BuiltText['paragraphs'] = []
   const shown = lines.filter(({ fits }) => fits)
@@ -209,7 +215,7 @@ function textOf(item: TextItem, { inks, fonts }: Output): BuiltText | null {
       const [face] = fonts.choices(letters)
       if (!face) throw new Error('There are no fonts to write with')
       if (marker && number === 0) contents += `${marker}\t`
-      contents += text.replaceAll('\t', ' ').replaceAll(newline, lineBreak)
+      contents += spaced(text).replaceAll('\t', ' ').replaceAll(newline, lineBreak)
       if (number === parts.length - 1 && !isLast) contents += paragraphEnd
       if (contents.length === from) continue
       spans.push({
@@ -258,7 +264,7 @@ function textOf(item: TextItem, { inks, fonts }: Output): BuiltText | null {
     contents,
     lines: shown.map(({ paragraph, text }, index) => {
       const isFirst = shown[index - 1]?.paragraph !== paragraph
-      return `${isFirst ? (paragraphs[paragraph]?.marker ?? '') : ''}${text}`
+      return `${isFirst ? (paragraphs[paragraph]?.marker ?? '') : ''}${spaced(text)}`
     }),
     spans,
     paragraphs: blocks,
@@ -287,7 +293,7 @@ async function buildItem(
       return [
         {
           kind: 'shape',
-          layer,
+          layer: item.inText ? 'Text' : layer,
           outlines: outlinesOf(path, matrix),
           fill: fill && output.inks.area(fill, bounds(path, matrix)),
           stroke: stroke && output.inks.line(stroke.color),

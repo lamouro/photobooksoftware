@@ -8,15 +8,9 @@ import {
   type TextBox,
 } from '@photobook/core'
 import { changesPixels, describePage, drawPage, type PhotoItem } from '@photobook/render'
-import { Fonts } from '@photobook/text'
-import { readFont } from '../fonts.ts'
+import { fonts, loadFonts } from '../fonts.ts'
 import { photoAddress } from './address.ts'
 import { withLook } from '../editor/pictures.ts'
-
-const fonts = new Fonts()
-
-const loadFonts = ({ styles, stories }: Book): Promise<void> =>
-  fonts.load(styles, Object.values(stories), readFont)
 
 export async function textLayout(book: Book, page: Page, box: TextBox) {
   await loadFonts(book)

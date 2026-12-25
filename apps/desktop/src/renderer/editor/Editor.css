@@ -74,7 +74,7 @@
 .editor-canvas {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   touch-action: none;
   user-select: none;
 }
@@ -85,6 +85,10 @@
 
 .editor-canvas[data-cursor='move'] {
   cursor: move;
+}
+
+.editor-canvas[data-cursor='text'] {
+  cursor: text;
 }
 
 .editor-canvas[data-cursor='grab'] {
@@ -238,4 +242,12 @@
 .icon-button[aria-pressed='true'] {
   background: var(--surface);
   outline: 1px solid var(--accent);
+}
+
+.editor-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--panel-width);
+  min-height: 0;
 }

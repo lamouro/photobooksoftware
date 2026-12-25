@@ -72,7 +72,6 @@ export type CheckInput = {
   printed?: (color: Rgb) => Rgb
 }
 
-type LicensedFont = { 'OS/2'?: { fsType?: { noEmbedding?: boolean } } }
 type Place = { page: Page; drawing: PageDrawing }
 type Found = Pick<Warning, 'check' | 'message'> &
   Partial<Pick<Warning, 'level' | 'tone' | 'blocks' | 'fixes' | 'help'>> & {
@@ -383,9 +382,7 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
     found.push({ check: 'CHK-5', key: `${box.id}:missing`, message, level: 'stop' })
   }
   const faces = item.lines.flatMap(({ runs }) => runs.map(({ face }) => face))
-  const locked = faces.find(
-    (face) => (fonts.font(face) as LicensedFont)['OS/2']?.fsType?.noEmbedding,
-  )
+  const locked = faces.find(({ noEmbedding }) => noEmbedding)
   if (locked) {
     const message = messages.fontLocked(locked.family)
     found.push({ check: 'CHK-5', key: `${box.id}:locked`, message, level: 'stop' })
@@ -421,10 +418,15 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
   ]
   const substituted = drawnWith(['substituted'])
   const missing = drawnWith(['missing', 'unsupported'])
+  const pictures = drawnWith(['emoji'])
   const note = { check: 'CHK-17', level: 'note' } as const
   if (substituted.length) {
     const message = messages.substituted(substituted.join(', '))
     found.push({ ...note, key: `${box.id}:other`, message })
+  }
+  if (pictures.length) {
+    const message = messages.emoji(pictures)
+    found.push({ ...note, key: `${box.id}:emoji`, message })
   }
   if (missing.length) {
     const message = messages.missingCharacter(missing.join(', '))

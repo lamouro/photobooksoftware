@@ -7,9 +7,10 @@ import {
   type Pixels,
   withLook,
 } from '@photobook/render/check'
-import { Fonts } from '@photobook/text'
+import type { FontFace } from '@photobook/text'
 import { photoAddress } from '../book/address.ts'
-import { loadFonts, newCanvas } from './drawing.ts'
+import { fonts, readFont } from '../fonts.ts'
+import { newCanvas } from './drawing.ts'
 
 export type CheckRequest = {
   book: Book
@@ -18,8 +19,9 @@ export type CheckRequest = {
   colors: Uint8Array | null
 }
 
+type Job = CheckRequest & { faces: FontFace[] }
+
 const side = 48
-const fonts = new Fonts()
 const known = new Map<string, Pixels | null>()
 
 async function readPixels(address: string): Promise<Pixels | null> {
@@ -36,8 +38,9 @@ async function readPixels(address: string): Promise<Pixels | null> {
   return { width: side, height: side, data: context.getImageData(0, 0, side, side).data }
 }
 
-async function check({ book, sessionId, missingOriginals, colors }: CheckRequest) {
-  await loadFonts(fonts, book)
+async function check({ book, sessionId, missingOriginals, colors, faces }: Job) {
+  fonts.use(faces)
+  await fonts.load(book.styles, Object.values(book.stories), readFont)
   for (const id of photosOn(book)) {
     const photo = book.photos[id]
     if (!photo || known.has(photo.fingerprint)) continue
@@ -58,7 +61,7 @@ async function check({ book, sessionId, missingOriginals, colors }: CheckRequest
   })
 }
 
-globalThis.addEventListener('message', ({ data }: MessageEvent<CheckRequest>) => {
+globalThis.addEventListener('message', ({ data }: MessageEvent<Job>) => {
   void check(data).then(
     (warnings) => globalThis.postMessage(warnings),
     (error: unknown) => {

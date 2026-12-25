@@ -71,7 +71,8 @@ function General() {
 }
 
 function Editing() {
-  const { nudge, showGuides, snapToGuides, snapToObjects, snapToGrid } = useSettings()
+  const settings = useSettings()
+  const { nudge, showGuides, snapToGuides, snapToObjects, snapToGrid } = settings
   const [typed, setTyped] = useState(String(nudge))
   return (
     <>
@@ -109,6 +110,14 @@ function Editing() {
         }}
         onBlur={() => setTyped(String(nudge))}
       />
+      {entries(text.tidying).map(([key, label]) => (
+        <Switch
+          key={key}
+          label={label}
+          checked={settings[key] ?? true}
+          onChange={(on) => changeSettings({ [key]: on })}
+        />
+      ))}
     </>
   )
 }

@@ -58,6 +58,7 @@ import {
   swapGesture,
   turnGesture,
 } from './gestures.ts'
+import { fonts } from '../fonts.ts'
 import { draggedPhotos, hasFiles, hasPhotos } from '../library/dragging.ts'
 import {
   CropHandles,
@@ -73,9 +74,13 @@ import {
 import { PageShape } from './PageShape.tsx'
 import { type PhotoAddress, usePictures } from './pictures.ts'
 import type { Live, Preview } from './preview.ts'
-import { useColors, useFonts, usePixelRatio } from './resources.ts'
+import { useColors, usePixelRatio } from './resources.ts'
 import { type EditorSettings, snapSettings } from './settings.ts'
 import { text } from './text.ts'
+import { drawnBox, emptyBoxes } from './text/boxes.ts'
+import { focusText, type TextKeys, TypingLayer } from './text/TypingLayer.tsx'
+import type { Typing } from './text/useTyping.ts'
+import { words } from './text/words.ts'
 
 export type Cropping = { id: Id; crop: Crop }
 export type Size = { width: number; height: number }
@@ -83,6 +88,9 @@ type StepName = keyof typeof text.steps
 
 type Props = {
   book: Book
+  drawable: Book | null
+  typing: Typing
+  textKeys: TextKeys
   spread: Spread
   view: View
   size: Size
@@ -102,17 +110,18 @@ type Props = {
   onSelect: (ids: Id[], inside: Id | null) => void
   onCrop: (cropping: Cropping | null) => void
   onAcceptCrop: () => void
-  onCommit: (commands: Command[], name: StepName, selection?: Id[]) => void
+  onCommit: (commands: Command[], name: StepName | (string & {}), selection?: Id[]) => void
   onDrop: (photoIds: Id[], at: Point) => void
   onDropFiles: (files: FileList, at: Point) => void
 }
 
 type Active = {
-  name: StepName | null
+  name: StepName | (string & {}) | null
   from: Point
   gesture: Gesture | null
   pan: View | null
   isMoving: boolean
+  isInText?: boolean
   release: (() => void) | null
 }
 
@@ -136,6 +145,7 @@ const cursorOf = (handle: Handle, angle: number): string => {
 
 export function Canvas(props: Props) {
   const { book, spread, view, size, selection, inside, cropping, settings, live, precise } = props
+  const { drawable, typing } = props
   const wrapper = useRef<HTMLDivElement>(null)
   const active = useRef<Active | null>(null)
   const [isSpaceHeld, setSpaceHeld] = useState(false)
@@ -143,7 +153,6 @@ export function Canvas(props: Props) {
   const preview = useSyncExternalStore(live.subscribe, live.get)
   const colors = useColors()
   const ratio = usePixelRatio()
-  const { fonts, drawable } = useFonts(book)
   const findPicture = usePictures(props.address)
   const { onSize, onView, onCrop } = props
 
@@ -166,9 +175,9 @@ export function Canvas(props: Props) {
     const cropped: Command[] = cropping
       ? changeOnSpread(book, spread, { [cropping.id]: { crop: cropping.crop } })
       : []
-    const commands = [...cropped, ...(preview?.commands ?? [])]
+    const commands = [...cropped, ...typing.draft, ...(preview?.commands ?? [])]
     return commands.length ? applyCommands(book, commands) : book
-  }, [book, spread, cropping, preview])
+  }, [book, spread, cropping, preview, typing.draft])
   const shown = drawable === book ? draft : drawable
   const spreadIndex = spreadsOf(book).findIndex(
     ({ left, right }) => left === spread.left && right === spread.right,
@@ -225,7 +234,7 @@ export function Canvas(props: Props) {
     Math.min(only.width, only.height) * view.scale > 72
 
   function handleAt(point: Point): Handle | 'turn' | 'grip' | null {
-    if (!frame || cropping) return null
+    if (!frame || cropping || typing.isOn) return null
     if (near(point, toScreen(view, turnHandle(frame, view.scale)), reach)) return 'turn'
     if (hasGrip && near(point, toScreen(view, center(frame)), reach)) return 'grip'
     const isSmall = Math.min(frame.width, frame.height) * view.scale < 48
@@ -294,6 +303,15 @@ export function Canvas(props: Props) {
       }
       return { release: props.onAcceptCrop }
     }
+    if (typing.isOn && typing.holds(at)) {
+      typing.press(at, keys.shift)
+      return { isInText: true }
+    }
+    if (typing.isOn && typing.isFresh && typing.box && !objectsAt(point).length) {
+      const gesture = drawnBox(scene, typing.box, at)
+      return { name: words.steps.draw, gesture, release: () => props.onSelect([], null) }
+    }
+    typing.end()
     const ruler = rulerAt(point)
     if (ruler) return { name: 'guide', gesture: guideGesture(scene, ruler), isMoving: true }
     const handle = handleAt(point)
@@ -347,7 +365,7 @@ export function Canvas(props: Props) {
     if (event.button > 1 || active.current) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const from = screenPoint(event)
-    const isPan = event.button === 1 || isSpaceHeld
+    const isPan = event.button === 1 || (isSpaceHeld && !typing.isOn)
     active.current = {
       name: null,
       from,
@@ -360,7 +378,8 @@ export function Canvas(props: Props) {
   }
 
   function hover(point: Point): string {
-    if (isSpaceHeld) return 'grab'
+    if (isSpaceHeld && !typing.isOn) return 'grab'
+    if (typing.isOn && typing.holds(toSpread(view, point))) return 'text'
     if (cropping) return 'move'
     if (rulerAt(point)) return rulerAt(point) === 'x' ? 'ew' : 'ns'
     const handle = handleAt(point)
@@ -387,7 +406,8 @@ export function Canvas(props: Props) {
         x: now.pan.x + point.x - now.from.x,
         y: now.pan.y + point.y - now.from.y,
       })
-    } else if (now.gesture) live.set(now.gesture(toSpread(view, point), keysOf(event)))
+    } else if (now.isInText) typing.press(toSpread(view, point), true)
+    else if (now.gesture) live.set(now.gesture(toSpread(view, point), keysOf(event)))
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
@@ -427,6 +447,11 @@ export function Canvas(props: Props) {
 
   function open(event: { clientX: number; clientY: number }) {
     if (cropping) return
+    const at = toSpread(view, screenPoint(event))
+    if (typing.isOn && typing.holds(at)) {
+      typing.chooseAt(at, 'word')
+      return
+    }
     const hits = objectsAt(screenPoint(event))
     const top = hits.find(({ id }) => selection.includes(id)) ?? hits[0]
     if (!top) return
@@ -434,6 +459,9 @@ export function Canvas(props: Props) {
     else if (top.kind === 'photo' && top.photoId && !top.locked) {
       props.onSelect([top.id], inside)
       onCrop({ id: top.id, crop: top.crop })
+    } else if (top.kind === 'text' && !top.locked) {
+      props.onSelect([top.id], inside)
+      typing.begin(top.id, { at })
     }
   }
 
@@ -468,6 +496,12 @@ export function Canvas(props: Props) {
       onPointerUp={finish}
       onPointerCancel={finish}
       onDoubleClick={open}
+      onMouseDown={(event) => {
+        if (!typing.isOn) return
+        event.preventDefault()
+        focusText()
+        if (event.detail === 3) typing.chooseAt(toSpread(view, screenPoint(event)), 'paragraph')
+      }}
       onDragOver={(event) => {
         if (!hasPhotos(event) && !hasFiles(event)) return
         event.preventDefault()
@@ -499,6 +533,7 @@ export function Canvas(props: Props) {
                 findPicture={findPicture}
                 trimmed={props.trimmed}
                 cropping={cropping?.id ?? null}
+                typing={typing.isOn ? (typing.box?.id ?? null) : null}
               />
             )}
           </Layer>
@@ -521,6 +556,8 @@ export function Canvas(props: Props) {
             {props.guidesShown && !props.trimmed && (
               <Guides book={draft} spread={draftSpread} look={look} size={size} precise={precise} />
             )}
+            {!props.trimmed &&
+              emptyBoxes(drawn).map((box) => <Outline key={box.id} box={box} look={look} dashed />)}
             {!cropping &&
               shownObjects.map((object) => (
                 <Outline key={object.id} box={object} look={look} dashed={object.locked} />
@@ -528,7 +565,7 @@ export function Canvas(props: Props) {
             {!cropping && shownFree.length > 1 && handleBox && (
               <Outline box={handleBox} look={look} />
             )}
-            {!cropping && handleBox && !preview && (
+            {!cropping && !typing.isOn && handleBox && !preview && (
               <Handles box={handleBox} look={look} only={shownOnly} grip={hasGrip} />
             )}
             {croppedFrame && <CropHandles box={croppedFrame} look={look} />}
@@ -569,6 +606,15 @@ export function Canvas(props: Props) {
             )}
           </Layer>
         </Stage>
+      )}
+      {typing.isOn && (
+        <TypingLayer
+          key={typing.box?.id}
+          book={book}
+          typing={typing}
+          view={view}
+          keys={props.textKeys}
+        />
       )}
       {props.children}
     </div>

@@ -12,7 +12,7 @@ import {
   type Run,
   type TextBox,
 } from '@photobook/core'
-import { Fonts } from '@photobook/text'
+import { bundledFaces, type FontFace, Fonts } from '@photobook/text'
 import { describe, expect, test } from 'vitest'
 import {
   acceptWarning,
@@ -23,11 +23,14 @@ import {
   type Warning,
 } from '../src/check/index.ts'
 
-const fonts = new Fonts()
-for (const face of fonts.faces) {
-  const path = fileURLToPath(new URL(`../../text/fonts/${face.file}`, import.meta.url))
-  fonts.add(face, readFileSync(path))
+const readFont = (file: string) =>
+  readFileSync(fileURLToPath(new URL(`../../text/fonts/${file}`, import.meta.url)))
+const fontsOf = (faces: FontFace[]) => {
+  const loaded = new Fonts(faces)
+  for (const face of faces) loaded.add(face, readFont(face.file))
+  return loaded
 }
+const fonts = fontsOf(bundledFaces)
 
 const spec: BookSpec = {
   size: '8x10',
@@ -156,7 +159,7 @@ function cleanBook(): Book {
 }
 
 const check = (book: Book, change: Partial<CheckInput> = {}) =>
-  checkBook({ book, drawings: describeBook(book, fonts), fonts, ...change })
+  checkBook({ book, drawings: describeBook(book, change.fonts ?? fonts), fonts, ...change })
 
 const onPage = (book: Book, index: number, change: (page: Page) => Partial<Page>): Book => ({
   ...book,
@@ -450,17 +453,19 @@ test('all 17 checks have a sample', () => {
 })
 
 test('a font that may not be embedded stops the print', () => {
-  const locked = new Fonts()
-  Object.assign(locked, {
-    font: (face: Parameters<Fonts['font']>[0]) =>
-      new Proxy(fonts.font(face), {
-        get: (font, key) =>
-          key === 'OS/2' ? { fsType: { noEmbedding: true } } : Reflect.get(font, key),
-      }),
-  })
+  const locked = fontsOf(bundledFaces.map((face) => ({ ...face, noEmbedding: true })))
   const found = check(clean, { fonts: locked })
   expect(found).toHaveLength(20)
   expect(found[0]).toMatchObject({ check: 'CHK-5', level: 'stop' })
+})
+
+test('an emoji drawn as a picture is mentioned', async () => {
+  const book = withRuns(clean, 2, [{ text: 'Beach 😀' }])
+  const pictured = fontsOf(bundledFaces)
+  await pictured.load(book.styles, Object.values(book.stories), async (file) => readFont(file))
+  expect(check(book, { fonts: pictured })).toMatchObject([
+    { check: 'CHK-17', level: 'note', message: '“😀” prints as a picture, not as text.' },
+  ])
 })
 
 test('the exact limits do not warn', () => {

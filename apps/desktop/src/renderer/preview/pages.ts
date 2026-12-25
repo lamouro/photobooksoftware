@@ -10,9 +10,9 @@ import {
   printedItems,
   type ProofTable,
 } from '@photobook/render'
-import { Fonts } from '@photobook/text'
 import { photoAddress } from '../book/address.ts'
-import { loadFonts, newCanvas } from '../check/drawing.ts'
+import { fonts, loadFonts } from '../fonts.ts'
+import { newCanvas } from '../check/drawing.ts'
 
 type Part = { page: Page; cut: Box; x: number }
 export type View = {
@@ -67,7 +67,6 @@ export function wholeCover(book: Book): View {
 
 export class PagePainter {
   readonly #sessionId: Id
-  readonly #fonts = new Fonts()
   readonly #pictures = new Map<string, Promise<ImageBitmap | OffscreenCanvas | null>>()
 
   constructor(sessionId: Id) {
@@ -115,12 +114,12 @@ export class PagePainter {
     size: Size,
     colors: ProofTable | null,
   ): Promise<OffscreenCanvas> {
-    await loadFonts(this.#fonts, book)
+    await loadFonts(book)
     const scale = size.width / view.width
     const { canvas, context } = newCanvas(size.width, size.height)
     for (const { page, cut, x } of view.parts) {
       const sheet = page.kind === 'cover' ? [coverGeometry(book).sheet] : []
-      const drawing = describePage(book, page, this.#fonts, ...sheet)
+      const drawing = describePage(book, page, fonts, ...sheet)
       const pictures = await this.#picturesOn(book, drawing)
       context.save()
       context.scale(scale, scale)
@@ -129,7 +128,7 @@ export class PagePainter {
       context.rect(cut.x, cut.y, cut.width, cut.height)
       context.clip()
       drawPage(context, drawing, {
-        fonts: this.#fonts,
+        fonts,
         picture: (item) => pictures.get(item) ?? null,
         pixelsPerPoint: scale,
         editor: false,

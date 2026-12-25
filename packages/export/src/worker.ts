@@ -19,7 +19,7 @@ import type { Failure, Job, Message, PhotoKind, ProofJob, Task, Written } from '
 import type { Original } from './pictures.ts'
 import { writePrintPdf } from './print.ts'
 import { proofTable } from './proof.ts'
-import { writePictures, writeSharedPdf } from './share.ts'
+import { stylesFor, writePictures, writeSharedPdf } from './share.ts'
 
 class Failed extends Error {
   readonly failure: Failure
@@ -81,11 +81,13 @@ function countSteps(total: number) {
 }
 
 async function run(job: Job): Promise<Written[]> {
-  const fonts = new Fonts()
-  for (const { file, bytes } of job.fonts) {
-    const face = fonts.faces.find((each) => each.file === file)
-    if (face) fonts.add(face, bytes)
-  }
+  const { book, task } = job
+  const fonts = new Fonts(job.faces)
+  await fonts.load(stylesFor(book, task), Object.values(book.stories), async (file) => {
+    const bytes = job.fonts[file]
+    if (!bytes) throw new Error(`${file} was not sent`)
+    return bytes
+  })
   const read = photoReader(job)
   const original = async (photoId: string) => {
     const found = await read(photoId, 'original')
@@ -94,7 +96,6 @@ async function run(job: Job): Promise<Written[]> {
   }
   const working = join(job.folder, '.profiles')
   mkdirSync(working)
-  const { task } = job
   const tools = { job, fonts, read, original }
   const written = await (task.kind === 'print' || task.kind === 'illustrator'
     ? makePrint(tools, task, working)

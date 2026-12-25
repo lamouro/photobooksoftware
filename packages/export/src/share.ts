@@ -1,11 +1,12 @@
 import { closeSync, openSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Color, move, multiply, type TextStyle } from '@photobook/core'
+import { type Book, type Color, move, multiply, type TextStyle } from '@photobook/core'
 import { type PhotoItem, printedItems, type TextItem } from '@photobook/render'
 import { type Fonts, layoutText } from '@photobook/text'
 import Pdf from 'pdfkit'
 import sharp from 'sharp'
 import type { Leaf, Leaves } from './leaves.ts'
+import type { Task } from './messages.ts'
 import { type Document, drawProof, drawText } from './pdf.ts'
 import { preparePicture } from './pictures.ts'
 import { blankRaster, drawItems, type Output } from './raster.ts'
@@ -15,7 +16,7 @@ const shareQuality = 82
 const watermarkStrength = 0.35
 const gray: Color = { space: 'rgb', r: 128, g: 128, b: 128 }
 
-export const watermarkStyle: TextStyle = {
+const watermarkStyle: TextStyle = {
   id: 'watermark',
   name: '',
   text: {
@@ -38,6 +39,11 @@ export const watermarkStyle: TextStyle = {
     list: 'none',
   },
 }
+
+export const stylesFor = ({ styles }: Book, task: Task): Book['styles'] =>
+  task.kind === 'share' && task.watermark
+    ? { ...styles, [watermarkStyle.id]: watermarkStyle }
+    : styles
 
 const styleOf = (size: number) => ({
   watermark: { ...watermarkStyle, text: { ...watermarkStyle.text, size } },

@@ -53,6 +53,8 @@ export const messages = {
   aiText: 'This text was written by AI and hasn’t been changed since.',
   substituted: (characters: string) =>
     `${characters} ${characters.includes(' ') ? 'aren’t' : 'isn’t'} in this font, so another font is used.`,
+  emoji: (characters: string[]) =>
+    `${characters.join(', ')} ${characters.length > 1 ? 'print as pictures' : 'prints as a picture'}, not as text.`,
   missingCharacter: (characters: string) =>
     `${characters} can’t be drawn with the fonts in the app. Look at how this prints.`,
 }

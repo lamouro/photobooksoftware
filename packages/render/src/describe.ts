@@ -12,7 +12,14 @@ import type {
   Sheet,
 } from '@photobook/core'
 import { bleedBox, bounds, pageSheet, placePhoto, plainLook, sideOf } from '@photobook/core'
-import { type FieldValues, type Fonts, layoutText, type TextFrame } from '@photobook/text'
+import {
+  type EmojiPicture,
+  type FieldValues,
+  type Fonts,
+  layoutText,
+  type TextFrame,
+  type TextLayout,
+} from '@photobook/text'
 import type { DrawingItem, PageDrawing, ShapeItem } from './drawing.ts'
 import { captionFields, pageFields } from './fields.ts'
 import {
@@ -20,6 +27,7 @@ import {
   type Matrix,
   move,
   oval,
+  multiply,
   type Path,
   placeBox,
   rectangle,
@@ -85,6 +93,32 @@ function photoItems(book: Book, frame: PhotoFrame): DrawingItem[] {
   return [...items, ...borderItems(frame, border, matrix)]
 }
 
+export function layoutBox(book: Book, page: Page, box: TextBox, fonts: Fonts): TextLayout {
+  const story = book.stories[box.storyId]
+  if (!story) throw new Error(`There is no story ${box.storyId}`)
+  const fields: FieldValues = { ...pageFields(book, page), ...captionFields(book, page, box) }
+  return layoutText(story, book.styles, box, fonts, fields)
+}
+
+const emojiGrid = 32
+
+const emojiItems = (
+  { objectId, matrix }: Pick<ShapeItem, 'objectId' | 'matrix'>,
+  { x, y, size, parts }: EmojiPicture,
+): ShapeItem[] => {
+  const scale = size / emojiGrid
+  const placed = multiply(matrix, [scale, 0, 0, scale, x, y])
+  return parts.map(({ color, stroke, path }) => ({
+    kind: 'shape',
+    objectId,
+    matrix: placed,
+    path: path as Path,
+    fill: stroke === null ? color : null,
+    stroke: stroke === null ? null : { color, width: stroke },
+    inText: true,
+  }))
+}
+
 function textItems(book: Book, page: Page, box: TextBox, fonts: Fonts): DrawingItem[] {
   const placed = { objectId: box.id, matrix: placeBox(box) }
   const area: Box = { x: 0, y: 0, width: box.width, height: box.height }
@@ -98,13 +132,14 @@ function textItems(book: Book, page: Page, box: TextBox, fonts: Fonts): DrawingI
       stroke: null,
     })
   }
-  const story = book.stories[box.storyId]
-  if (!story) throw new Error(`There is no story ${box.storyId}`)
   const { width, height, inset, columns, columnGap, verticalAlign } = box
   const frame: TextFrame = { width, height, inset, columns, columnGap, verticalAlign }
-  const fields: FieldValues = { ...pageFields(book, page), ...captionFields(book, page, box) }
-  const layout = layoutText(story, book.styles, frame, fonts, fields)
-  items.push({ ...placed, kind: 'text', frame, ...layout })
+  const layout = layoutBox(book, page, box, fonts)
+  const emoji = layout.lines.flatMap((line) => (line.fits ? line.emoji : []))
+  items.push(
+    { ...placed, kind: 'text', frame, ...layout },
+    ...emoji.flatMap((picture) => emojiItems(placed, picture)),
+  )
   if (layout.overflow) items.push({ ...placed, kind: 'overflow', box: area, editorOnly: true })
   return items
 }

@@ -1,6 +1,7 @@
 import { type Book, type Id, photosOn } from '@photobook/core'
 import type { Warning } from '@photobook/render/check'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { fonts, listFonts } from '../fonts.ts'
 import type { CheckRequest } from './worker.ts'
 
 export type CheckState = { warnings: Warning[] | null; failed: boolean; busy: boolean }
@@ -34,12 +35,17 @@ export function useCheck(book: Book, sessionId: Id, isFull: boolean): CheckState
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     let running: CheckRequest | null = null
     let next: CheckRequest | null = null
+    let isListed = false
     const start = () => {
-      if (running || !next) return
+      if (running || !next || !isListed) return
       running = next
       next = null
-      worker.postMessage(running)
+      worker.postMessage({ ...running, faces: fonts.faces })
     }
+    void listFonts().then(() => {
+      isListed = true
+      start()
+    })
     worker.addEventListener('message', ({ data }: MessageEvent<Warning[] | null>) => {
       setChecked({ request: running, warnings: data })
       running = null

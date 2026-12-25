@@ -1,5 +1,6 @@
 import type { Id, Story, TextLook, TextStyle } from '@photobook/core'
 import { create, type Font } from 'fontkit'
+import { emojiFile, type EmojiPart, EmojiPictures, mayHoldEmoji } from './emoji.ts'
 import { bundledFaces, type FontFace } from './faces.ts'
 
 const fallbackFamilies = ['Lato', 'Cardo', 'IBM Plex Mono']
@@ -16,13 +17,23 @@ function nearest(faces: FontFace[], { weight, italic }: FaceChoice): FontFace | 
 }
 
 export class Fonts {
-  readonly faces: FontFace[]
+  #faces: FontFace[]
+  #emoji: EmojiPictures | null = null
   readonly #bytes = new Map<string, Uint8Array>()
   readonly #choices = new Map<string, FontFace[]>()
   readonly #fonts = new Map<string, Font>()
 
   constructor(faces: FontFace[] = bundledFaces) {
-    this.faces = faces
+    this.#faces = faces
+  }
+
+  get faces(): FontFace[] {
+    return this.#faces
+  }
+
+  use(faces: FontFace[]): void {
+    this.#faces = faces
+    this.#choices.clear()
   }
 
   has(family: string): boolean {
@@ -63,12 +74,13 @@ export class Fonts {
     return font
   }
 
-  async load(
-    styles: Record<Id, TextStyle>,
-    stories: Iterable<Story>,
-    read: ReadFont,
-  ): Promise<void> {
+  emoji(text: string): EmojiPart[] | null {
+    return this.#emoji?.find(text) ?? null
+  }
+
+  #missing(styles: Record<Id, TextStyle>, stories: Iterable<Story>) {
     const wanted = new Map<string, FontFace>()
+    let wantsEmoji = false
     const want = (look: FaceChoice) => {
       for (const face of this.choices(look)) wanted.set(face.file, face)
     }
@@ -76,13 +88,49 @@ export class Fonts {
     for (const story of stories) {
       for (const { styleId, runs } of story.paragraphs) {
         const style = styles[styleId]
-        if (style) for (const { look } of runs) want({ ...style.text, ...look })
+        for (const run of runs) {
+          if (style && run.look) want({ ...style.text, ...run.look })
+          wantsEmoji ||= 'field' in run || mayHoldEmoji(run.text)
+        }
       }
     }
-    await Promise.all(
-      [...wanted.values()]
-        .filter(({ file }) => !this.#bytes.has(file))
-        .map(async (face) => this.add(face, await read(face.file))),
-    )
+    return {
+      faces: [...wanted.values()].filter(({ file }) => !this.#bytes.has(file)),
+      emoji: wantsEmoji && !this.#emoji,
+    }
+  }
+
+  isReady(styles: Record<Id, TextStyle>, stories: Iterable<Story>): boolean {
+    const { faces, emoji } = this.#missing(styles, stories)
+    return !faces.length && !emoji
+  }
+
+  async load(
+    styles: Record<Id, TextStyle>,
+    stories: Iterable<Story>,
+    read: ReadFont,
+  ): Promise<void> {
+    const { faces, emoji } = this.#missing(styles, stories)
+    const broken: FontFace[] = []
+    await Promise.all([
+      ...faces.map(async (face) => {
+        try {
+          this.add(face, await read(face.file))
+          this.font(face)
+        } catch (error) {
+          if (bundledFaces.includes(face)) throw error
+          broken.push(face)
+        }
+      }),
+      emoji &&
+        read(emojiFile)
+          .then((bytes) => EmojiPictures.read(bytes))
+          .then((pictures) => {
+            this.#emoji = pictures
+          }),
+    ])
+    if (!broken.length) return
+    this.use(this.faces.filter((face) => !broken.includes(face)))
+    await this.load(styles, stories, read)
   }
 }

@@ -9,6 +9,7 @@ export type ShapeItem = Placed & {
   path: Path
   fill: Color | null
   stroke: { color: Color; width: number } | null
+  inText?: true
 }
 export type PhotoItem = Placed & {
   kind: 'photo'

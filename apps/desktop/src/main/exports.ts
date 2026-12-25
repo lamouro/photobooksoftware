@@ -37,6 +37,7 @@ import { readSource } from './books/copy.ts'
 import type { Library } from './books/library.ts'
 import { fileNameFor, freePath } from './books/paths.ts'
 import type { BookSession } from './books/session.ts'
+import type { InstalledFonts } from './installed-fonts.ts'
 import { printSheets } from './printing.ts'
 import { handle } from './requests.ts'
 
@@ -132,7 +133,11 @@ function runExport(request: ExportRequest, choices: Exclude<ExportChoices, { kin
   }
 }
 
-export function answerExports(library: Library, ownProfile: () => OwnProfile | null): void {
+export function answerExports(
+  library: Library,
+  fonts: InstalledFonts,
+  ownProfile: () => OwnProfile | null,
+): void {
   const running = new Map<Id, { stop: AbortController; ended: Promise<unknown> }>()
   const places = new WeakMap<BookSession, Place>()
   const placeOf = (session: BookSession): Place => {
@@ -150,6 +155,7 @@ export function answerExports(library: Library, ownProfile: () => OwnProfile | n
     id: Id,
     work: (session: BookSession, request: Omit<ExportRequest, 'folder'>) => Promise<Reply>,
   ): Promise<Reply> {
+    const faces = await fonts.faces()
     const session = library.own(sender, id)
     if (running.has(id)) throw new Error('This book is already being exported')
     const stop = new AbortController()
@@ -160,6 +166,7 @@ export function answerExports(library: Library, ownProfile: () => OwnProfile | n
     const ended = work(session, {
       book,
       parts,
+      installedFonts: { faces, read: (file) => fonts.read(file) },
       signal: stop.signal,
       ...profile(),
       readPhoto: async (fingerprint, kind) => {

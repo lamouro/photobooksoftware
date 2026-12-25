@@ -1,0 +1,163 @@
+.typing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.typing > * {
+  position: absolute;
+}
+
+.typing-selection {
+  background: var(--accent);
+  opacity: 0.3;
+}
+
+.typing-composed {
+  background: var(--accent);
+}
+
+.typing-caret {
+  animation: caret 1s step-end infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-caret {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .typing-selection {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+.typing-input {
+  overflow: hidden;
+  width: 1px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  opacity: 0;
+  outline: 0;
+  resize: none;
+}
+
+.text-bar {
+  position: absolute;
+  display: grid;
+  box-sizing: border-box;
+  gap: var(--space-2);
+  width: var(--panel-width);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  cursor: default;
+}
+
+.text-bar p,
+.text-notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+  margin: 0;
+}
+
+.text-bar .icon,
+.text-notice .icon {
+  flex: none;
+  color: var(--bad);
+}
+
+.text-notice .icon-note {
+  color: var(--text-2);
+}
+
+.text-changed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.text-changed p {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.text-changed p::before {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
+.style-list,
+.match-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.style-list button,
+.match-list button {
+  display: grid;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.style-list button:hover,
+.match-list button:hover {
+  background: var(--surface-2);
+}
+
+.match-list button[aria-current] {
+  border-color: var(--accent);
+}
+
+.match-list h3 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-13);
+  font-weight: 600;
+}
+
+.text-styles {
+  overflow-y: auto;
+}
+
+.text-form {
+  display: grid;
+  gap: var(--space-3);
+}

@@ -3,3 +3,4 @@
 *.png binary
 *.icc binary
 .loop/ledger.jsonl merge=union
+*.gz binary

@@ -1,4 +1,10 @@
-export type FontFace = { family: string; weight: number; italic: boolean; file: string }
+export type FontFace = {
+  family: string
+  weight: number
+  italic: boolean
+  file: string
+  noEmbedding?: true
+}
 
 const weights: Record<string, number> = {
   Thin: 100,

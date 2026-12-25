@@ -1,4 +1,11 @@
-import { type DragEvent, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  type ComponentProps,
+  type DragEvent,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { createEditor, type Id } from '@photobook/core'
 import { acceptWarning } from '@photobook/render/check'
 import type { OpenedBook } from '../../shared/books.ts'
@@ -8,6 +15,7 @@ import { CheckPanel } from '../check/CheckPanel.tsx'
 import { useCheck } from '../check/useCheck.ts'
 import { WarningCount } from '../check/WarningCount.tsx'
 import { Editor } from '../editor/Editor.tsx'
+import { useTextSelection } from '../editor/text/selection.ts'
 import { isHeld } from '../export/hold.ts'
 import { hasFiles } from '../library/dragging.ts'
 import { Library } from '../library/Library.tsx'
@@ -27,6 +35,10 @@ import { useSources } from './useSources.ts'
 
 type Shown = { opened: OpenedBook; compacted: Compacted | null }
 type Props = Shown & { onCompacted: (opened: OpenedBook, result: Compacted) => void }
+
+const WritingHelp = (props: Omit<ComponentProps<typeof AiTools>, 'selection'>) => (
+  <AiTools {...props} selection={useTextSelection()} />
+)
 
 export function BookWindow({ opened }: { opened: OpenedBook }) {
   const [shown, setShown] = useState<Shown & { run: number }>({ opened, compacted: null, run: 0 })
@@ -115,11 +127,10 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
               {
                 name: words.title,
                 content: (
-                  <AiTools
+                  <WritingHelp
                     book={history.book}
                     sessionId={sessionId}
                     pageIds={pageIds}
-                    selection={null}
                     readOnly={readOnly}
                     onEdit={(commands, name) => editor.edit(commands, { name })}
                     onShowPhotos={(ids) =>

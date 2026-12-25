@@ -22,7 +22,7 @@ Not connected yet:
 
 - New book hands on `draft`, `theme` or `blank` as the start, and all three open blank pages.
 - Layouts, themes, drafting, photo analysis and custom layouts have no screen. Drawing cover guides (COV-2), the cover preview (COV-9), endpapers (COV-10) and storing custom layouts in the book (LAY-6) are not built.
-- The editor cannot type text or edit the cover. Until typing is joined, `BookWindow` gives `AiTools` `selection={null}`, so the tools list the text boxes of the shown pages.
+- The editor cannot edit the cover.
 - `autoEnhance` is stored and not used. Google Photos is not built.
 - There is no sample book and no fixed-page EPUB.
 
@@ -210,3 +210,16 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Print 440 full-photo pages, machine busy | 448 s, 889 MB, 2.34 GB file |
 
 Proposed target for 500 HEIC photos: 8 minutes. The plan is not changed; the owner decides.
+
+## Text and the side panel (M11 and T-28)
+
+Built, waiting for audit: T-22, T-23 and T-28, except the parts listed below.
+
+- `packages/text` holds the pure work: `edit.ts` (change, style and measure a story), `caret.ts`, `paste.ts`, `tidy.ts`, `find.ts`, `emoji.ts`. A position is `{ paragraph, offset }`, where a field counts as 1.
+- `renderer/editor/text/useTyping.ts` holds the caret, the selection and every edit while typing. `TypingLayer.tsx` draws the caret and selection over the page and holds the hidden input. The words themselves are always drawn by the page.
+- `textSelection()` in `renderer/editor/text/selection.ts` gives `{ storyId, from, to }`, or null. The AI help can read it.
+- `renderer/fonts.ts` is the one set of fonts in the renderer. `main/installed-fonts.ts` reads the Windows font folders. An export needs `installedFonts` in its request, from `InstalledFonts.faces()` and `read()`, or those fonts are replaced.
+- Emoji are pictures from `packages/text/fonts/emoji/emoji.txt.gz`, made by `node scripts/write-emoji.ts`. The page layout reports them as the problem kind `emoji`, for the check.
+- `shrinkToFit` and `growToFit` in `packages/layouts` answer the two buttons on text that is too long.
+- Not built: spell check (TXT-8), "continue on the next page" (T-50), font collections (`.ttc`) and variable fonts from Windows, country flag emoji. Finding a match on the cover lists it but cannot open it until the cover can be edited.
+- Never run on a real Windows PC: its fonts, and typing with a Japanese or Chinese input method.

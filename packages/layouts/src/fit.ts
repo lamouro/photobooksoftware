@@ -4,22 +4,25 @@ import {
   type Id,
   newId,
   type Page,
+  pageSheet,
   type ParagraphLook,
   type Story,
   type TextBox,
   coverGeometry,
+  coverSheet,
+  resizeBox,
+  turnPoint,
 } from '@photobook/core'
-import { captionFields, pageFields } from '@photobook/render'
-import { type Fonts, layoutText } from '@photobook/text'
+import { layoutBox } from '@photobook/render'
+import type { Fonts } from '@photobook/text'
 import { isText, plainText } from './objects.ts'
 
 const smallest = 6
 const narrowest = 18
 
-function isTooLong(book: Book, page: Page, box: TextBox, story: Story, fonts: Fonts): boolean {
-  const fields = { ...pageFields(book, page), ...captionFields(book, page, box) }
-  return layoutText(story, book.styles, box, fonts, fields).overflow !== null
-}
+const isTooLong = (book: Book, page: Page, box: TextBox, story: Story, fonts: Fonts): boolean =>
+  layoutBox({ ...book, stories: { ...book.stories, [story.id]: story } }, page, box, fonts)
+    .overflow !== null
 
 const scaled = (book: Book, story: Story, by: number): Story => ({
   ...story,
@@ -35,19 +38,54 @@ const scaled = (book: Book, story: Story, by: number): Story => ({
   })),
 })
 
-export function shrinkToFit(book: Book, pageId: Id, fonts: Fonts): Command[] {
+function shrunk(book: Book, page: Page, box: TextBox, fonts: Fonts): Story[] {
+  const story = book.stories[box.storyId]
+  if (!story || !isTooLong(book, page, box, story, fonts)) return []
+  for (let by = 0.96; by > 0.2; by -= 0.04) {
+    const smaller = scaled(book, story, by)
+    if (!isTooLong(book, page, box, smaller, fonts)) return [smaller]
+  }
+  return []
+}
+
+export function shrinkToFit(
+  book: Book,
+  pageId: Id,
+  fonts: Fonts,
+  isChosen: (box: TextBox) => boolean = ({ name }) => !name,
+): Command[] {
   const page = [book.cover, ...book.pages].find(({ id }) => id === pageId)
   if (!page) return []
-  const stories = page.objects.filter(isText).flatMap((box): Story[] => {
-    const story = book.stories[box.storyId]
-    if (!story || box.name || !isTooLong(book, page, box, story, fonts)) return []
-    for (let by = 0.96; by > 0.2; by -= 0.04) {
-      const smaller = scaled(book, story, by)
-      if (!isTooLong(book, page, box, smaller, fonts)) return [smaller]
-    }
-    return []
-  })
+  const boxes = page.objects.filter(isText).filter(isChosen)
+  const stories = boxes.flatMap((box) => shrunk(book, page, box, fonts))
   return stories.length ? [{ type: 'putStories', stories }] : []
+}
+
+export function growToFit(book: Book, pageId: Id, boxId: Id, fonts: Fonts): Command[] {
+  const page = [book.cover, ...book.pages].find(({ id }) => id === pageId)
+  const box = page?.objects.filter(isText).find(({ id }) => id === boxId)
+  if (!page || !box) return []
+  const { trim, bleed } = page.kind === 'cover' ? coverSheet(book) : pageSheet(book, page)
+  const margin = Math.max(0, book.spec.profile.safeMargin)
+  const isUpright = box.angle === 0 && page.kind === 'page'
+  const top = Math.min(box.y, margin)
+  const bottom = Math.max(box.y + box.height, trim.height - margin)
+  const most = isUpright ? bottom - top : trim.height + bleed.top + bleed.bottom
+  let height = box.height
+  let missing = layoutBox(book, page, box, fonts).overflow
+  while (missing && height < most) {
+    height = Math.min(most, height + missing.height / box.columns + 0.01)
+    missing = layoutBox(book, page, { ...box, height }, fonts).overflow
+  }
+  if (height === box.height) return []
+  const grown = resizeBox(
+    box,
+    { x: 0, y: 1 },
+    turnPoint({ x: 0, y: height - box.height }, box.angle),
+    { keep: false, fromCenter: false },
+  )
+  const y = isUpright ? Math.max(top, Math.min(grown.y, bottom - height)) : grown.y
+  return [{ type: 'changeObjects', pageId, objects: { [boxId]: { ...grown, y } } }]
 }
 
 export type SpineText = { commands: Command[]; leftOff: 'narrow' | 'small' | null }
