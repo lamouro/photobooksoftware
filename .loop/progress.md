@@ -16,7 +16,7 @@ All of this is joined into one app:
 | M18, M19 AI key and writing help | see `packages/ai` | built, waiting for audit |
 | M11 and side panel | T-22, T-23, T-28 | built, waiting for audit |
 | M8 Google download and Google Photos | T-16, T-17 | built, waiting for audit |
-| M16 faces, smart crop, Enhance | T-32, T-33 | built, waiting for audit |
+| M15 faces, smart crop, Enhance | T-32, T-33 | built, waiting for audit |
 | M12 to M15 pages, layouts, themes, cover, sorting, drafting | T-24 to T-27, T-30, T-31, T-34 | built, waiting for audit |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
