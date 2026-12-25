@@ -10,3 +10,7 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Compact clears photos that undo might need, so undo history ends there. T-03. Nothing waits.
 - A backup of an unchanged book replaces the last identical one instead of using up one of the 10. T-05. Nothing waits.
 - A complete copy holds everything in the book file. Photos never placed keep only their preview in it, as in the book itself. T-05. Nothing waits.
+- The spine estimate needs sheet and board thickness, which the plan does not give. Assumed: 0.0055 in standard, 0.0078 in premium, 0.016 in layflat, 0.02 in extra for softcover and 0.2 in for the others. T-18, T-27. Nothing waits.
+- Paste moves the copy by 12 pt only when its place is taken. Paste in place never moves it. T-21. Nothing waits.
+- Dragging a filled frame moves it, so swapping two photos starts from the round handle in the middle of a selected frame. T-20. Nothing waits.
+- “One level of nesting” is read as groups that cannot hold other groups. T-21. Nothing waits.

@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, ipcMain, Menu, net, protocol, session } from 'electron'
 import { channels } from '../shared/bridge.ts'
 import { Library } from './books/library.ts'
+import { answerEditing } from './editing.ts'
 import { fileFor, isLocal, origin } from './files.ts'
 
 const renderer = join(import.meta.dirname, '../renderer')
@@ -85,6 +86,7 @@ async function start(): Promise<void> {
     if (!isLocal(event.senderFrame?.url ?? '')) throw new Error('Unknown sender')
     return app.getVersion()
   })
+  answerEditing(library)
   await openHome(library)
 }
 

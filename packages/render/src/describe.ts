@@ -8,18 +8,11 @@ import type {
   Paragraph,
   PhotoFrame,
   Shape,
-  Side,
   TextBox,
 } from '@photobook/core'
+import { bleedBox, bounds, pageSheet, placePhoto, sideOf } from '@photobook/core'
 import { type FieldValues, type Fonts, layoutText, type TextFrame } from '@photobook/text'
-import { placePhoto } from './crop.ts'
-import {
-  bleedBox,
-  type DrawingItem,
-  type PageDrawing,
-  type ShapeItem,
-  type Sheet,
-} from './drawing.ts'
+import type { DrawingItem, PageDrawing, ShapeItem, Sheet } from './drawing.ts'
 import { captionFields, pageFields } from './fields.ts'
 import {
   grow,
@@ -46,17 +39,6 @@ const plainLook = {
   saturation: 0,
   enhance: 0,
 } as const
-
-export const sideOf = (book: Book, page: Page): Side =>
-  book.pages.findIndex(({ id }) => id === page.id) % 2 === 0 ? 'right' : 'left'
-
-export function pageSheet(book: Book, page: Page): Sheet {
-  if (page.kind === 'cover') throw new Error('The cover needs its own measured sheet')
-  const { trim, profile } = book.spec
-  const { top, bottom, inside, outside } = profile.bleed
-  const [left, right] = sideOf(book, page) === 'right' ? [inside, outside] : [outside, inside]
-  return { trim, bleed: { top, right, bottom, left } }
-}
 
 function outline(object: PhotoFrame | Shape, by: number): Path {
   const box = grow({ x: 0, y: 0, width: object.width, height: object.height }, by)
@@ -199,6 +181,24 @@ function pageNumberItems(book: Book, page: Page, trim: Sheet['trim'], fonts: Fon
   return [{ kind: 'text', objectId: null, matrix: move(margin, margin), frame, ...layout }]
 }
 
+function sharedObjects(book: Book, page: Page): { page: Page; object: PageObject }[] {
+  const own = page.objects.map((object) => ({ page, object }))
+  if (page.kind === 'cover') return own
+  const side = sideOf(book, page)
+  const facing =
+    book.pages[book.pages.findIndex(({ id }) => id === page.id) + (side === 'left' ? 1 : -1)]
+  if (!facing) return own
+  const { width } = book.spec.trim
+  const across = facing.objects
+    .map((object) => ({ ...object, x: object.x + (side === 'left' ? width : -width) }))
+    .filter((object) => {
+      const box = bounds(object)
+      return side === 'left' ? box.x < width : box.x + box.width > 0
+    })
+    .map((object) => ({ page: facing, object }))
+  return side === 'left' ? [...own, ...across] : [...across, ...own]
+}
+
 export function describePage(
   book: Book,
   page: Page,
@@ -212,9 +212,9 @@ export function describePage(
     bleed,
     items: [
       ...backgroundItems(book, page.background ?? book.theme?.background ?? null, bleedBox(sheet)),
-      ...page.objects
-        .filter(({ hidden }) => !hidden)
-        .flatMap((object) => objectItems(book, page, object, fonts)),
+      ...sharedObjects(book, page)
+        .filter(({ object }) => !object.hidden)
+        .flatMap(({ page: owner, object }) => objectItems(book, owner, object, fonts)),
       ...pageNumberItems(book, page, trim, fonts),
     ],
   }

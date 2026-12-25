@@ -1,0 +1,280 @@
+import type {
+  Book,
+  Box,
+  Color,
+  Id,
+  Look,
+  PageObject,
+  PhotoFrame,
+  Point,
+  Shape,
+  Story,
+  TextBox,
+} from './book.ts'
+import { around, bounds, center, holds, touches } from './boxes.ts'
+import type { Command } from './commands.ts'
+import { newId } from './create.ts'
+import { photoPart, plainCrop } from './crop.ts'
+import { apply, placeBox } from './matrix.ts'
+import { bleedBox, pageSheet } from './sheet.ts'
+import {
+  pageLeft,
+  pageUnder,
+  printedBox,
+  safeBox,
+  type Spread,
+  spreadObjects,
+  spreadPages,
+  trimBox,
+} from './spread.ts'
+import { toPoints } from './units.ts'
+
+export const plainLook: Look = {
+  filter: 'none',
+  brightness: 0,
+  contrast: 0,
+  warmth: 0,
+  saturation: 0,
+  enhance: 0,
+}
+
+const black: Color = { space: 'cmyk', c: 0, m: 0, y: 0, k: 100 }
+const gray: Color = { space: 'cmyk', c: 0, m: 0, y: 0, k: 20 }
+
+const base = (box: Box) => ({
+  ...box,
+  id: newId(),
+  angle: 0,
+  groupId: null,
+  locked: false,
+  hidden: false,
+  name: null,
+})
+
+const newFrame = (book: Book, box: Box, photoId: Id | null): PhotoFrame => ({
+  ...base(box),
+  kind: 'photo',
+  photoId,
+  crop: plainCrop,
+  shape: 'rectangle',
+  cornerRadius: 0,
+  border: null,
+  shadow: null,
+  look: plainLook,
+  background: null,
+  captionId: null,
+  ...book.theme?.frame,
+})
+
+export type NewKind = 'photo' | 'text' | 'rectangle' | 'oval' | 'line'
+export type Added = { commands: Command[]; ids: Id[] }
+
+export function addObject(book: Book, spread: Spread, kind: NewKind, at?: Point): Added {
+  const page = at ? pageUnder(spread, at.x) : (spread.right ?? pageUnder(spread, -1))
+  const safe = safeBox(book, page)
+  const middle = at ?? center(safe)
+  const width = safe.width / 2
+  const height = {
+    photo: (width * 2) / 3,
+    text: width / 3,
+    rectangle: width,
+    oval: width,
+    line: 1,
+  }[kind]
+  const box = {
+    x: middle.x - width / 2 - pageLeft(book, page),
+    y: middle.y - height / 2,
+    width,
+    height,
+  }
+  const story: Story = { id: newId(), paragraphs: [{ styleId: 'body', runs: [] }] }
+  const make = (): PageObject => {
+    if (kind === 'photo') return newFrame(book, box, null)
+    if (kind === 'line') return { ...base(box), kind, color: black, thickness: 1 }
+    if (kind === 'text') {
+      const text: TextBox = {
+        ...base(box),
+        kind,
+        storyId: story.id,
+        verticalAlign: 'top',
+        inset: 0,
+        background: null,
+        columns: 1,
+        columnGap: 12,
+      }
+      return text
+    }
+    const shape: Shape = { ...base(box), kind: 'shape', shape: kind, fill: gray, border: null }
+    return shape
+  }
+  const object = make()
+  return {
+    ids: [object.id],
+    commands: [
+      ...(kind === 'text' ? [{ type: 'putStories' as const, stories: [story] }] : []),
+      { type: 'addObjects', pageId: page.id, objects: [object] },
+    ],
+  }
+}
+
+const isEmpty = (object: PageObject) => object.kind === 'photo' && object.photoId === null
+
+export function frameAt(book: Book, spread: Spread, point: Point): PhotoFrame | null {
+  const found = spreadObjects(book, spread).findLast(
+    ({ object }) =>
+      object.kind === 'photo' && !object.hidden && !object.locked && holds(object, point),
+  )?.object
+  return found?.kind === 'photo' ? found : null
+}
+
+const inside = (value: number, start: number, room: number) =>
+  Math.min(Math.max(value, start), start + room)
+
+function frameForPhoto(book: Book, spread: Spread, photoId: Id, at: Point) {
+  const page = pageUnder(spread, at.x)
+  const trim = trimBox(book, page)
+  const { width, height } = book.photos[photoId]!
+  const scale = Math.min(trim.width, trim.height) / 2 / Math.max(width, height)
+  const size = { width: width * scale, height: height * scale }
+  const box = {
+    x: inside(at.x - size.width / 2, trim.x, trim.width - size.width) - trim.x,
+    y: inside(at.y - size.height / 2, trim.y, trim.height - size.height),
+    ...size,
+  }
+  return { pageId: page.id, frame: newFrame(book, box, photoId) }
+}
+
+export function dropPhotos(
+  book: Book,
+  spread: Spread,
+  dropped: Id[],
+  at: Point,
+  target: Id | null = frameAt(book, spread, at)?.id ?? null,
+): Added {
+  const photoIds = dropped.filter((id) => Object.hasOwn(book.photos, id))
+  const objects = spreadObjects(book, spread)
+  const owner = new Map(objects.map(({ object, pageId }) => [object.id, pageId]))
+  const filled = target
+    ? [
+        target,
+        ...objects
+          .filter(({ object }) => object.id !== target && isEmpty(object) && !object.locked)
+          .map(({ object }) => object.id),
+      ]
+    : []
+  const added: Added = { commands: [], ids: [] }
+  for (const [index, photoId] of photoIds.entries()) {
+    const frameId = filled[index]
+    const pageId = frameId && owner.get(frameId)
+    if (frameId && pageId) {
+      added.ids.push(frameId)
+      added.commands.push({
+        type: 'changeObjects',
+        pageId,
+        objects: { [frameId]: { photoId, crop: plainCrop } },
+      })
+    } else {
+      const step = (index - filled.length) * 18
+      const made = frameForPhoto(book, spread, photoId, { x: at.x + step, y: at.y + step })
+      added.ids.push(made.frame.id)
+      added.commands.push({ type: 'addObjects', pageId: made.pageId, objects: [made.frame] })
+    }
+  }
+  return added
+}
+
+export function swapPhotos(book: Book, spread: Spread, first: Id, second: Id): Command[] {
+  const frames = spreadObjects(book, spread).flatMap(({ object, pageId }) =>
+    object.kind === 'photo' && (object.id === first || object.id === second)
+      ? [{ object, pageId }]
+      : [],
+  )
+  const [a, b] = frames
+  if (!a || !b) return []
+  const give = (to: typeof a, { photoId, crop }: PhotoFrame): Command => ({
+    type: 'changeObjects',
+    pageId: to.pageId,
+    objects: { [to.object.id]: { photoId, crop } },
+  })
+  return [give(a, b.object), give(b, a.object)]
+}
+
+export function fillWith(book: Book, spread: Spread, id: Id, area: 'page' | 'spread'): Command[] {
+  const from = spreadPages(spread).find((page) => page.objects.some((object) => object.id === id))
+  const object = from?.objects.find((item) => item.id === id)
+  if (!from || !object) return []
+  const to = area === 'page' ? from : (spread.left ?? from)
+  const printed = printedBox(book, spread)
+  const box =
+    area === 'page'
+      ? bleedBox(pageSheet(book, from))
+      : { ...printed, x: printed.x - pageLeft(book, to) }
+  const values = { ...box, angle: 0, groupId: null }
+  if (from === to) {
+    return [
+      { type: 'changeObjects', pageId: from.id, objects: { [id]: values } },
+      { type: 'reorderObjects', pageId: from.id, objectIds: [id], to: 0 },
+    ]
+  }
+  const caption = object.kind === 'photo' ? { captionId: null } : {}
+  return [
+    { type: 'deleteObjects', pageId: from.id, objectIds: [id] },
+    {
+      type: 'addObjects',
+      pageId: to.id,
+      objects: [{ ...object, ...values, ...caption }],
+      at: 0,
+    },
+  ]
+}
+
+export function withCaptions(book: Book, ids: Id[]): Id[] {
+  const captions = book.pages.flatMap((page) =>
+    page.objects.flatMap((object) =>
+      object.kind === 'photo' && object.captionId && ids.includes(object.id)
+        ? [object.captionId]
+        : [],
+    ),
+  )
+  return [...new Set([...ids, ...captions])]
+}
+
+export function linkCaption(book: Book, spread: Spread, photoId: Id, textId: Id): Command[] {
+  const holding = (id: Id) =>
+    spreadPages(spread).find(({ objects }) => objects.some((object) => object.id === id))
+  const [home, from] = [holding(photoId), holding(textId)]
+  const caption = from?.objects.find(({ id }) => id === textId)
+  if (!home || !from || !caption) return []
+  const x = caption.x + pageLeft(book, from) - pageLeft(book, home)
+  return [
+    ...(home === from
+      ? []
+      : [
+          { type: 'deleteObjects' as const, pageId: from.id, objectIds: [textId] },
+          { type: 'addObjects' as const, pageId: home.id, objects: [{ ...caption, x }] },
+        ]),
+    { type: 'changeObjects', pageId: home.id, objects: { [photoId]: { captionId: textId } } },
+  ]
+}
+
+const bindingLoss = toPoints(0.25, 'in')
+
+export function foldBand(book: Book, spread: Spread, frame: PhotoFrame): Box | null {
+  if (book.spec.cover === 'layflat' || !spread.left || !spread.right) return null
+  const box = bounds(frame)
+  if (box.x >= 0 || box.x + box.width <= 0) return null
+  const left = Math.max(-bindingLoss, box.x)
+  const right = Math.min(bindingLoss, box.x + box.width)
+  return { x: left, y: box.y, width: right - left, height: box.height }
+}
+
+export function hasFaceAtFold(book: Book, spread: Spread, frame: PhotoFrame): boolean {
+  const band = foldBand(book, spread, frame)
+  const photo = frame.photoId ? book.photos[frame.photoId] : undefined
+  if (!band || !photo?.analysis) return false
+  const matrix = placeBox(frame)
+  return photo.analysis.faces.some((face) => {
+    const points = photoPart(photo, frame, frame.crop, face).map((point) => apply(matrix, point))
+    return touches(band, around(points))
+  })
+}

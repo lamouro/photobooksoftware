@@ -56,7 +56,12 @@ export type Page = {
   locked: boolean
   numberHidden: boolean
   objects: PageObject[]
+  guides?: Guide[]
 }
+
+export type Guide = { axis: 'x' | 'y'; at: number }
+export type Grid = { shown: boolean; columns: number; rows: number; gap: number; margin: number }
+export type Guides = { all: Guide[]; locked: boolean; grid: Grid }
 
 export type Crop = {
   x: number
@@ -228,4 +233,5 @@ export type Book = {
   pageNumbers: PageNumbers
   cover: Page
   pages: Page[]
+  guides?: Guides
 }

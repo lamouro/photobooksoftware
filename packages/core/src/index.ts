@@ -1,5 +1,26 @@
 export type * from './book.ts'
 export {
+  align,
+  boxOf,
+  distribute,
+  type Edge,
+  matchSize,
+  moveObjects,
+  reorder,
+  type Step as OrderStep,
+} from './arrange.ts'
+export {
+  between,
+  bounds,
+  center,
+  corners,
+  holds,
+  touches,
+  type Turned,
+  turnPoint,
+  union,
+} from './boxes.ts'
+export {
   allPages,
   applyChange,
   bookProblem,
@@ -9,8 +30,31 @@ export {
   photosOn,
   wholeBook,
 } from './change.ts'
+export {
+  type Clip,
+  copyObjects,
+  copyStyle,
+  freePasteStep,
+  isClip,
+  pasteObjects,
+  pasteStep,
+  pasteStyle,
+  type StyleClip,
+} from './clipboard.ts'
 export { applyCommands, type Command, type ObjectValues } from './commands.ts'
 export { blankPage, createBook, newId } from './create.ts'
+export {
+  flipCrop,
+  panCrop,
+  type PlacedPhoto,
+  placePhoto,
+  plainCrop,
+  printQuality,
+  type PrintQuality,
+  straightenCrop,
+  turnCrop,
+  zoomCrop,
+} from './crop.ts'
 export {
   createEditor,
   type Editor,
@@ -19,7 +63,31 @@ export {
   type SaveFailure,
   type SaveReply,
 } from './editor.ts'
+export {
+  addObject,
+  type Added,
+  dropPhotos,
+  fillWith,
+  foldBand,
+  frameAt,
+  hasFaceAtFold,
+  type NewKind,
+  plainLook,
+  swapPhotos,
+  linkCaption,
+  withCaptions,
+} from './frames.ts'
 export { type Guard, isFlag, isId, isOneOf, isShape, isText, isWhole } from './guards.ts'
+export {
+  addGuide,
+  changeGuides,
+  clearGuides,
+  guidesOn,
+  isOverSpread,
+  type PlacedGuide,
+  removeGuide,
+  startingGuides,
+} from './guides.ts'
 export {
   changePhotosQuietly,
   edit,
@@ -32,6 +100,73 @@ export {
   undo,
 } from './history.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'
+export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'
+export { readMeasure, writeMeasure } from './measure.ts'
 export { product } from './product.ts'
+export {
+  angleBetween,
+  type Handle,
+  handlePoint,
+  handles,
+  needsEvenStretch,
+  resizeBox,
+  smallest,
+  stretch,
+  tidyAngle,
+  turnObjects,
+} from './resize.ts'
+export {
+  type BookSize,
+  bookSizes,
+  coverMeasurements,
+  coverParts,
+  duplicateProfile,
+  exportedPage,
+  fitChoices,
+  includedProfiles,
+  makeSpec,
+  papersFor,
+  readProfile,
+  sizeOf,
+  spineEstimate,
+  writeProfile,
+} from './setup.ts'
+export { bleedBox, pageSheet, type Sheet, sideOf } from './sheet.ts'
+export {
+  type Axis,
+  gridBoxes,
+  type SnapKind,
+  type SnapMark,
+  snapMove,
+  snapPixels,
+  snapPoint,
+  type SnapTargets,
+  type SnapTo,
+  snapTargets,
+} from './snap.ts'
+export {
+  changeOnSpread,
+  type ObjectChanges,
+  pageLeft,
+  pageUnder,
+  printedBox,
+  safeBox,
+  type Spread,
+  spreadIndexOf,
+  spreadObjects,
+  spreadPages,
+  spreadsOf,
+  trimBox,
+} from './spread.ts'
 export { fromPoints, points, toPoints, type Unit } from './units.ts'
 export { isBook, isChange, isSpec } from './valid.ts'
+export {
+  crisp,
+  fitView,
+  fullSize,
+  rulerMarks,
+  toScreen,
+  toSpread,
+  type View,
+  zoomAt,
+} from './view.ts'

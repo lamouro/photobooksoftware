@@ -12,6 +12,7 @@ const valueKeys = [
   'notes',
   'pageNumbers',
   'cover',
+  'guides',
 ] as const satisfies (keyof Book)[]
 
 export type BookValues = Pick<Book, (typeof valueKeys)[number]>
@@ -78,7 +79,10 @@ export function difference(from: Book, to: Book): Change {
 
 export function wholeBook(book: Book): Change {
   return {
-    values: pick(book, [...valueKeys]),
+    values: pick(
+      book,
+      valueKeys.filter((key) => book[key] !== undefined),
+    ),
     styles: book.styles,
     stories: book.stories,
     photos: book.photos,

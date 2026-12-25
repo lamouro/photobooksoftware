@@ -1,6 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { bookChannels, type BooksBridge } from '../shared/books.ts'
 import { type Bridge, channels } from '../shared/bridge.ts'
+import { type EditingBridge, editingChannels } from '../shared/editing.ts'
+
+const editing: EditingBridge = {
+  paste: () => ipcRenderer.invoke(editingChannels.paste),
+  copyPhotos: (from, to, fingerprints) =>
+    ipcRenderer.invoke(editingChannels.copyPhotos, from, to, fingerprints),
+  openCalculator: () => ipcRenderer.invoke(editingChannels.openCalculator),
+}
 
 const bridge: Bridge = {
   version: () => ipcRenderer.invoke(channels.version),
@@ -31,3 +39,4 @@ const books: BooksBridge = {
 
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
+contextBridge.exposeInMainWorld('editing', editing)

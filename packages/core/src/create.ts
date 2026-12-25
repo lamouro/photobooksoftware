@@ -1,4 +1,5 @@
 import type { Book, BookSpec, Id, Page, ParagraphLook, TextLook, TextStyle } from './book.ts'
+import { startingGuides } from './guides.ts'
 import { pageLimits } from './limits.ts'
 
 declare const crypto: { randomUUID: () => Id }
@@ -89,6 +90,7 @@ export function createBook(
       start: 1,
       styleId: 'page-number',
     },
+    guides: startingGuides,
     cover: blankPage('cover'),
     pages: Array.from({ length: pageLimits(spec).least }, (_, order) => ({
       ...blankPage(),

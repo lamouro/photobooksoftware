@@ -32,6 +32,13 @@
       "rules": {
         "unicorn/require-post-message-target-origin": "off"
       }
+    },
+    {
+      "files": ["**/editor/Canvas.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-element-interactions": "off",
+        "jsx-a11y/no-noninteractive-tabindex": "off"
+      }
     }
   ]
 }
