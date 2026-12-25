@@ -18,4 +18,8 @@
 - Export: print PDF (PDF/X-3, CMYK or RGB, checked again after writing), an Adobe Illustrator package, a smaller PDF to share, pictures, and a complete copy for another PC.
 - Send to a printer lists what to choose and check there and notes your orders. Print at home prints pages, two to a sheet, or a booklet.
 - From inside a book you can restore a backup or make the book file smaller. Closing a book during an export asks whether to wait or cancel.
-- Layouts for pages, spreads and covers, themes, and drafting a whole book from photos are written and tested. No screen uses them yet.
+- Draft a whole book from your photos, and try other versions.
+- Layouts for pages, spreads and covers, 12 themes, backgrounds, page numbers, running headers, chapters and a contents page. Save your own layouts and themes.
+- The cover: front, spine and back with guides, a view of the closed book, and a new size or cover for a finished book.
+- Type on the page and the cover, with styles, lists, columns, automatic text, emoji, the fonts installed in Windows, and find and replace.
+- Messages at the bottom show one at a time, and plain ones leave by themselves.

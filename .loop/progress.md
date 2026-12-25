@@ -14,17 +14,16 @@ All of this is joined into one app:
 | M9 and M10 new book, editor, frames, arranging | T-18 to T-21 | built, waiting for audit |
 | M17 check, preview, export, printing | T-29, T-35, T-36, T-37 | built, waiting for audit |
 | M18, M19 AI key and writing help | see `packages/ai` | built, waiting for audit |
-| Layouts, themes, cover shapes, sorting, drafting | T-25, T-26, T-27, T-31, T-34 | code and tests, no screens |
+| M11 and side panel | T-22, T-23, T-28 | built, waiting for audit |
+| M12 to M15 pages, layouts, themes, cover, sorting, drafting | T-24 to T-27, T-30, T-31, T-34 | built, waiting for audit |
 
-A person can make a book, add photos, place, move and crop them, check the book, enter the printer's numbers, preview it, export print files and an Illustrator folder, close the book and find everything again. `apps/desktop/tests/journey.spec.ts` does exactly that, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
+A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
-Not connected yet:
+Not built:
 
-- New book hands on `draft`, `theme` or `blank` as the start, and all three open blank pages.
-- Layouts, themes, drafting, photo analysis and custom layouts have no screen. Drawing cover guides (COV-2), the cover preview (COV-9), endpapers (COV-10) and storing custom layouts in the book (LAY-6) are not built.
-- The editor cannot edit the cover.
-- `autoEnhance` is stored and not used. Google Photos is not built.
-- There is no sample book and no fixed-page EPUB.
+- Spell check (TXT-8), "continue on the next page" (T-50), font collections and variable fonts from Windows, country flag emoji.
+- `autoEnhance` is stored and not used (T-33). Faces (T-32), Google Photos, a sample book and a fixed-page EPUB.
+- A drafted book without a subtitle or author keeps those empty boxes, and the check warns about each one.
 
 Never run: a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
 
@@ -91,7 +90,6 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - A place in text is a paragraph and an offset. The offset counts characters of the stored runs, before capitals, and a field counts as one. Lines that do not fit stay in `lines` with `fits: false`, and `overflow` says how much is missing.
 - Photo fields fill in only for the text box that a frame names in `captionId`.
 - `applyLook` covers filters and four sliders and ignores `enhance`, which T-33 adds.
-- The page window reads fonts with `readFont` in `renderer/fonts.ts`, from `/fonts/`.
 
 ## Book files (apps/desktop/src/main/books)
 
@@ -133,7 +131,9 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 ## Book window and editor
 
 - `BookWindow` makes the editor with `createEditor`, shows the bars for importing, saving and damage, and gives `sessionId`, `readOnly`, `importer` and `sources` through `useBook()`.
-- `Editor` takes `editor`, `sessionId`, `settings`, `renderLibrary(tools)` and `onFiles(files)`, and optionally `readOnly`, `renderTabs(tools)` for more tabs in the left panel, `renderActions(tools)` for the top bar, `renderSide(tools)` for a panel that covers the right panel, `status` for the status bar, `tabsKey` and `onHome`. `tools` is `{ pageIds, place, showPage, enterSize }`. New panels for layouts and themes go in `renderTabs`, which `BookWindow` fills.
+- `Editor` takes `editor`, `sessionId`, `settings`, `renderLibrary(tools)` and `onFiles(files)`, and optionally `readOnly`, `renderTabs(tools)` for more tabs in the left panel, `renderActions(tools)` for the top bar, `renderSide(tools)` for a panel that covers the right panel, `status` for the status bar, `tabsKey` and `onHome`. `tools` is `{ pageIds, place, showPage, enterSize }`. The layout, theme, background and style tabs are in `Editor` itself; `BookWindow` adds the writing help through `renderTabs`.
+- Messages at the bottom go through `Message` in `ui/Messages.tsx`, never a bare `Banner`. Only the newest shows. A good message with nothing to choose leaves after 6 seconds, unless the pointer or the focus is on it, and lies over the status bar so the page does not move.
+- New printer measurements go through `changeSpec`, so the cover follows its new spine.
 - `BookTools` holds the Preview (F5), Check, File menu and Export (Ctrl+E) buttons and every window they open. The editor's own keys stay quiet while a dialog or a menu is open.
 - `settings` drives units, guides, the three kinds of snapping and the arrow step. Ctrl+; turns the guides over for this window only.
 - `NewBook` takes `units`, `onBack` and `onCreated(opened, start)`.
@@ -199,11 +199,23 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - The last analysis message can arrive after the reply to `photos:analyse`, so the window ends its progress on whichever comes first.
 - Measured: a strip of 200 pages scrolls at 17 ms a frame, 19 ms at the 95th percentile. Applying a layout in that book takes 32 ms.
 
+## Text and the side panel (M11 and T-28)
+
+- `packages/text` holds the pure work: `edit.ts` (change, style and measure a story), `caret.ts`, `paste.ts`, `tidy.ts`, `find.ts`, `emoji.ts`. A position is `{ paragraph, offset }`, where a field counts as 1.
+- `renderer/editor/text/useTyping.ts` holds the caret, the selection and every edit while typing. `TypingLayer.tsx` draws the caret and selection over the page and holds the hidden input. The words themselves are always drawn by the page.
+- `textSelection()` in `renderer/editor/text/selection.ts` gives `{ storyId, from, to }`, or null. `BookWindow` passes it to `AiTools` with `useTextSelection()`.
+- A list of chapters (the field `contents`) fills itself in, so typing never starts in its box.
+- `renderer/fonts.ts` is the one set of fonts in the page window: use `fonts` after `loadFonts`. The check worker gets the list of faces with each request. `main/installed-fonts.ts` reads the Windows font folders, and `main/exports.ts` passes them to the export. A face with `noEmbedding` stops a print in the check.
+- Emoji are pictures from `packages/text/fonts/emoji/emoji.txt.gz`, made by `node scripts/write-emoji.ts`. The page layout reports them as the problem kind `emoji`, for the check.
+- `shrinkToFit` and `growToFit` in `packages/layouts` answer the two buttons on text that is too long.
+- Never run on a real Windows PC: its fonts, and typing with a Japanese or Chinese input method.
+
 ## Tests and tools
 
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.
 - The editor tests run in `tests/editor/harness.html`, and the check, preview and export tests in `tests/check/harness.html`. Neither is shipped. `desk.ts` opens a real book file in it.
-- App tests run one at a time. They share one screen, and a window opened by another test takes the focus and ends a drag. `scripts/test-app.ts` fetches Electron before the first test, so the download does not use up its time.
+- Vitest files with heavy tests set `testTimeout` to 60 seconds or more, because GitHub's Windows machines are up to five times slower. Speed targets take the best of several tries.
+- App tests run one at a time, about 15 minutes in all. They share one screen, and a window opened by another test takes the focus and ends a drag. `scripts/test-app.ts` fetches Electron before the first test, so the download does not use up its time.
 - Electron needs `--no-sandbox` here. The flag belongs in tests only.
 - better-sqlite3 has no Windows build for Electron 45, so `node:sqlite` is used. The safeStorage async functions are the ones to use, because the others go away in Electron 46.
 - electron-builder's setup step needs Wine, so `makensis` is called directly.
@@ -223,16 +235,3 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Print 440 full-photo pages, machine busy | 448 s, 889 MB, 2.34 GB file |
 
 Proposed target for 500 HEIC photos: 8 minutes. The plan is not changed; the owner decides.
-
-## Text and the side panel (M11 and T-28)
-
-Built, waiting for audit: T-22, T-23 and T-28, except the parts listed below.
-
-- `packages/text` holds the pure work: `edit.ts` (change, style and measure a story), `caret.ts`, `paste.ts`, `tidy.ts`, `find.ts`, `emoji.ts`. A position is `{ paragraph, offset }`, where a field counts as 1.
-- `renderer/editor/text/useTyping.ts` holds the caret, the selection and every edit while typing. `TypingLayer.tsx` draws the caret and selection over the page and holds the hidden input. The words themselves are always drawn by the page.
-- `textSelection()` in `renderer/editor/text/selection.ts` gives `{ storyId, from, to }`, or null. The AI help can read it.
-- `renderer/fonts.ts` is the one set of fonts in the renderer. `main/installed-fonts.ts` reads the Windows font folders. An export needs `installedFonts` in its request, from `InstalledFonts.faces()` and `read()`, or those fonts are replaced.
-- Emoji are pictures from `packages/text/fonts/emoji/emoji.txt.gz`, made by `node scripts/write-emoji.ts`. The page layout reports them as the problem kind `emoji`, for the check.
-- `shrinkToFit` and `growToFit` in `packages/layouts` answer the two buttons on text that is too long.
-- Not built: spell check (TXT-8), "continue on the next page" (T-50), font collections (`.ttc`) and variable fonts from Windows, country flag emoji. Finding a match on the cover lists it but cannot open it until the cover can be edited.
-- Never run on a real Windows PC: its fonts, and typing with a Japanese or Chinese input method.

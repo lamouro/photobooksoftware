@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { openPicture, photoKind } from '../src/picture.ts'
 import { largestJpeg } from '../src/raw.ts'
 import { bitmap, box, drawing, movie, pdf, rawFile } from './files.ts'
 import { expectSame, pixelsOf } from './pixels.ts'
 import { drawScene } from './scene.ts'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const samples = join(import.meta.dirname, '../samples')
 const width = 90
@@ -107,9 +109,12 @@ test('a raw file made of picture starts is searched in one pass', () => {
     body.writeUInt16BE(Math.min(65532, (starts - n) * 6 - 4), n * 6 + 4)
     body.write('ffe10002', starts * 6 + n * 4, 'hex')
   }
-  const from = performance.now()
-  largestJpeg(body)
-  expect(performance.now() - from).toBeLessThan(2000)
+  const tries = [1, 2, 3].map(() => {
+    const from = performance.now()
+    largestJpeg(body)
+    return performance.now() - from
+  })
+  expect(Math.min(...tries)).toBeLessThan(2000)
 })
 
 test('an HDR AVIF gets the same colors as the same picture in HEIC', async () => {

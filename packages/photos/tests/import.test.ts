@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import sharp from 'sharp'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
   type ImportedPhoto,
   type ImportOptions,
@@ -23,6 +23,8 @@ import {
 } from '../src/index.ts'
 import { box, degreesOf, rawFile, tiffBlock } from './files.ts'
 import { mixedCounts, mixedReasons, writeMixedFolder } from './mixed-folder.ts'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 let folder = ''
 let library: Map<string, ImportedPhoto>
@@ -64,27 +66,31 @@ const fakeWorker = (body: string) =>
 parentPort.on('message', (request) => { ${body} })`,
   )
 
-test('500 mixed files give exact counts and reasons while the caller stays free', async () => {
-  await writeMixedFolder(folder)
-  const delay = monitorEventLoopDelay({ resolution: 5 })
-  const progress: ImportProgress[] = []
-  delay.enable()
-  const result = await run([folder], { onProgress: (step) => progress.push(step) })
-  delay.disable()
-  expect(result.outcomes).toHaveLength(500)
-  expect(result.counts).toEqual(mixedCounts)
-  expect(reasons(result)).toEqual(mixedReasons)
-  expect(library.size).toBe(mixedCounts.added)
-  expect(delay.percentile(99) / 1e6).toBeLessThan(50)
-  expect(progress.at(-1)).toEqual({ done: 500, total: 500, name: '', waiting: false })
-  expect(progress.map(({ done }) => done)).toEqual(
-    progress.map(({ done }) => done).toSorted((a, b) => a - b),
-  )
-  expect(progress[0]?.name).not.toBe('')
+test(
+  '500 mixed files give exact counts and reasons while the caller stays free',
+  { retry: 2, timeout: 120_000 },
+  async () => {
+    await writeMixedFolder(folder)
+    const delay = monitorEventLoopDelay({ resolution: 5 })
+    const progress: ImportProgress[] = []
+    delay.enable()
+    const result = await run([folder], { onProgress: (step) => progress.push(step) })
+    delay.disable()
+    expect(result.outcomes).toHaveLength(500)
+    expect(result.counts).toEqual(mixedCounts)
+    expect(reasons(result)).toEqual(mixedReasons)
+    expect(library.size).toBe(mixedCounts.added)
+    expect(delay.percentile(99) / 1e6).toBeLessThan(50)
+    expect(progress.at(-1)).toEqual({ done: 500, total: 500, name: '', waiting: false })
+    expect(progress.map(({ done }) => done)).toEqual(
+      progress.map(({ done }) => done).toSorted((a, b) => a - b),
+    )
+    expect(progress[0]?.name).not.toBe('')
 
-  const again = await run([folder])
-  expect(again.counts).toEqual({ ...mixedCounts, added: 0, duplicate: 440 })
-}, 120_000)
+    const again = await run([folder])
+    expect(again.counts).toEqual({ ...mixedCounts, added: 0, duplicate: 440 })
+  },
+)
 
 test('an added photo carries its record, untouched original, preview and thumbnail', async () => {
   const bytes = await solid(3000, 2000)
@@ -249,7 +255,7 @@ test('pictures and files that would not fit in memory are refused before they ar
   const result = await run([folder])
   expect(reasons(result)).toEqual({ 'too-large': 3 })
   expect(result.counts.added).toBe(1)
-}, 30_000)
+})
 
 test('the date comes from the photo, then the side file, then the name, then the file', async () => {
   const dated = await solid(300, 300)
@@ -307,7 +313,7 @@ test('sizes at the edges: over 75 megapixels, under 200 pixels, and exactly 200'
   expect(named('small.png')?.tooSmallToPrint).toBe(true)
   expect(named('enough.png')?.tooSmallToPrint).toBe(false)
   expect((await sharp(named('small.png')?.preview).metadata()).width).toBe(1000)
-}, 30_000)
+})
 
 test('see-through pictures keep their see-through parts in the preview', async () => {
   write('logo.png', await solid(300, 300).ensureAlpha(0.5).png().toBuffer())

@@ -2,9 +2,9 @@ import { useState, useSyncExternalStore } from 'react'
 import type { Editor } from '@photobook/core'
 import type { OpenedBook } from '../../shared/books.ts'
 import { text } from '../text.ts'
-import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { Message } from '../ui/Messages.tsx'
 
 type Props = {
   opened: OpenedBook
@@ -20,7 +20,6 @@ export function Notices({ opened, editor, readOnly, onSavedElsewhere }: Props) {
   const [showing, setShowing] = useState(false)
   const [lost, setLost] = useState(0)
   const dismiss = (name: string) => setSeen((names) => [...names, name])
-  const gotIt = (name: string) => <Button onClick={() => dismiss(name)}>{text.gotIt}</Button>
 
   async function saveElsewhere(): Promise<void> {
     const isSaved = await editor.retry(async (change) => {
@@ -34,36 +33,33 @@ export function Notices({ opened, editor, readOnly, onSavedElsewhere }: Props) {
   return (
     <>
       {viewing && readOnly && (
-        <Banner kind="info" message={text.viewing[viewing]}>
+        <Message kind="info" message={text.viewing[viewing]}>
           <Button onClick={() => void saveElsewhere()}>{text.saveCopy}</Button>
-        </Banner>
+        </Message>
       )}
       {crashedAt && !seen.includes('crash') && (
-        <Banner kind="info" message={text.crashed(crashedAt)}>
-          {gotIt('crash')}
-        </Banner>
+        <Message kind="info" message={text.crashed(crashedAt)} onClose={() => dismiss('crash')} />
       )}
       {recovered && !seen.includes('recovered') && (
-        <Banner kind="warn" message={text.recovered(recovered.backupAt)}>
+        <Message
+          kind="warn"
+          message={text.recovered(recovered.backupAt)}
+          onClose={() => dismiss('recovered')}
+        >
           <Button onClick={() => setShowing(true)}>{text.seeMissing}</Button>
-          {gotIt('recovered')}
-        </Banner>
+        </Message>
       )}
       {(opened.lowSpace || lowSpace) && !seen.includes('space') && (
-        <Banner kind="warn" message={text.lowSpace}>
-          {gotIt('space')}
-        </Banner>
+        <Message kind="warn" message={text.lowSpace} onClose={() => dismiss('space')} />
       )}
       {lost > 0 && !seen.includes('lost') && (
-        <Banner kind="warn" message={text.lostInCopy(lost)}>
-          {gotIt('lost')}
-        </Banner>
+        <Message kind="warn" message={text.lostInCopy(lost)} onClose={() => dismiss('lost')} />
       )}
       {failure && !readOnly && (
-        <Banner kind="bad" message={text.notSaved(failure)}>
+        <Message kind="bad" message={text.notSaved(failure)}>
           <Button onClick={() => void editor.retry()}>{text.tryAgain}</Button>
           <Button onClick={() => void saveElsewhere()}>{text.saveElsewhere}</Button>
-        </Banner>
+        </Message>
       )}
       {showing && (
         <Dialog

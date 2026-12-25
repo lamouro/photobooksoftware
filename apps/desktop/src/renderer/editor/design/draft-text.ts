@@ -67,7 +67,6 @@ export const text = {
   seeWhich: 'See which',
   leftOutTitle: 'Photos left out',
   close: 'Close',
-  gotIt: 'Got it',
   step: 'Draft my book',
   draftOf: (title: string) => `${title} (draft)`,
 }

@@ -1,0 +1,24 @@
+.messages {
+  position: relative;
+  flex: none;
+}
+
+.message-passing {
+  position: absolute;
+  inset: auto 0 var(--space-1);
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.message-passing .banner {
+  padding: 0 0 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.message-passing .button {
+  border-color: transparent;
+}

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { text } from '../text.ts'
-import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { Message } from '../ui/Messages.tsx'
 import { Progress } from '../ui/Progress.tsx'
 import type { Importer } from './useImport.ts'
 
@@ -12,11 +12,15 @@ export function ImportBar({ importer }: { importer: Importer }) {
   if (progress) {
     const { name, waiting, done, total } = progress
     return (
-      <Banner kind="info" message={waiting ? text.waitingFor(name) : text.addingPhoto(name)}>
+      <Message
+        key="progress"
+        kind="info"
+        message={waiting ? text.waitingFor(name) : text.addingPhoto(name)}
+      >
         {total > 0 && <span>{text.progress(done, total)}</span>}
         <Progress label={text.adding} done={done} total={total} />
         <Button onClick={cancel}>{text.cancel}</Button>
-      </Banner>
+      </Message>
     )
   }
   if (!summary) return null
@@ -24,10 +28,9 @@ export function ImportBar({ importer }: { importer: Importer }) {
   const kind = failure ? 'bad' : skipped.length ? 'warn' : 'good'
   return (
     <>
-      <Banner kind={kind} message={text.imported(summary)}>
+      <Message kind={kind} message={text.imported(summary)} onClose={dismiss}>
         {skipped.length > 0 && <Button onClick={() => setShowing(true)}>{text.seeWhich}</Button>}
-        <Button onClick={dismiss}>{text.gotIt}</Button>
-      </Banner>
+      </Message>
       {showing && (
         <Dialog
           title={text.notAdded}

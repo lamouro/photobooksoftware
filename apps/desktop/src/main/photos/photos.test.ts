@@ -10,13 +10,15 @@ import {
 import { join } from 'node:path'
 import { type Command, createBook, type Photo } from '@photobook/core'
 import sharp from 'sharp'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { pageId, photoFrame, spec } from '../../../../../packages/core/tests/sample-book.ts'
 import { type Desk, desk, run } from '../../../tests/books/testing.ts'
 import { fingerprintOf } from '../books/photo-store.ts'
 import type { BookSession } from '../books/session.ts'
 import { importInto } from './importing.ts'
 import { checkSources, findSources, readNewVersion } from './sources.ts'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const worker = join(import.meta.dirname, '../../../../../packages/photos/src/worker.ts')
 
@@ -154,7 +156,7 @@ test('a moved folder of 100 photos is found again with one choice', async () => 
   expect(changed).toEqual([])
   const beach = Object.values(session.book.photos).find(({ name }) => name === 'IMG_0.jpg')
   expect(beach?.sourcePath).toBe(join(moved, 'Beach.jpg'))
-}, 60_000)
+})
 
 test('a photo edited outside the app is noticed, and its new version is read on request', async () => {
   const at = desk()

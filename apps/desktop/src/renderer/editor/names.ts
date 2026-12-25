@@ -9,6 +9,7 @@ import {
   trimBox,
 } from '@photobook/core'
 import { text } from './text.ts'
+import { words } from './text/words.ts'
 
 export function nameOf(book: Book, object: PageObject): string {
   if (object.name) return object.name
@@ -17,12 +18,14 @@ export function nameOf(book: Book, object: PageObject): string {
     return photo?.name.replace(/\.\w+$/, '') ?? text.emptyFrame
   }
   if (object.kind === 'text') {
-    const words = book.stories[object.storyId]?.paragraphs
-      .flatMap(({ runs }) => runs.map((run) => ('text' in run ? run.text : '')))
+    const content = book.stories[object.storyId]?.paragraphs
+      .flatMap(({ runs }) =>
+        runs.map((run) => ('text' in run ? run.text : words.fields[run.field])),
+      )
       .join(' ')
       .trim()
       .slice(0, 40)
-    return words || text.kinds.text
+    return content || text.kinds.text
   }
   return text.kinds[object.kind]
 }

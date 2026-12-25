@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, type TestInfo } from '@playwright/test'
 import {
@@ -23,12 +23,17 @@ import {
   shoot,
   test,
 } from './app.ts'
+import { shootHoliday } from './holiday.ts'
 
 const canvas = (page: Page) => page.getByRole('application')
 const placed = (page: Page) => page.getByRole('list', { name: 'On this page' })
 
-async function saved(page: Page, info: TestInfo): Promise<{ book: Book; stored: string[] }> {
-  await expect(page).toHaveTitle('Our summer – Saved')
+async function saved(
+  page: Page,
+  info: TestInfo,
+  title = 'Our summer',
+): Promise<{ book: Book; stored: string[] }> {
+  await expect(page).toHaveTitle(`${title} – Saved`)
   const file = BookFile.open(bookPath(info, 'Our summer'), true)
   const { book } = file.read()
   if (!isBook(book)) throw new Error('The saved book is broken')
@@ -154,6 +159,12 @@ test('a book is made, filled, changed, closed and found again', async ({ started
   await page.getByRole('button', { name: 'Add photos' }).last().click()
   await expect(page.getByRole('listbox', { name: '10 photos', exact: true })).toBeVisible()
   await capture(page, 'journey-2-photos')
+  const message = page.getByRole('status').filter({ hasText: '10 added' })
+  await message.hover()
+  await page.waitForTimeout(6500)
+  await expect(message).toBeVisible()
+  await canvas(page).hover()
+  await expect(message).toHaveCount(0, { timeout: 8000 })
 
   const photos = page.getByRole('listbox').getByRole('option')
   const place = async (index: number, targetPosition: Point) => {
@@ -222,4 +233,138 @@ test('a book is made, filled, changed, closed and found again', async ({ started
   await placed(page).getByRole('button', { name: /IMG_3/ }).focus()
   await page.keyboard.press('ArrowDown')
   await expect.poll(async () => (await onPage2())?.y).toBeCloseTo((cropped?.y ?? 0) + 7)
+})
+
+test('a book is drafted from 40 photos, designed, written and exported', async ({
+  started,
+}, info) => {
+  test.setTimeout(300_000)
+  const { app, home } = started
+  const paths = await shootHoliday(info.outputPath('camera'), 40)
+  await home.getByRole('button', { name: 'New book' }).first().click()
+  await home.getByLabel('Title').fill('Our summer')
+  await home.getByRole('radio', { name: /Draft it from my photos/ }).check()
+  const page = await newWindow(app, () => home.getByRole('button', { name: 'Create book' }).click())
+  await answerDialogs(app, paths)
+  const dialog = page.getByRole('dialog', { name: 'Draft my book' })
+  await dialog.getByRole('button', { name: 'Add photos' }).click()
+  const start = dialog.getByRole('button', { name: 'Draft my book' })
+  await expect(start).toBeEnabled({ timeout: 30_000 })
+  await start.click()
+  await expect(page.getByText(/^Drafted \d+ pages/)).toBeVisible(slow)
+  await expect(page.locator('.banner')).toHaveCount(1)
+  await page.waitForTimeout(1500)
+  await capture(page, 'made-1-drafted')
+  await page.getByRole('button', { name: 'Got it' }).click()
+  await expect(page.locator('.banner')).toHaveCount(0)
+  const drafted = (await saved(page, info)).book
+
+  const strip = page.getByRole('navigation', { name: 'Pages' })
+  await strip.getByRole('button', { name: 'Pages 6 and 7' }).click()
+  await page.getByRole('tab', { name: 'Layouts' }).click()
+  await page.getByRole('region', { name: '2 photos' }).getByRole('button').first().click()
+  await page.waitForTimeout(1000)
+  await capture(page, 'made-2-layout')
+  const arranged = (await saved(page, info)).book
+  expect(arranged.pages[6]?.layoutId).not.toBe(drafted.pages[6]?.layoutId)
+
+  await page.getByRole('tab', { name: 'Themes' }).click()
+  await page.getByRole('radio', { name: 'Orchard' }).check()
+  await expect.poll(async () => (await saved(page, info)).book.theme?.name).toBe('Orchard')
+  await page.waitForTimeout(1000)
+  await capture(page, 'made-3-theme')
+
+  await canvas(page).focus()
+  await page.keyboard.press('t')
+  await page.keyboard.type('Low tide, just after lunch')
+  await page.getByLabel('Style', { exact: true }).selectOption('Caption')
+  await page.waitForTimeout(500)
+  await capture(page, 'made-4-caption')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('PageDown')
+  await placed(page)
+    .getByRole('button', { name: /Chapter name/ })
+    .focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('The long way home')
+  await page.waitForTimeout(500)
+  await capture(page, 'made-5-title')
+  await page.keyboard.press('Escape')
+  const written = JSON.stringify((await saved(page, info)).book.stories)
+  expect(written).toContain('Low tide, just after lunch')
+  expect(written).toContain('The long way home')
+
+  await page.getByRole('button', { name: 'Cover', exact: true }).click()
+  await page.getByRole('complementary').getByLabel('Title', { exact: true }).fill('Summer up north')
+  await page.waitForTimeout(500)
+  await capture(page, 'made-6-cover')
+  await placed(page)
+    .getByRole('button', { name: /Book title/ })
+    .first()
+    .focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('End')
+  await page.keyboard.type(', with everyone')
+  await page.waitForTimeout(500)
+  await capture(page, 'made-7-cover-typing')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+
+  await strip.getByRole('button', { name: 'Pages 6 and 7' }).click()
+  await page.keyboard.press('Control+f')
+  await page.getByLabel('Find', { exact: true }).fill('with everyone')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Cover', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await capture(page, 'made-8-found')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+
+  const button = (name: string) => page.getByRole('dialog').getByRole('button', { name })
+  const check = page.getByRole('complementary', { name: 'Book check' })
+  await page.getByRole('button', { name: /^\d+ to check$/ }).click()
+  await expect(check.getByRole('status')).toContainText('to fix before printing')
+  await page.waitForTimeout(1000)
+  await capture(page, 'made-9-check')
+  await check
+    .getByRole('button', { name: /^Enter new size/ })
+    .first()
+    .click()
+  for (const [label, size] of Object.entries(sizes)) await page.getByLabel(label).fill(size)
+  await button('Save measurements').click()
+  await expect(check.getByRole('status')).not.toContainText('to fix')
+  await expect(check).not.toContainText('runs into the fold')
+  await expect(check).not.toContainText('very close to an edge')
+  await capture(page, 'made-10-checked')
+  await page.keyboard.press('Control+e')
+  await button('Export').click()
+  await expect(page.getByRole('dialog')).toContainText(
+    'Your book is ready to send to a printer.',
+    slow,
+  )
+  await capture(page, 'made-11-exported')
+  await button('Close').click()
+  const folder = join(info.outputPath('documents', 'Photo Books'), 'Summer up north exports')
+  const { pages, suspicious } = await inspect(join(folder, 'pages.pdf'))
+  expect(pages).toHaveLength(arranged.pages.length)
+  expect(suspicious).toEqual([])
+  const words = async (file: string) => {
+    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+    const pdf = await getDocument({ data: new Uint8Array(readFileSync(join(folder, file))) })
+      .promise
+    const found: string[] = []
+    for (let index = 1; index <= pdf.numPages; index += 1) {
+      const { items } = await (await pdf.getPage(index)).getTextContent()
+      found.push(items.map((item) => ('str' in item ? item.str : '')).join(' '))
+    }
+    return found.join(' ')
+  }
+  const inside = await words('pages.pdf')
+  expect(inside).toContain('Low tide, just after lunch')
+  expect(inside).toContain('The long way home')
+  expect(await words('cover.pdf')).toContain('Summer up north, with everyone')
 })

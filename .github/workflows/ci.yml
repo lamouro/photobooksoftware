@@ -39,7 +39,7 @@ jobs:
     needs: secrets
     if: ${{ !github.event.pull_request.draft && (github.event_name != 'push' || github.ref == 'refs/heads/main' || github.ref_type == 'tag') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

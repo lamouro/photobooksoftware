@@ -281,27 +281,26 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
             editor={editor}
             onChoose={(albumId) => setFilters((old) => ({ ...old, albumId }))}
           />
-          <div className="library-bar">
+          <div className="library-bar library-find">
             <Field
               label={text.search}
-              placeholder={text.searchHint}
+              placeholder={text.search}
+              title={text.searchHint}
               type="search"
               value={filters.search}
               onChange={({ target }) => setFilters((old) => ({ ...old, search: target.value }))}
             />
-            <div className="library-order">
-              <Select
-                label={text.sortBy}
-                value={sort.by}
-                options={Object.entries(text.sorts) as [Sort['by'], string][]}
-                onChange={(by) => setSort({ ...sort, by })}
-              />
-              <IconButton
-                icon={sort.descending ? ArrowDownNarrowWide : ArrowUpNarrowWide}
-                label={sort.descending ? text.descending : text.ascending}
-                onClick={() => setSort({ ...sort, descending: !sort.descending })}
-              />
-            </div>
+            <Select
+              label={text.sortBy}
+              value={sort.by}
+              options={Object.entries(text.sorts) as [Sort['by'], string][]}
+              onChange={(by) => setSort({ ...sort, by })}
+            />
+            <IconButton
+              icon={sort.descending ? ArrowDownNarrowWide : ArrowUpNarrowWide}
+              label={sort.descending ? text.descending : text.ascending}
+              onClick={() => setSort({ ...sort, descending: !sort.descending })}
+            />
           </div>
           {filtering && (
             <FilterPanel

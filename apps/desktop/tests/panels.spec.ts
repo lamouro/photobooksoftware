@@ -27,7 +27,8 @@ test('the panels change a drafted book', async ({ started }, info) => {
   await expect(start).toBeEnabled({ timeout: 30_000 })
   await dialog.getByRole('radio', { name: 'Orchard' }).check()
   await start.click()
-  for (const _ of [1, 2]) await page.getByRole('button', { name: 'Got it' }).first().click()
+  await page.getByText(/^Drafted \d+ pages/).waitFor()
+  await page.getByRole('button', { name: 'Got it' }).click()
 
   const book = async () => {
     await expect(page).toHaveTitle('Our summer – Saved')

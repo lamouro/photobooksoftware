@@ -39,6 +39,7 @@ type Area = { width: number; height: number }
 
 export const rulerSize = 20
 const font = "'Segoe UI Variable', 'Segoe UI', system-ui"
+const safeLabel = 58
 const turnReach = 24
 
 export const turnHandle = (box: Turned, scale: number): Point =>
@@ -94,7 +95,7 @@ function Chip({
   return (
     <Label x={x} y={y}>
       <Tag fill={fill} cornerRadius={2} />
-      <Text text={words} fontSize={12} fontFamily={font} padding={3} fill={colors['guide-label']} />
+      <Text text={words} fontSize={12} fontFamily={font} padding={2} fill={colors['guide-label']} />
     </Label>
   )
 }
@@ -190,8 +191,8 @@ function CoverGuides({ book, look }: { book: Book; look: Look }) {
               ),
             )}
           {chip(
-            toScreen(view, safe.front).x,
-            toScreen(view, { x: 0, y: safe.front.y + safe.front.height }).y - 19,
+            toScreen(view, { x: safe.front.x + safe.front.width, y: 0 }).x - safeLabel,
+            bottom.y + 4,
             text.marks.safe,
             'guide-safe',
           )}
@@ -228,13 +229,13 @@ export function Guides({ book, spread, look, size, precise }: GuidesProps) {
   const trim = trimBox(book, first)
   const [corner] = outer
   const top = toScreen(view, { x: trim.x, y: corner?.y ?? 0 })
-  const safe = safeBox(book, first)
-  const safeAt = toScreen(view, { x: safe.x, y: safe.y + safe.height })
+  const safe = safeBox(book, pages.at(-1) ?? first)
+  const safeAt = toScreen(view, { x: safe.x + safe.width, y: 0 })
   const fold = toScreen(view, { x: 0, y: (corner?.y ?? 0) + (corner?.height ?? 0) })
   const below = { x: top.x, y: fold.y }
   const pageWidth = trim.width * view.scale
   const hasBleed = corner !== undefined && corner.height > trim.height
-  const hasLabels = pageWidth > 200
+  const hasLabels = pageWidth > 240
   return (
     <Group>
       {grid &&
@@ -290,7 +291,7 @@ export function Guides({ book, spread, look, size, precise }: GuidesProps) {
         <>
           <Chip
             x={top.x}
-            y={top.y - 22}
+            y={top.y - 20}
             words={text.marks.trim}
             fill={colors['guide-trim']}
             colors={colors}
@@ -305,8 +306,8 @@ export function Guides({ book, spread, look, size, precise }: GuidesProps) {
             />
           )}
           <Chip
-            x={safeAt.x}
-            y={safeAt.y - 19}
+            x={safeAt.x - safeLabel}
+            y={below.y + 4}
             words={text.marks.safe}
             fill={colors['guide-safe']}
             colors={colors}

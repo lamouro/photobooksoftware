@@ -3,9 +3,9 @@ import { type DraftChoices, type LeftOut, themes, usualChoices } from '@photoboo
 import { WandSparkles } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { useBook } from '../../book/BookContext.ts'
-import { Banner } from '../../ui/Banner.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
+import { Message } from '../../ui/Messages.tsx'
 import { DraftDialog, type Place } from './DraftDialog.tsx'
 import { draftWith, hasPages } from './drafting.ts'
 import { text } from './draft-text.ts'
@@ -130,8 +130,10 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
           />
         )}
         {isFresh && (
-          <Banner
+          <Message
+            key={done.choices.seed}
             kind="good"
+            onClose={() => setDone(null)}
             message={`${text.drafted(done.photos, done.pages)}${done.blankPages ? text.blank(done.blankPages) : ''}${done.leftOut.length ? ` ${text.leftOut(done.leftOut.length)}.` : ''}`}
           >
             {done.leftOut.length > 0 && (
@@ -142,8 +144,7 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
               <Button onClick={() => again(done.choices.seed - 1)}>{text.previous}</Button>
             )}
             <Button onClick={() => again(done.choices.seed + 1)}>{text.another}</Button>
-            <Button onClick={() => setDone(null)}>{text.gotIt}</Button>
-          </Banner>
+          </Message>
         )}
         {isListing && done && (
           <Dialog

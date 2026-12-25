@@ -48,7 +48,7 @@ import {
   zoomAt,
   zoomCrop,
 } from '@photobook/core'
-import { growToFit, shrinkToFit } from '@photobook/layouts'
+import { changeSpec, growToFit, shrinkToFit } from '@photobook/layouts'
 import { captionFields, pageFields } from '@photobook/render'
 import { replaceText, type TextMatch, wholeRange } from '@photobook/text'
 import {
@@ -97,8 +97,7 @@ import { focusText } from './text/TypingLayer.tsx'
 import { useTyping } from './text/useTyping.ts'
 import { words } from './text/words.ts'
 import { TopBar } from './TopBar.tsx'
-import { Banner } from '../ui/Banner.tsx'
-import { Button } from '../ui/Button.tsx'
+import { Message, Messages } from '../ui/Messages.tsx'
 import { Panel } from '../ui/Panel.tsx'
 import { Tabs } from '../ui/Tabs.tsx'
 
@@ -836,15 +835,14 @@ export function Editor({
         onGuides={ctrlKeys[';']!}
         onTrimmed={plainKeys.w!}
       />
-      {refusal && (
-        <Banner kind="info" message={refusal}>
-          <Button onClick={() => setRefusal(null)}>{text.close}</Button>
-        </Banner>
-      )}
+      <Messages />
+      {refusal && <Message kind="info" message={refusal} onClose={() => setRefusal(null)} />}
       {lostPhotos > 0 && (
-        <Banner kind="warn" message={text.lostPhotos(lostPhotos)}>
-          <Button onClick={() => setLostPhotos(0)}>{text.close}</Button>
-        </Banner>
+        <Message
+          kind="warn"
+          message={text.lostPhotos(lostPhotos)}
+          onClose={() => setLostPhotos(0)}
+        />
       )}
       {isMeasuring && (
         <PrinterDialog
@@ -853,10 +851,7 @@ export function Editor({
           units={settings.units}
           onClose={() => setMeasuring(false)}
           onSave={(profile) => {
-            commit(
-              [{ type: 'changeBook', values: { spec: { ...book.spec, profile } } }],
-              text.measurements,
-            )
+            commit(changeSpec(book, { profile }), text.measurements)
             setMeasuring(false)
           }}
         />

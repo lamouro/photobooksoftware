@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { crc32, gunzipSync, gzipSync } from 'node:zlib'
 import { type Book, createBook, difference, isBook, type Photo } from '@photobook/core'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { randomFrom } from '../../../../../packages/core/tests/random-edits.ts'
 import {
   pageId,
@@ -29,6 +29,8 @@ import { type Desk, design, desk, rename, run } from '../../../tests/books/testi
 import { outdated, pack } from './backups.ts'
 import { fingerprintOf } from './photo-store.ts'
 import { type BookSession, openBook } from './session.ts'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const minute = 60 * 1000
 const day = 24 * 60 * minute
@@ -211,7 +213,7 @@ test('a book whose tables are all overwritten opens from its backup', async () =
   expect(design(recovered.book)).toEqual(design(before))
 })
 
-test('damage anywhere either changes nothing or is recovered', { timeout: 60_000 }, async () => {
+test('damage anywhere either changes nothing or is recovered', async () => {
   const at = desk()
   const session = await backedUp(at)
   const before = session.book

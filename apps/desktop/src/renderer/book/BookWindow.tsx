@@ -23,8 +23,7 @@ import { hasFiles } from '../library/dragging.ts'
 import { Library } from '../library/Library.tsx'
 import { useSettings } from '../settings.ts'
 import { text } from '../text.ts'
-import { Banner } from '../ui/Banner.tsx'
-import { Button } from '../ui/Button.tsx'
+import { Message } from '../ui/Messages.tsx'
 import { BookContext, type BookParts, useBook } from './BookContext.ts'
 import { BookTools, type Screen } from './BookTools.tsx'
 import './BookWindow.css'
@@ -191,9 +190,11 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
         {dropping && <p className="book-drop">{text.dropPhotos}</p>}
         <ImportBar importer={importer} />
         {compacted && !isTold && (
-          <Banner kind="good" message={text.compacted(compacted.freed, compacted.kept)}>
-            <Button onClick={() => setTold(true)}>{text.gotIt}</Button>
-          </Banner>
+          <Message
+            kind="good"
+            message={text.compacted(compacted.freed, compacted.kept)}
+            onClose={() => setTold(true)}
+          />
         )}
         <Notices
           opened={opened}

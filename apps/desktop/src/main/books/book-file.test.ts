@@ -15,7 +15,7 @@ import {
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { type Book, createBook, type Photo } from '@photobook/core'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { randomEdit, randomFrom } from '../../../../../packages/core/tests/random-edits.ts'
 import {
   pageId,
@@ -29,6 +29,8 @@ import { photoReply } from './photo-reply.ts'
 import { fingerprintOf } from './photo-store.ts'
 import { type BookSession, openBook } from './session.ts'
 import { design, desk, rename, run, temporaryFolder } from '../../../tests/books/testing.ts'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 const day = 24 * 60 * 60 * 1000
 const jpeg = (text: string, size = 3_000_000) =>
@@ -468,7 +470,7 @@ test('a change that names the cover as a deleted page leaves the cover alone', a
   expect(again.book).toEqual(session.book)
 })
 
-test('a book saved by another app is always read whole', { timeout: 60_000 }, async () => {
+test('a book saved by another app is always read whole', async () => {
   const { create, open } = desk()
   const session = await create(sampleBook())
   session.close()

@@ -44,11 +44,14 @@
   }
 }
 
-.library-order {
+.library-find {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1);
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.library-find label {
+  position: absolute;
+  clip-path: inset(50%);
 }
 
 .albums {
