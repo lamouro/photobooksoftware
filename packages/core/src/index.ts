@@ -132,7 +132,9 @@ export {
 export { backgroundCrop, frameCrop, handCrop } from './auto-crop.ts'
 export { type Band, countLostFaces, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 export { orderChecklist, orderNotes } from './order.ts'
-export { pageCountProblem, pageLimits } from './limits.ts'
+export { isTrade, pageCountProblem, pageLimits } from './limits.ts'
+export { isLinked, type LinkedBox, linkedBoxes } from './links.ts'
+export { insideMargin, textArea } from './margins.ts'
 export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'
 export { readMeasure, writeMeasure } from './measure.ts'
 export {
@@ -158,6 +160,7 @@ export {
   turnObjects,
 } from './resize.ts'
 export {
+  allSizes,
   type BookSize,
   bookSizes,
   coverMeasurements,
@@ -175,6 +178,7 @@ export {
   readProfile,
   sizeOf,
   spineEstimate,
+  tradeSizes,
   writeProfile,
 } from './setup.ts'
 export { bleedBox, pageSheet, printedPageSheet, type Sheet, sideOf } from './sheet.ts'

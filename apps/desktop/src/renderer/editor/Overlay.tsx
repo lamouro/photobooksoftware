@@ -34,7 +34,7 @@ import type { Colors } from './resources.ts'
 import type { EditorSettings } from './settings.ts'
 import { text } from './text.ts'
 
-type Look = { view: View; ratio: number; colors: Colors }
+export type Look = { view: View; ratio: number; colors: Colors }
 type Area = { width: number; height: number }
 
 export const rulerSize = 20
@@ -79,7 +79,7 @@ function GuideBox({
   )
 }
 
-function Chip({
+export function Chip({
   x,
   y,
   words,

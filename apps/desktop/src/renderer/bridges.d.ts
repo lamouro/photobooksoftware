@@ -7,6 +7,7 @@ import type { GoogleBridge } from '../shared/google.ts'
 import type { HomeBridge } from '../shared/home.ts'
 import type { PhotosBridge } from '../shared/photos.ts'
 import type { SettingsBridge } from '../shared/settings.ts'
+import type { TextsBridge } from '../shared/texts.ts'
 
 declare global {
   interface Window {
@@ -19,5 +20,6 @@ declare global {
     home: HomeBridge
     photos: PhotosBridge
     settings: SettingsBridge
+    texts: TextsBridge
   }
 }

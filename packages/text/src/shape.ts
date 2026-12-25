@@ -31,7 +31,9 @@ const joiner = '\u200d'
 const aroundJoiner = /(?=\u200d)|(?<=\u200d)/
 const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' })
 
-const split = (text: string) => Array.from(graphemes.segment(text), ({ segment }) => segment)
+const plain = /^[ -~]*$/
+const split = (text: string) =>
+  plain.test(text) ? text.split('') : Array.from(graphemes.segment(text), ({ segment }) => segment)
 const drawable = (font: Font, unit: string) =>
   [unit.normalize('NFC'), unit, unit.normalize('NFD')].find((form) =>
     Array.from(form).every(
@@ -43,10 +45,76 @@ const parts = (text: string) => Array.from(text.normalize('NFD')).length
 export const textSize = ({ baseline, size }: TextLook): number =>
   baseline === 'normal' ? size : size * smallScale
 
-function shapeSegment(
-  segment: Omit<Cluster, 'glyphs' | 'width' | 'steps' | 'isEmoji'> & { isEmoji?: boolean },
-  fonts: Fonts,
-): Cluster[] {
+type Segment = Omit<Cluster, 'glyphs' | 'width' | 'steps' | 'isEmoji'> & { isEmoji?: boolean }
+
+const mostWords = 50_000
+const shapedWords = new WeakMap<Font, Map<string, Cluster[]>>()
+const oneWord = / ?[^ ]+| /g
+const simple = /^[ -~\u00a0-\u017f\u2013\u2014\u2018\u2019\u201c\u201d\u2026]+$/
+
+const probe =
+  'To AV fjord office, Yes. We To. WAVE affliction will Try. V. A Toy, Type fly Tea f i off'
+const standsAlone = new WeakMap<Font, boolean>()
+
+const drawnBy = (font: Font, text: string) => {
+  const { glyphs, positions } = font.layout(text, {}, null, null, 'ltr')
+  return glyphs.map(({ id }, index) => `${id} ${positions[index]?.xAdvance}`)
+}
+
+function wordsStandAlone(font: Font): boolean {
+  const known = standsAlone.get(font)
+  if (known !== undefined) return known
+  const whole = drawnBy(font, probe)
+  const apart = probe.split(' ').flatMap((word, index, all) => {
+    const isLast = index === all.length - 1
+    const drawn = drawnBy(font, `${index ? ' ' : ''}${word}${isLast ? '' : ' '}`)
+    return isLast ? drawn : drawn.slice(0, -1)
+  })
+  const isSame = whole.join() === apart.join()
+  standsAlone.set(font, isSame)
+  return isSame
+}
+
+function shapeWord(segment: Segment, word: string, follows: string, fonts: Fonts): Cluster[] {
+  const font = fonts.font(segment.face)
+  const words = shapedWords.get(font) ?? new Map<string, Cluster[]>()
+  shapedWords.set(font, words)
+  const { letterSpacing } = segment.look
+  const key = `${letterSpacing}|${word}|${follows}`
+  const known = words.get(key)
+  if (known) return known
+  const text = word + follows
+  const whole = { ...segment, start: 0, end: text.length, text, size: font.unitsPerEm }
+  const shaped = shapeSegment(whole, fonts).filter(({ end }) => end <= word.length)
+  if (words.size >= mostWords) words.clear()
+  words.set(key, shaped)
+  return shaped
+}
+
+function shapeWords(segment: Segment, fonts: Fonts): Cluster[] {
+  const { text, look, size } = segment
+  const font = fonts.font(segment.face)
+  if (!simple.test(text) || !wordsStandAlone(font)) return shapeSegment(segment, fonts)
+  const scale = size / font.unitsPerEm
+  return Array.from(text.matchAll(oneWord)).flatMap(({ 0: word, index }) => {
+    const follows = text[index + word.length] ?? ''
+    return shapeWord(segment, word, follows, fonts).map((cluster) => ({
+      ...cluster,
+      look,
+      size,
+      start: segment.start + index + cluster.start,
+      end: segment.start + index + cluster.end,
+      width: cluster.width * scale,
+      glyphs: cluster.glyphs.map((glyph) => ({
+        ...glyph,
+        x: glyph.x * scale,
+        y: glyph.y * scale,
+      })),
+    }))
+  })
+}
+
+function shapeSegment(segment: Segment, fonts: Fonts): Cluster[] {
   const { text, look, face, size, start } = segment
   const units = split(text)
   if (segment.isEmoji || invisible.test(text)) {
@@ -158,7 +226,7 @@ export function shapeSpans(
     }
     return segments.flatMap(({ text: part, face: chosen, isEmoji }) => {
       const end = start + part.length
-      const shaped = shapeSegment(
+      const shaped = shapeWords(
         { start, end, text: part, look, face: chosen ?? first, size: textSize(look), isEmoji },
         fonts,
       )

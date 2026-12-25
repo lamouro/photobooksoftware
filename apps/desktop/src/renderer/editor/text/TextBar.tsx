@@ -1,4 +1,12 @@
-import { allPages, type Book, bounds, pageLeft, type Spread, type View } from '@photobook/core'
+import {
+  allPages,
+  type Book,
+  bounds,
+  isLinked,
+  pageLeft,
+  type Spread,
+  type View,
+} from '@photobook/core'
 import { CircleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../ui/Button.tsx'
@@ -19,11 +27,13 @@ type Props = {
   size: { width: number; height: number }
   onShrink: () => boolean
   onGrow: () => void
+  onGoOn: () => void
+  onAddPages: () => void
 }
 
-const [gap, tallest, width] = [8, 120, 300]
+const [gap, tallest, width] = [8, 200, 300]
 
-export function TextBar({ book, typing, view, live, spread, size, onShrink, onGrow }: Props) {
+export function TextBar({ book, typing, view, live, spread, size, ...props }: Props) {
   const { box, layout } = typing
   const isDragging = usePreview(live, spread) !== null
   const [failedAt, setFailedAt] = useState<unknown>(null)
@@ -35,6 +45,8 @@ export function TextBar({ book, typing, view, live, spread, size, onShrink, onGr
   const left = view.x + (x + pageLeft(book, page)) * view.scale
   const top = view.y + (y + height) * view.scale + gap
   const story = book.stories[box.storyId]
+  const isOnPage = page.kind === 'page'
+  const canShrink = !isLinked(book, box.storyId)
   return (
     <div
       className="text-bar"
@@ -51,12 +63,24 @@ export function TextBar({ book, typing, view, live, spread, size, onShrink, onGr
             {failedAt === story ? words.tooLong : words.overflow}
           </p>
           <div className="buttons">
-            <Button {...keepFocus} onClick={() => setFailedAt(onShrink() ? null : story)}>
-              {words.shrink}
-            </Button>
-            <Button {...keepFocus} onClick={onGrow}>
+            {canShrink && (
+              <Button {...keepFocus} onClick={() => setFailedAt(props.onShrink() ? null : story)}>
+                {words.shrink}
+              </Button>
+            )}
+            <Button {...keepFocus} onClick={props.onGrow}>
               {words.grow}
             </Button>
+            {isOnPage && (
+              <Button {...keepFocus} onClick={props.onGoOn}>
+                {words.goOn}
+              </Button>
+            )}
+            {isOnPage && !story?.addsPages && (
+              <Button {...keepFocus} onClick={props.onAddPages}>
+                {words.addPages}
+              </Button>
+            )}
           </div>
         </>
       )}

@@ -1,7 +1,9 @@
 import { type Book, type Command, type Id } from '@photobook/core'
-import { findText, replaceMatches, type TextMatch } from '@photobook/text'
+import { boxHolding } from '@photobook/render'
+import { type FindOptions, findText, replaceMatches, type TextMatch } from '@photobook/text'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { type KeyboardEvent, useMemo, useState } from 'react'
+import { areFontsReady, fonts } from '../../fonts.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
 import { IconButton } from '../../ui/IconButton.tsx'
@@ -19,6 +21,10 @@ type Props = {
 }
 
 const most = 200
+const search = (book: Book, wanted: string, options: FindOptions) =>
+  findText(book, wanted, options, (storyId, position) =>
+    areFontsReady(book) ? boxHolding(book, storyId, position, fonts) : null,
+  )
 const withoutFields = (part: string) => part.replaceAll('\ufffc', '…')
 
 export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
@@ -26,7 +32,7 @@ export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
   const [replacement, setReplacement] = useState('')
   const [options, setOptions] = useState({ matchCase: false, wholeWords: false })
   const [at, setAt] = useState<number | null>(null)
-  const matches = useMemo(() => findText(book, wanted, options), [book, wanted, options])
+  const matches = useMemo(() => search(book, wanted, options), [book, wanted, options])
   const index = at !== null && at < matches.length ? at : null
   const current = index === null ? undefined : matches[index]
   const free = matches.filter(({ locked }) => !locked)
@@ -51,7 +57,7 @@ export function FindPanel({ book, onShow, onReplace, onClose }: Props) {
       return
     }
     const commands = replaceMatches(book, [current], replacement)
-    const left = findText(onReplace(commands, words.steps.replace), wanted, options)
+    const left = search(onReplace(commands, words.steps.replace), wanted, options)
     show(left.length ? (index + left.length - matches.length + 1) % left.length : 0, left)
   }
 

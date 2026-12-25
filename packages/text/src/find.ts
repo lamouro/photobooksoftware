@@ -1,4 +1,13 @@
-import { allPages, type Book, type Command, type Id, type Story } from '@photobook/core'
+import {
+  allPages,
+  type Book,
+  type Command,
+  type Id,
+  type LinkedBox,
+  linkedBoxes,
+  type Story,
+} from '@photobook/core'
+import type { TextPosition } from './caret.ts'
 import { lookBefore, paragraphText, replaceText, type TextRange } from './edit.ts'
 
 export type FindOptions = { matchCase: boolean; wholeWords: boolean }
@@ -40,23 +49,34 @@ function folded(text: string): Folded {
   return { text: whole, originalAt: (index) => places[index] ?? text.length }
 }
 
-export function findText(book: Book, wanted: string, options: FindOptions): TextMatch[] {
+type HomeOf = (storyId: Id, position: TextPosition) => LinkedBox | null
+
+export function findText(
+  book: Book,
+  wanted: string,
+  options: FindOptions,
+  homeOf: HomeOf = () => null,
+): TextMatch[] {
   if (!wanted) return []
   const pattern = patternFor(wanted.normalize(), options)
   return allPages(book).flatMap((page) =>
     page.objects.flatMap((object) => {
       const story = object.kind === 'text' ? book.stories[object.storyId] : undefined
+      const [first] = story ? linkedBoxes(book, story.id) : []
+      if (first && first.box.id !== object.id) return []
       return (story?.paragraphs ?? []).flatMap((content, paragraph) => {
         const text = paragraphText(content)
         const { text: searched, originalAt } = folded(text)
         return Array.from(searched.matchAll(pattern), ({ 0: match, index: at }): TextMatch => {
           const [index, end] = [originalAt(at), originalAt(at + match.length)]
+          const from = { paragraph, offset: index }
+          const home = homeOf(story?.id ?? '', from) ?? { page, box: object }
           return {
-            pageId: page.id,
-            objectId: object.id,
+            pageId: home.page.id,
+            objectId: home.box.id,
             storyId: story?.id ?? '',
-            locked: object.locked,
-            range: { from: { paragraph, offset: index }, to: { paragraph, offset: end } },
+            locked: home.box.locked,
+            range: { from, to: { paragraph, offset: end } },
             before: text.slice(Math.max(0, index - around), index),
             found: text.slice(index, end),
             after: text.slice(end, end + around),

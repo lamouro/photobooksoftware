@@ -51,7 +51,10 @@ export function copyObjects(book: Book, spread: Spread, ids: Id[]): Clip {
     objects,
     stories,
     photos: present(
-      objects.map(({ object }) => (object.kind === 'photo' ? object.photoId : null)),
+      [
+        ...objects.map(({ object }) => (object.kind === 'photo' ? object.photoId : null)),
+        ...stories.flatMap(({ paragraphs }) => paragraphs.map(({ photoId }) => photoId ?? null)),
+      ],
       book.photos,
     ),
     styles: present(
@@ -111,7 +114,14 @@ export function pasteObjects(book: Book, spread: Spread, clip: Clip, by: Point):
     },
     {
       type: 'putStories',
-      stories: clip.stories.map((story) => ({ ...story, id: fresh(story.id) })),
+      stories: clip.stories.map(({ addsPages: _addsPages, ...story }) => ({
+        ...story,
+        id: fresh(story.id),
+        paragraphs: story.paragraphs.map(({ photoId, ...paragraph }) => {
+          const placed = photoId && photoIds.get(photoId)
+          return placed ? { ...paragraph, photoId: placed } : paragraph
+        }),
+      })),
     },
     ...[...pages].map(([page, items]): Command => ({
       type: 'addObjects',

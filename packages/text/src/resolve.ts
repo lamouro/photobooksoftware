@@ -1,12 +1,4 @@
-import type {
-  FieldName,
-  Id,
-  Paragraph,
-  ParagraphLook,
-  Story,
-  TextLook,
-  TextStyle,
-} from '@photobook/core'
+import type { FieldName, Paragraph, ParagraphLook, TextLook, TextStyle } from '@photobook/core'
 
 export type FieldValues = Partial<Record<FieldName, string>>
 export type ResolvedSpan = { text: string; look: TextLook }
@@ -17,13 +9,11 @@ export type ResolvedParagraph = {
 }
 export type SourcedParagraph = ResolvedParagraph & { text: string; offsets: number[] }
 
-function resolveParagraph(
-  { styleId, look, runs }: Paragraph,
-  styles: Record<Id, TextStyle>,
+export function resolveParagraph(
+  { look, runs }: Paragraph,
+  style: TextStyle,
   fields: FieldValues,
 ): Omit<SourcedParagraph, 'marker'> {
-  const style = styles[styleId]
-  if (!style) throw new Error(`There is no text style ${styleId}`)
   const spans: ResolvedSpan[] = []
   const offsets: number[] = []
   let text = ''
@@ -47,17 +37,5 @@ function resolveParagraph(
   return { look: { ...style.paragraph, ...look }, spans, text, offsets }
 }
 
-export function resolveStory(
-  story: Story,
-  styles: Record<Id, TextStyle>,
-  fields: FieldValues,
-): SourcedParagraph[] {
-  let number = 0
-  return story.paragraphs.map((paragraph) => {
-    const resolved = resolveParagraph(paragraph, styles, fields)
-    const { list } = resolved.look
-    number = list === 'number' ? number + 1 : 0
-    const marker = { none: null, bullet: '•', number: `${number}.` }[list]
-    return { ...resolved, marker }
-  })
-}
+export const markerFor = (list: ParagraphLook['list'], number: number): string | null =>
+  ({ none: null, bullet: '•', number: `${number}.` })[list]

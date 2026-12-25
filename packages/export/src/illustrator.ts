@@ -207,12 +207,13 @@ function textOf(item: TextItem, { inks, fonts }: Output): BuiltText | null {
   const spans: BuiltText['spans'] = []
   const blocks: BuiltText['paragraphs'] = []
   const shown = lines.filter(({ fits }) => fits)
+  const lastShown = paragraphs.findLastIndex(({ spans: parts }) => parts.length)
   let contents = ''
   for (const [index, { look, marker, spans: parts }] of paragraphs.entries()) {
     const start = contents.length
     const opening = lines.find(({ paragraph }) => paragraph === index)
     const indent = marker ? (opening?.stops[0]?.x ?? 0) - (opening?.runs[0]?.x ?? 0) : 0
-    const isLast = index === paragraphs.length - 1
+    const isLast = index === lastShown
     for (const [number, { text, look: letters }] of parts.entries()) {
       const from = contents.length
       const [face] = fonts.choices(letters)

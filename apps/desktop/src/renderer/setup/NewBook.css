@@ -69,6 +69,13 @@
   grid-template-columns: repeat(3, 1fr);
 }
 
+.sizes h3 {
+  grid-column: 1 / -1;
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-13);
+  font-weight: 600;
+}
+
 .covers {
   grid-template-columns: repeat(auto-fit, minmax(var(--size-card), max-content));
 }

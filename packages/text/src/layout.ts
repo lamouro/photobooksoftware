@@ -1,11 +1,12 @@
-import type { Color, Id, Story, TextBox, TextLook, TextStyle } from '@photobook/core'
-import { LineBreaker } from 'linebreak'
+import type { Box, Color, Id, Story, TextBox, TextLook, TextStyle } from '@photobook/core'
+import type { TextPosition } from './caret.ts'
 import type { EmojiPart } from './emoji.ts'
 import type { FontFace } from './faces.ts'
+import { fillBoxes, type Piece } from './flow.ts'
 import type { Fonts } from './fonts.ts'
-import { type FieldValues, type ResolvedParagraph, resolveStory } from './resolve.ts'
-import type { SourcedParagraph } from './resolve.ts'
-import { type Cluster, type Glyph, shapeSpans, type TextProblem, textSize } from './shape.ts'
+import { clustersOf, hangingSpace, hyphenFor, isNewline, widthOf } from './measure.ts'
+import type { FieldValues, ResolvedParagraph, SourcedParagraph } from './resolve.ts'
+import { type Cluster, type Glyph, type TextProblem, textSize } from './shape.ts'
 
 export type TextFrame = Pick<
   TextBox,
@@ -38,6 +39,7 @@ export type TextLine = {
   underlines: Underline[]
   emoji: EmojiPicture[]
   stops: CaretStop[]
+  picture?: Box & { photoId: Id }
 }
 export type TextOverflow = { lines: number; height: number; paragraph: number; offset: number }
 export type TextLayout = {
@@ -47,85 +49,12 @@ export type TextLayout = {
   problems: TextProblem[]
 }
 
-type Metrics = { ascent: number; descent: number }
-type Measured = Omit<TextLine, 'column' | 'fits' | 'top'> & {
-  ascent: number
-  spaceBefore: number
-  spaceAfter: number
-}
-
-const tolerance = 0.001
 const raise = 0.34
 const lower = 0.16
-const hangingSpace = /^[ \t\u1680\u2000-\u2006\u2008-\u200a\u205f\u3000]$/
 const stretchySpace = /^[ \u00a0]$/
-const newline = /^(\r\n|[\n\v\f\r\u0085\u2028\u2029])$/
-const bulletIndent = 1.5
-const numberIndent = 2
-const markerGap = 0.35
 export const shifts = { normal: 0, raised: -raise, lowered: lower }
 
-const trailingSpacing = ({ look, size }: Cluster) => (look.letterSpacing / 1000) * size
-const isNewline = (cluster: Cluster | undefined) => !!cluster && newline.test(cluster.text)
-
-function widthOf(clusters: Cluster[]): number {
-  const last = clusters.at(-1)
-  const sum = clusters.reduce((total, { width }) => total + width, 0)
-  return last ? sum - trailingSpacing(last) : 0
-}
-
-function breaksIn(text: string): Set<number> {
-  const breaks = new Set<number>()
-  for (const { position } of new LineBreaker(text)) {
-    if (text[position - 1] !== '\u00ad') breaks.add(position)
-  }
-  return breaks
-}
-
-function breakLines(
-  clusters: Cluster[],
-  text: string,
-  room: (first: boolean) => number,
-): Cluster[][] {
-  const breaks = breaksIn(text)
-  const lines: Cluster[][] = []
-  let line: Cluster[] = []
-  let width = 0
-  let lastBreak = 0
-  const finish = (count: number) => {
-    lines.push(line.slice(0, count))
-    line = line.slice(count)
-    width = line.reduce((sum, cluster) => sum + cluster.width, 0)
-    lastBreak = line.findLastIndex(({ end }) => breaks.has(end)) + 1
-  }
-  for (const cluster of clusters) {
-    if (isNewline(cluster)) {
-      line.push(cluster)
-      finish(line.length)
-      continue
-    }
-    const full = () =>
-      width + cluster.width - trailingSpacing(cluster) > room(!lines.length) + tolerance
-    if (!hangingSpace.test(cluster.text)) {
-      while (line.length && full()) finish(lastBreak || line.length)
-    }
-    line.push(cluster)
-    width += cluster.width
-    if (breaks.has(cluster.end)) lastBreak = line.length
-  }
-  return line.length || !lines.length || isNewline(clusters.at(-1)) ? [...lines, line] : lines
-}
-
-function metricsOf(look: TextLook, lineSpacing: number, fonts: Fonts): Metrics {
-  const [face] = fonts.choices(look)
-  if (!face) throw new Error('There are no fonts to draw text with')
-  const { ascent, descent, unitsPerEm } = fonts.font(face)
-  const scale = look.size / unitsPerEm
-  const lead = (look.size * lineSpacing - (ascent - descent) * scale) / 2
-  return { ascent: ascent * scale + lead, descent: -descent * scale + lead }
-}
-
-function placeRuns(clusters: Cluster[], start: number, stretch: number) {
+function placeRuns(clusters: Cluster[], start: number, baseline: number, stretch: number) {
   const runs: GlyphRun[] = []
   const edges: number[] = []
   let previous: Cluster | undefined
@@ -135,7 +64,7 @@ function placeRuns(clusters: Cluster[], start: number, stretch: number) {
     edges.push(x)
     let run = runs.at(-1)
     if (!run || previous?.look !== look || previous.face !== face) {
-      const y = look.size * shifts[look.baseline]
+      const y = baseline + look.size * shifts[look.baseline]
       run = { face, size, color: look.color, x, y, width: 0, text: '', glyphs: [] }
       runs.push(run)
     }
@@ -151,7 +80,12 @@ function placeRuns(clusters: Cluster[], start: number, stretch: number) {
   return { runs: runs.filter(({ glyphs }) => glyphs.length), edges }
 }
 
-function underlinesFor(clusters: Cluster[], edges: number[], fonts: Fonts): Underline[] {
+function underlinesFor(
+  clusters: Cluster[],
+  edges: number[],
+  baseline: number,
+  fonts: Fonts,
+): Underline[] {
   const underlines: Underline[] = []
   let previous: TextLook | undefined
   for (const [index, { look }] of clusters.entries()) {
@@ -166,7 +100,7 @@ function underlinesFor(clusters: Cluster[], edges: number[], fonts: Fonts): Unde
         const scale = textSize(look) / unitsPerEm
         underlines.push({
           x,
-          y: look.size * shifts[look.baseline] - underlinePosition * scale,
+          y: baseline + look.size * shifts[look.baseline] - underlinePosition * scale,
           width,
           thickness: underlineThickness * scale,
           color: look.color,
@@ -180,10 +114,15 @@ function underlinesFor(clusters: Cluster[], edges: number[], fonts: Fonts): Unde
 
 const descent = 0.14
 
-const emojiIn = (clusters: Cluster[], edges: number[], fonts: Fonts): EmojiPicture[] =>
+const emojiIn = (
+  clusters: Cluster[],
+  edges: number[],
+  baseline: number,
+  fonts: Fonts,
+): EmojiPicture[] =>
   clusters.flatMap(({ isEmoji, look, size, text }, index) => {
     const parts = isEmoji && fonts.emoji(text)
-    const y = look.size * shifts[look.baseline] - size * (1 - descent)
+    const y = baseline + look.size * shifts[look.baseline] - size * (1 - descent)
     return parts ? [{ x: edges[index] ?? 0, y, size, parts }] : []
   })
 
@@ -215,174 +154,183 @@ function stopsFor(
   })
 }
 
-function measureParagraph(
-  paragraph: SourcedParagraph,
-  index: number,
-  width: number,
-  fonts: Fonts,
-  report: (problem: TextProblem) => void,
-): Measured[] {
-  const { look, marker, spans, text } = paragraph
-  const clusters = shapeSpans(spans, fonts, report)
-  const opening = clusters[0]?.look ?? spans[0]?.look
-  if (!opening) return []
-  const markers = marker
-    ? shapeSpans(
-        [{ text: marker, look: { ...opening, underline: false, baseline: 'normal' } }],
-        fonts,
-        report,
-      )
-    : []
-  const indent = marker
-    ? Math.max(
-        opening.size * (look.list === 'number' ? numberIndent : bulletIndent),
-        widthOf(markers) + opening.size * markerGap,
-      )
-    : 0
-  const indentOf = (first: boolean) => indent + (first ? look.firstLineIndent : 0)
-  const lines = breakLines(clusters, text, (first) => width - indentOf(first))
-  let start = 0
-  return lines.map((line, number) => {
-    const first = number === 0
-    const last = number === lines.length - 1
-    const room = width - indentOf(first)
-    const inked = line.slice(
-      0,
-      line.findLastIndex((part) => !hangingSpace.test(part.text) && !isNewline(part)) + 1,
-    )
-    const inkWidth = widthOf(inked)
-    const spaces = inked.filter((part) => stretchySpace.test(part.text)).length
-    const justified = look.align === 'justify' && !last && !isNewline(line.at(-1)) && spaces > 0
-    const slack = Math.max(0, room - inkWidth)
-    const stretch = justified ? slack / spaces : 0
-    const shift = { left: 0, justify: 0, center: slack / 2, right: slack }[look.align]
-    const x = indentOf(first) + shift
-    const { edges } = placeRuns(line, x, stretch)
-    const { runs } = placeRuns(inked, x, stretch)
-    const bullet = first ? placeRuns(markers, x - indent, 0).runs : []
-    const before = clusters.findLast(({ end }) => end <= start)?.look ?? opening
-    const metrics = (line.length ? line.map((part) => part.look) : [before])
-      .filter((part, position, all) => all.indexOf(part) === position)
-      .map((part) => metricsOf(part, look.lineSpacing, fonts))
-    const ascent = Math.max(...metrics.map((part) => part.ascent))
-    const height = ascent + Math.max(...metrics.map((part) => part.descent))
-    const end = line.at(-1)?.end ?? start
-    const measured: Measured = {
-      paragraph: index,
-      text: text.slice(start, end),
-      x,
-      baseline: 0,
-      width: inkWidth + stretch * spaces,
-      ascent,
-      height,
-      runs: [...bullet, ...runs],
-      underlines: underlinesFor(inked, edges, fonts),
-      emoji: emojiIn(inked, edges, fonts),
-      stops: stopsFor(paragraph, line, edges, start, width, last),
-      spaceBefore: first ? look.spaceBefore : 0,
-      spaceAfter: last ? look.spaceAfter : 0,
-    }
-    start = end
-    return measured
+const nothingHere = { marker: null, spans: [] }
+
+function resolvedPart(pieces: Piece[]): ResolvedParagraph {
+  const { source, ends } = pieces[0]!.measured
+  const [first, last] = [pieces[0]!.row, pieces.at(-1)!.row]
+  if (first.start === 0 && last.isLast) {
+    return { look: source.look, marker: source.marker, spans: source.spans }
+  }
+  const from = first.start ? (ends[first.start - 1] ?? 0) : 0
+  const to = ends[last.end - 1] ?? 0
+  let at = 0
+  const spans = source.spans.flatMap(({ text, look }) => {
+    const part = text.slice(Math.max(0, from - at), Math.max(0, to - at))
+    at += text.length
+    return part ? [{ text: part, look }] : []
   })
+  return first.start === 0
+    ? { look: source.look, marker: source.marker, spans }
+    : { look: { ...source.look, firstLineIndent: 0, spaceBefore: 0 }, marker: null, spans }
 }
 
-function moved(line: Measured, column: number, left: number, top: number, fits: boolean): TextLine {
-  const { ascent, spaceBefore: _before, spaceAfter: _after, ...rest } = line
-  const baseline = top + ascent
+function drawPiece(
+  { measured, row, index, column, top, fits }: Piece,
+  frame: TextFrame,
+  drop: number,
+  fonts: Fonts,
+): TextLine {
+  const { source, markers, indent } = measured
+  const { look, text } = source
+  const width = columnWidth(frame)
+  const left = frame.inset + column * (width + frame.columnGap)
+  const placed = { paragraph: index, column, top: top + drop, height: row.height, fits }
+  if (row.picture) {
+    const { width: across, height } = row.picture
+    const x = left + (width - across) / 2
+    return {
+      ...placed,
+      text: '',
+      x,
+      baseline: top + drop + height,
+      width: across,
+      runs: [],
+      underlines: [],
+      emoji: [],
+      stops: row.isLast ? [{ offset: 0, x: left }] : [],
+      picture: { x, y: top + drop, width: across, height, photoId: row.picture.photoId },
+    }
+  }
+  const line = clustersOf(measured, fonts).slice(row.start, row.end)
+  const start = row.start ? (measured.ends[row.start - 1] ?? 0) : 0
+  const own = line.slice(
+    0,
+    line.findLastIndex((part) => !hangingSpace.test(part.text) && !isNewline(part)) + 1,
+  )
+  const ending = own.at(-1)
+  const inked = row.isHyphenated && ending ? [...own, ...hyphenFor(ending.look, fonts)] : own
+  const isOpening = row.start === 0
+  const room = width - indent - (isOpening ? look.firstLineIndent : 0)
+  const inkWidth = widthOf(inked)
+  const spaces = inked.filter((part) => stretchySpace.test(part.text)).length
+  const justified = look.align === 'justify' && !row.isLast && !isNewline(line.at(-1)) && spaces > 0
+  const slack = Math.max(0, room - inkWidth)
+  const stretch = justified ? slack / spaces : 0
+  const shift = { left: 0, justify: 0, center: slack / 2, right: slack }[look.align]
+  const x = left + width - room + shift
+  const baseline = top + drop + row.ascent
+  const { edges } = placeRuns(line, x, baseline, stretch)
+  const { runs, edges: inkEdges } = placeRuns(inked, x, baseline, stretch)
+  const bullet = isOpening ? placeRuns(markers, x - indent, baseline, 0).runs : []
   return {
-    ...rest,
-    column,
-    fits,
-    top,
-    x: line.x + left,
+    ...placed,
+    text: text.slice(start, line.at(-1)?.end ?? start),
+    x,
     baseline,
-    runs: line.runs.map((run) => ({
-      ...run,
-      x: run.x + left,
-      y: run.y + baseline,
-      glyphs: run.glyphs.map((glyph) => ({
-        ...glyph,
-        x: glyph.x + left,
-        y: glyph.y + baseline,
-      })),
-    })),
-    underlines: line.underlines.map((rule) => ({
-      ...rule,
-      x: rule.x + left,
-      y: rule.y + baseline,
-    })),
-    emoji: line.emoji.map((picture) => ({
-      ...picture,
-      x: picture.x + left,
-      y: picture.y + baseline,
-    })),
-    stops: line.stops.map(({ offset, x }) => ({ offset, x: x + left })),
+    width: inkWidth + stretch * spaces,
+    runs: [...bullet, ...runs],
+    underlines: underlinesFor(inked, inkEdges, baseline, fonts),
+    emoji: emojiIn(inked, inkEdges, baseline, fonts),
+    stops: stopsFor(source, line, edges, start, left + width, row.isLast),
   }
 }
 
 export const columnWidth = ({ width, inset, columns, columnGap }: TextFrame): number =>
   Math.max(0, (width - 2 * inset - columnGap * (columns - 1)) / columns)
 
-export function layoutText(
-  story: Story,
-  styles: Record<Id, TextStyle>,
+export type FlowOptions = {
+  fields?: (box: number) => FieldValues
+  photo?: (id: Id) => { width: number; height: number } | undefined
+}
+export type TextFlow = {
+  isOver: boolean
+  used: number
+  layout: (box: number) => TextLayout
+  boxAt: (position: TextPosition) => number
+  startOf: (box: number) => TextPosition | null
+}
+
+function drawBox(
+  pieces: Piece[],
   frame: TextFrame,
+  paragraphs: ResolvedParagraph[],
   fonts: Fonts,
-  fields: FieldValues = {},
 ): TextLayout {
-  const problems = new Map<string, TextProblem>()
-  const report = (problem: TextProblem) => problems.set(JSON.stringify(problem), problem)
-  const paragraphs = resolveStory(story, styles, fields)
-  const { columns } = frame
-  const width = columnWidth(frame)
   const room = Math.max(0, frame.height - 2 * frame.inset)
-  const measured = paragraphs.flatMap((paragraph, index) =>
-    measureParagraph(paragraph, index, width, fonts, report),
-  )
-
-  const placed: { line: Measured; column: number; top: number; fits: boolean }[] = []
-  let column = 0
-  let bottom = 0
-  let gap = 0
-  let fits = true
-  for (const line of measured) {
-    let top = bottom && bottom + gap + line.spaceBefore
-    while (top + line.height > room + tolerance && column < columns - 1) {
-      column++
-      top = 0
-    }
-    fits &&= top + line.height <= room + tolerance
-    placed.push({ line, column, top, fits })
-    bottom = top + line.height
-    gap = line.spaceAfter
-  }
-
-  const hidden = placed.filter((entry) => !entry.fits)
-  const [cut] = hidden
-  const used = Math.max(0, ...placed.map(({ line, top }) => top + line.height))
+  const hidden = pieces.filter(({ fits }) => !fits)
+  const used = Math.max(0, ...pieces.map(({ row, top }) => top + row.height))
   const share = { top: 0, middle: 0.5, bottom: 1 }[frame.verticalAlign]
-  const drop = frame.inset + (cut ? 0 : (room - used) * share)
-  const lines = placed.map((entry) =>
-    moved(
-      entry.line,
-      entry.column,
-      frame.inset + entry.column * (width + frame.columnGap),
-      drop + entry.top,
-      entry.fits,
-    ),
+  const drop = frame.inset + (hidden.length ? 0 : (room - used) * share)
+  const lines = pieces.map((piece) => drawPiece(piece, frame, drop, fonts))
+  const cut = lines.find(({ fits }) => !fits)
+  const problems = [...new Set(pieces.map(({ measured }) => measured))].flatMap(
+    (each) => each.problems,
   )
   return {
-    paragraphs: paragraphs.map(({ look, marker, spans }) => ({ look, marker, spans })),
+    paragraphs,
     lines,
     overflow: cut
       ? {
           lines: hidden.length,
           height: used - room,
-          paragraph: cut.line.paragraph,
-          offset: cut.line.stops[0]?.offset ?? 0,
+          paragraph: cut.paragraph,
+          offset: cut.stops[0]?.offset ?? 0,
         }
       : null,
-    problems: [...problems.values()],
+    problems: [...new Map(problems.map((each) => [JSON.stringify(each), each])).values()],
   }
 }
+
+export function flowText(
+  story: Story,
+  styles: Record<Id, TextStyle>,
+  frames: TextFrame[],
+  fonts: Fonts,
+  options: FlowOptions = {},
+): TextFlow {
+  const boxes = fillBoxes(story, styles, frames, fonts, options)
+  const drawn = new Map<number, TextLayout>()
+  let starts: (TextPosition | null)[] | null = null
+  const startOf = (box: number): TextPosition | null => {
+    const piece = boxes[box]?.[0]
+    if (!piece) return null
+    const { source, ends } = piece.measured
+    const start = piece.row.start ? (ends[piece.row.start - 1] ?? 0) : 0
+    return { paragraph: piece.index, offset: source.offsets.findIndex((at) => at >= start) }
+  }
+  const layout = (box: number): TextLayout => {
+    const known = drawn.get(box)
+    if (known) return known
+    const pieces = boxes[box] ?? []
+    const byParagraph = Map.groupBy(pieces, ({ index }) => index)
+    const paragraphs = story.paragraphs.map(({ styleId }, index): ResolvedParagraph => {
+      const own = byParagraph.get(index)
+      return own ? resolvedPart(own) : { look: styles[styleId]!.paragraph, ...nothingHere }
+    })
+    const made = drawBox(pieces, frames[box]!, paragraphs, fonts)
+    drawn.set(box, made)
+    return made
+  }
+  return {
+    isOver: boxes.at(-1)?.some(({ fits }) => !fits) ?? false,
+    used: boxes.findLastIndex((pieces) => pieces.length > 0) + 1,
+    layout,
+    startOf,
+    boxAt: ({ paragraph, offset }) => {
+      starts ??= boxes.map((_, box) => startOf(box))
+      const isReached = (start: TextPosition | null) =>
+        start !== null &&
+        (start.paragraph < paragraph || (start.paragraph === paragraph && start.offset <= offset))
+      return Math.max(0, starts.findLastIndex(isReached))
+    },
+  }
+}
+
+export const layoutText = (
+  story: Story,
+  styles: Record<Id, TextStyle>,
+  frame: TextFrame,
+  fonts: Fonts,
+  fields: FieldValues = {},
+): TextLayout => flowText(story, styles, [frame], fonts, { fields: () => fields }).layout(0)

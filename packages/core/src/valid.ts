@@ -95,7 +95,17 @@ const pageSize = isShape({ width: pageSide, height: pageSide })
 const isEdges: Guard<Edges> = isShape({ top: part, bottom: part, outside: part, inside: part })
 const isPaper = isOneOf('standard', 'premium', 'layflat')
 
-const isSize = isOneOf('5x5', '7x7', '8x10', '10x8', '12x12', '13x11')
+const isSize = isOneOf(
+  '5x5',
+  '7x7',
+  '8x10',
+  '10x8',
+  '12x12',
+  '13x11',
+  'trade-5x8',
+  'trade-6x9',
+  'trade-8x10',
+)
 const isCover = isOneOf('softcover', 'hardcover', 'dustjacket', 'layflat')
 
 const profile = {
@@ -122,13 +132,10 @@ export const isProfile: Guard<PrinterProfile> = isShape(profile, {
   measuredFor: isShape({ size: isSize, cover: isCover }),
 })
 
-export const isSpec: Guard<BookSpec> = isShape({
-  size: isSize,
-  trim: pageSize,
-  cover: isCover,
-  paper: isPaper,
-  profile: isProfile,
-})
+export const isSpec: Guard<BookSpec> = isShape(
+  { size: isSize, trim: pageSize, cover: isCover, paper: isPaper, profile: isProfile },
+  { inside: isOneOf('color', 'mono') },
+)
 
 const isBorder: Guard<Border> = isShape({
   width: space,
@@ -255,7 +262,8 @@ const paragraphLook = {
   list: isOneOf('none', 'bullet', 'number'),
 }
 const isTextLook: Guard<TextLook> = isShape(textLook)
-const isParagraphLook: Guard<ParagraphLook> = isShape(paragraphLook)
+const paragraphExtras = { newPage: isFlag }
+const isParagraphLook: Guard<ParagraphLook> = isShape(paragraphLook, paragraphExtras)
 export const isStyle: Guard<TextStyle> = isShape({
   id: isId,
   name,
@@ -280,9 +288,12 @@ const isRun: Guard<Run> = either(
 )
 const isParagraph: Guard<Paragraph> = isShape(
   { styleId: isId, runs: isListOf(isRun) },
-  { look: isPart(paragraphLook) },
+  { look: isPart({ ...paragraphLook, ...paragraphExtras }), photoId: isId },
 )
-export const isStory: Guard<Story> = isShape({ id: isId, paragraphs: isListOf(isParagraph) })
+export const isStory: Guard<Story> = isShape(
+  { id: isId, paragraphs: isListOf(isParagraph) },
+  { addsPages: isFlag },
+)
 
 const photo = {
   id: isId,
@@ -346,7 +357,7 @@ export const isTheme: Guard<Theme> = isShape(
   { margin: space, styles: isListOf(isStyle, 1000) },
 )
 const isAlbum: Guard<Album> = isShape({ id: isId, name, photoIds: isListOf(isId) })
-const isChapter: Guard<Chapter> = isShape({ id: isId, name, startPageId: isId })
+const isChapter: Guard<Chapter> = isShape({ id: isId, name, startPageId: isId }, { storyId: isId })
 const isNote: Guard<Note> = isShape({ id: isId, pageId: isId, text: isText(1_000_000) })
 const isOrder: Guard<Order> = isShape({ id: isId, number: name, placedOn: isText(100) })
 const isPageNumbers: Guard<PageNumbers> = isShape({

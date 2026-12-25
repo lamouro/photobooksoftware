@@ -1,4 +1,6 @@
-import type { Book, BookSpec } from './book.ts'
+import type { Book, BookSpec, SizeId, TradeSizeId } from './book.ts'
+
+export const isTrade = (size: SizeId): size is TradeSizeId => size.startsWith('trade-')
 
 const paperLimits = { standard: 440, premium: 240, layflat: 110 }
 
@@ -7,6 +9,7 @@ export function pageLimits({ size, cover, paper }: Pick<BookSpec, 'size' | 'cove
   most: number
   reason: string
 } {
+  if (isTrade(size)) return { least: 24, most: 480, reason: 'A trade book holds up to 480 pages' }
   const kind = cover === 'layflat' ? 'layflat' : paper
   const small = size === '5x5'
   const most = small ? 80 : paperLimits[kind]

@@ -34,6 +34,14 @@ export {
   redoSpread,
   usualChoices,
 } from './draft.ts'
+export {
+  addPagesUntilItFits,
+  continueOnNextPage,
+  keepInStep,
+  linkBoxes,
+  placeText,
+  unlinkBox,
+} from './flowing.ts'
 export { growToFit, shrinkToFit, spineLeftOff, spineText, type SpineText } from './fit.ts'
 export {
   arrange,

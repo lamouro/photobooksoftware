@@ -161,11 +161,13 @@ export const allPages = (book: Book): Page[] => [book.cover, ...book.pages]
 export function photosOn(book: Book): Set<Id> {
   const backgrounds = [book.theme?.background, ...allPages(book).map((page) => page.background)]
   const frames = allPages(book).flatMap((page) => page.objects)
+  const inText = Object.values(book.stories).flatMap(({ paragraphs }) => paragraphs)
   return new Set([
     ...backgrounds.flatMap((background) =>
       background?.kind === 'photo' ? [background.photoId] : [],
     ),
     ...frames.flatMap((frame) => (frame.kind === 'photo' && frame.photoId ? [frame.photoId] : [])),
+    ...inText.flatMap(({ photoId }) => (photoId ? [photoId] : [])),
   ])
 }
 

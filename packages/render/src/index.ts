@@ -1,8 +1,9 @@
 export { type Canvas, type CanvasOptions, drawItems, drawPage } from './canvas.ts'
 export { apply, bounds, overlap } from './boxes.ts'
 export { toRgb } from './color.ts'
-export { describePage, layoutBox } from './describe.ts'
+export { describePage } from './describe.ts'
 export { captionFields, pageFields } from './fields.ts'
+export { boxHolding, flowOf, flowThrough, layoutBox } from './flow.ts'
 export {
   type DrawingItem,
   type EditorItem,

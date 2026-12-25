@@ -26,7 +26,9 @@ function copyPages(book: Book, pages: Page[]): Command[] {
   const stories = pages.flatMap(({ objects }) =>
     objects.flatMap((object) => {
       const story = object.kind === 'text' ? book.stories[object.storyId] : undefined
-      return story ? [{ ...story, id: fresh(story.id) }] : []
+      if (!story) return []
+      const { addsPages: _addsPages, ...copied } = story
+      return [{ ...copied, id: fresh(story.id) }]
     }),
   )
   const copy = (object: PageObject): PageObject => {

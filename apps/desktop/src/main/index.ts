@@ -20,6 +20,7 @@ import { RecentBooks } from './recent.ts'
 import { handle, onFailedRequest } from './requests.ts'
 import { answerSettings } from './settings-requests.ts'
 import { SettingsStore } from './settings.ts'
+import { answerTexts } from './texts.ts'
 import { Windows } from './windows.ts'
 
 const renderer = join(import.meta.dirname, '../renderer')
@@ -94,6 +95,7 @@ function start(): void {
   const unpackIn = join(data, 'Unpacked')
   const photos = answerPhotos(library, settings, places, unpackIn)
   answerEditing(library, installedFonts)
+  answerTexts(library, photos, unpackIn)
   const profileFile = join(data, 'print-profile.icc')
   answerSettings(settings, log, { booksFolder, profileFile })
   const ownProfile = () => {

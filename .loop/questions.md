@@ -39,3 +39,12 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Google answers the same for an expired and a revoked sign-in. The app calls it revoked when an access token is refused before its time. T-17. Nothing waits.
 - The plan names no settings switch for finding faces, so there is none. T-32. Nothing waits.
 - A photo placed before it was analysed counts as cropped by hand when its crop differs from the automatic one. T-32. Nothing waits.
+- Text boxes that share one story are linked. They fill in page order, the cover first, then in the order they lie on the page. Hidden boxes are skipped. Copying one linked box copies the whole text. T-50. Nothing waits.
+- Stranded lines are avoided only in text that runs through more than one box. A heading can still end a page. T-50. Nothing waits.
+- Hyphens assume English, because the book has no language setting. T-50. Nothing waits.
+- "Add pages until the text fits" works in pairs, fills blank pages first, and takes pages away again only when nothing but the empty text box is on them. T-50. Nothing waits.
+- Imported text starts on the next blank page. The highest heading level in the file becomes chapters, each on a new page; lower levels become headings. Nested lists become one level. T-51. Nothing waits.
+- mammoth 1.13.1 was not used: its own notes call it unsafe for files from strangers, it unpacks without a size limit, and it answers with HTML. The app reads Word files with yauzl and a small reader of its own. T-51. Nothing waits.
+- Pictures from a Word or RTF file count as added from Google Photos, like those from a zip file, because their originals have to be stored whole. T-51. Nothing waits.
+- Trade books hold 24 to 480 pages, as the print company's public page on trade books says. The fold margin of 0.375, 0.5 and 0.625 in at up to 150, 300 and 500 pages and the spine of 0.002252 in for each page, plus 0.187 in for a hard cover, are the public numbers of another print company, so they are estimates here. The other text margins (0.5 in outside, 0.75 in top and bottom, 0.25 in more at the fold) and a hard cover 0.25 in larger than the page are our own. T-52. Nothing waits.
+- Black and white pages print text and shapes with black ink alone. Photos turn gray but still use all four inks. T-52. A black-only photo needs a gray print profile.

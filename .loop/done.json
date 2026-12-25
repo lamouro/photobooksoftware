@@ -1681,7 +1681,7 @@
       "depends_on": [],
       "strict": false,
       "replaces_tests": [],
-      "status": "todo"
+      "status": "doing"
     },
     {
       "id": "T-51",
@@ -1714,7 +1714,7 @@
       "depends_on": ["T-50"],
       "strict": false,
       "replaces_tests": [],
-      "status": "todo"
+      "status": "doing"
     },
     {
       "id": "T-52",
@@ -1747,7 +1747,7 @@
       "depends_on": ["T-51"],
       "strict": false,
       "replaces_tests": [],
-      "status": "todo"
+      "status": "doing"
     },
     {
       "id": "T-53",

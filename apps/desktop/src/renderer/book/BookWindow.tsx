@@ -31,6 +31,7 @@ import { BookTools, type Screen } from './BookTools.tsx'
 import './BookWindow.css'
 import type { Compacted } from './Compact.tsx'
 import { ImportBar } from './ImportBar.tsx'
+import { inStep } from './in-step.ts'
 import { Notices } from './Notices.tsx'
 import { useAnalysis } from './useAnalysis.ts'
 import { useCover } from './useCover.ts'
@@ -86,7 +87,7 @@ function Desk({ editor, onCompacted }: { editor: BookEditor; onCompacted: OnComp
             ),
           },
         ]}
-        renderActions={({ pageIds }) => (
+        renderActions={({ pageIds, showPage }) => (
           <>
             {drafter.button}
             <BookTools
@@ -96,6 +97,7 @@ function Desk({ editor, onCompacted }: { editor: BookEditor; onCompacted: OnComp
               screen={screen}
               onScreen={setScreen}
               onCompacted={onCompacted}
+              onShowPage={showPage}
             />
           </>
         )}
@@ -141,7 +143,7 @@ export function BookWindow({ opened }: { opened: OpenedBook }) {
 function OpenBook({ opened, compacted, onCompacted }: Props) {
   const { sessionId } = opened
   const [editor] = useState(() =>
-    createEditor(opened.book, (change) => window.books.save(sessionId, change)),
+    inStep(createEditor(opened.book, (change) => window.books.save(sessionId, change))),
   )
   const [readOnly, setReadOnly] = useState(opened.viewing !== null)
   const [dropping, setDropping] = useState(false)

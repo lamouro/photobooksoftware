@@ -4,6 +4,7 @@ import type {
   Border,
   Box,
   FieldName,
+  Id,
   Page,
   PageObject,
   Paragraph,
@@ -13,17 +14,19 @@ import type {
   TextBox,
   Sheet,
 } from '@photobook/core'
-import { bleedBox, bounds, pageSheet, placePhoto, plainLook, sideOf } from '@photobook/core'
 import {
-  type EmojiPicture,
-  type FieldValues,
-  type Fonts,
-  layoutText,
-  type TextFrame,
-  type TextLayout,
-} from '@photobook/text'
-import type { DrawingItem, PageDrawing, ShapeItem } from './drawing.ts'
-import { captionFields, pageFields, withContents } from './fields.ts'
+  bleedBox,
+  bounds,
+  insideMargin,
+  pageSheet,
+  placePhoto,
+  plainLook,
+  sideOf,
+} from '@photobook/core'
+import { type EmojiPicture, type Fonts, layoutText, type TextFrame } from '@photobook/text'
+import type { DrawingItem, PageDrawing, PhotoItem, ShapeItem } from './drawing.ts'
+import { pageFields } from './fields.ts'
+import { layoutBox } from './flow.ts'
 import {
   grow,
   type Matrix,
@@ -36,6 +39,7 @@ import {
   rounded,
 } from './geometry.ts'
 import { shownLook } from './look.ts'
+import { inGray } from './mono.ts'
 import { patternItems } from './patterns.ts'
 
 const shadows = {
@@ -97,13 +101,6 @@ function photoItems(book: Book, frame: PhotoFrame): DrawingItem[] {
   return [...items, ...borderItems(frame, border, matrix)]
 }
 
-export function layoutBox(book: Book, page: Page, box: TextBox, fonts: Fonts): TextLayout {
-  const story = book.stories[box.storyId]
-  if (!story) throw new Error(`There is no story ${box.storyId}`)
-  const fields: FieldValues = { ...pageFields(book, page), ...captionFields(book, page, box) }
-  return layoutText(withContents(book, story), book.styles, box, fonts, fields)
-}
-
 const emojiGrid = 32
 
 const emojiItems = (
@@ -121,6 +118,19 @@ const emojiItems = (
     stroke: stroke === null ? null : { color, width: stroke },
     inText: true,
   }))
+}
+
+function pictureInText(
+  book: Book,
+  placed: Pick<PhotoItem, 'objectId' | 'matrix'>,
+  { photoId, ...box }: Box & { photoId: Id },
+): PhotoItem[] {
+  const photo = book.photos[photoId]
+  const picture: Matrix = [box.width, 0, 0, box.height, box.x, box.y]
+  const look = photo && shownLook(plainLook, photo)
+  return look
+    ? [{ ...placed, kind: 'photo', photoId, clip: rectangle(box), picture, look, opacity: 1 }]
+    : []
 }
 
 function textItems(book: Book, page: Page, box: TextBox, fonts: Fonts): DrawingItem[] {
@@ -143,6 +153,9 @@ function textItems(book: Book, page: Page, box: TextBox, fonts: Fonts): DrawingI
   items.push(
     { ...placed, kind: 'text', frame, ...layout },
     ...emoji.flatMap((picture) => emojiItems(placed, picture)),
+    ...layout.lines.flatMap((line) =>
+      line.fits && line.picture ? pictureInText(book, placed, line.picture) : [],
+    ),
   )
   if (layout.overflow) items.push({ ...placed, kind: 'overflow', box: area, editorOnly: true })
   return items
@@ -220,8 +233,10 @@ function marginItems(
   { field, edge, align }: MarginText,
 ): DrawingItem[] {
   const margin = book.spec.profile.safeMargin
+  const inside = insideMargin(book)
+  const left = sideOf(book, page) === 'right' ? inside : margin
   const frame: TextFrame = {
-    width: trim.width - 2 * margin,
+    width: trim.width - inside - margin,
     height: trim.height - 2 * margin,
     inset: 0,
     columns: 1,
@@ -237,7 +252,7 @@ function marginItems(
     fonts,
     pageFields(book, page),
   )
-  const placed = { objectId: null, matrix: move(margin, margin) }
+  const placed = { objectId: null, matrix: move(left, margin) }
   const items: DrawingItem[] = [{ ...placed, kind: 'text', frame, ...layout }]
   if (layout.overflow) {
     const box = { x: 0, y: 0, width: frame.width, height: frame.height }
@@ -272,20 +287,17 @@ export function describePage(
   sheet: Sheet = pageSheet(book, page),
 ): PageDrawing {
   const { trim, bleed } = sheet
-  return {
-    pageId: page.id,
-    trim,
-    bleed,
-    items: [
-      ...backgroundItems(book, page.background ?? book.theme?.background ?? null, bleedBox(sheet)),
-      ...sharedObjects(book, page)
-        .filter(({ object }) => !object.hidden)
-        .flatMap(({ page: owner, object }) => objectItems(book, owner, object, fonts)),
-      ...(page.kind === 'cover'
-        ? []
-        : marginTexts(book, page, sideOf(book, page)).flatMap((words) =>
-            marginItems(book, page, trim, fonts, words),
-          )),
-    ],
-  }
+  const items = [
+    ...backgroundItems(book, page.background ?? book.theme?.background ?? null, bleedBox(sheet)),
+    ...sharedObjects(book, page)
+      .filter(({ object }) => !object.hidden)
+      .flatMap(({ page: owner, object }) => objectItems(book, owner, object, fonts)),
+    ...(page.kind === 'cover'
+      ? []
+      : marginTexts(book, page, sideOf(book, page)).flatMap((words) =>
+          marginItems(book, page, trim, fonts, words),
+        )),
+  ]
+  const isMono = page.kind === 'page' && book.spec.inside === 'mono'
+  return { pageId: page.id, trim, bleed, items: isMono ? items.map(inGray) : items }
 }

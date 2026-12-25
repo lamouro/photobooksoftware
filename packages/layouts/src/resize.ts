@@ -1,5 +1,6 @@
 import {
   applyCommands,
+  blankPage,
   type Book,
   type Border,
   type BookSpec,
@@ -7,6 +8,7 @@ import {
   type Command,
   coverGeometry,
   type Id,
+  isTrade,
   type Layout,
   makeSpec,
   profileFor,
@@ -29,7 +31,9 @@ import { isFrame, isText, pagesFor } from './objects.ts'
 import { reflow } from './reflow.ts'
 import { withTray } from './tray.ts'
 
-export type Resized = { commands: Command[]; review: Id[] } | { problem: string; tooMany: number }
+type Done = { commands: Command[]; review: Id[] }
+export type Resized = Done | { problem: string; tooMany: number }
+type Choices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'inside'>
 type Stops = [from: number, to: number][]
 
 const near = 0.5
@@ -220,22 +224,26 @@ function layoutLeftAlone(book: Book, page: Page, layouts: Layout[]): Layout | nu
   return isPlain && reflow(book, page.id, layout, spacing, spacing) ? layout : null
 }
 
-export function resizeBook(
-  book: Book,
-  choices: Pick<BookSpec, 'size' | 'cover' | 'paper'>,
-  layouts: Layout[],
-): Resized {
+export function resizeBook(book: Book, choices: Choices, layouts: Layout[]): Resized {
   const { most, reason } = pageLimits(choices)
   if (book.pages.length > most) return { problem: reason, tooMany: book.pages.length - most }
-  const { size, cover, paper } = book.spec
-  if (choices.cover !== cover || choices.paper !== paper) {
-    const start = changeSpec(book, { cover: choices.cover, paper: choices.paper })
-    const rest = resizeBook(applyCommands(book, start), choices, layouts)
-    return 'problem' in rest ? rest : { ...rest, commands: [...start, ...rest.commands] }
+  const { size, cover, paper, inside } = book.spec
+  const wanted = { ...(inside && { inside }), ...choices }
+  const ink = isTrade(size) && wanted.inside ? { inside: wanted.inside } : {}
+  const hasNewInk = (ink.inside ?? 'color') !== (inside ?? 'color')
+  if (wanted.cover !== cover || wanted.paper !== paper || hasNewInk) {
+    const start = changeSpec(book, { cover: wanted.cover, paper: wanted.paper, ...ink })
+    const rest = resizeSheets(applyCommands(book, start), wanted, layouts)
+    return { ...rest, commands: [...start, ...rest.commands] }
   }
-  if (choices.size === size) return { commands: [], review: [] }
+  return resizeSheets(book, wanted, layouts)
+}
+
+function resizeSheets(book: Book, choices: Choices, layouts: Layout[]): Done {
+  if (choices.size === book.spec.size) return { commands: [], review: [] }
   const profile = profileFor(book.spec.profile, choices, book.spec)
   const spec = makeSpec({ ...choices, profile })
+  const missing = Math.max(0, pageLimits(spec).least - book.pages.length)
   const isSame = isSameShape(book.spec, spec)
   const scale = smallSide(spec) / smallSide(book.spec)
   const styles = Object.values(book.styles).map((style) => scaledStyle(style, scale))
@@ -270,6 +278,15 @@ export function resizeBook(
         }),
       },
     },
+    ...(missing
+      ? [
+          {
+            type: 'addPages' as const,
+            at: book.pages.length,
+            pages: Array.from({ length: missing }, () => blankPage()),
+          },
+        ]
+      : []),
     { type: 'putStyles', styles },
     ...(stories.length
       ? [
