@@ -1,6 +1,4 @@
-import { mkdirSync } from 'node:fs'
 import {
-  _electron,
   type ElectronApplication,
   expect,
   type Page,
@@ -11,21 +9,13 @@ import { type Book, createEditor, type Id, wholeBook } from '@photobook/core'
 import { randomEdit, randomFrom } from '../../../packages/core/tests/random-edits.ts'
 import { spec } from '../../../packages/core/tests/sample-book.ts'
 import type { OpenedBook, OpenReply } from '../src/shared/books.ts'
+import { bookPath, start as launch } from './app.ts'
 
 type Started = { app: ElectronApplication; page: Page }
 
 async function start(info: TestInfo): Promise<Started> {
-  const documents = info.outputPath('documents')
-  mkdirSync(documents, { recursive: true })
-  const app = await _electron.launch({
-    args: [
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
-      `--user-data-dir=${info.outputPath('data')}`,
-      'dist/app',
-    ],
-  })
-  await app.evaluate((electron, folder) => electron.app.setPath('documents', folder), documents)
-  return { app, page: await app.firstWindow() }
+  const { app, home } = await launch(info)
+  return { app, page: home }
 }
 
 const test = base.extend<{ started: Started }>({
@@ -52,9 +42,6 @@ async function choose({ app, page }: Started, path: string): Promise<OpenReply |
   }, path)
   return page.evaluate(() => window.books.choose())
 }
-
-const bookPath = (info: TestInfo, name: string) =>
-  info.outputPath('documents', 'Photo Books', `${name}.pbook`)
 
 const editorFor = (page: Page, { book, sessionId }: OpenedBook) =>
   createEditor(book, (change) =>

@@ -177,7 +177,7 @@ test('moving a slider is one step', async ({ desk }) => {
   await page.mouse.down()
   await page.mouse.move(slider.x + slider.width / 2, slider.y + slider.height / 2, { steps: 12 })
   await page.mouse.up()
-  expect((await photosOf(page))[0]!.crop.zoom).toBeGreaterThan(2)
+  await expect.poll(async () => (await photosOf(page))[0]?.crop.zoom).toBeGreaterThan(2)
   expect(await names(page)).toEqual(['Crop'])
 })
 

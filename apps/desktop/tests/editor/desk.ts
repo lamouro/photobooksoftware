@@ -1,6 +1,5 @@
-import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { _electron, type ElectronApplication, type Page, test as base } from '@playwright/test'
+import { type ElectronApplication, type Page, test as base } from '@playwright/test'
 import {
   addObject,
   applyCommands,
@@ -24,6 +23,7 @@ import { photoRecord } from '../../../../packages/core/tests/sample-book.ts'
 import { fingerprintOf } from '../../src/main/books/photo-store.ts'
 import { BookSession, createBookFile } from '../../src/main/books/session.ts'
 import type { EditorSettings } from '../../src/renderer/editor/settings.ts'
+import { start as launch } from '../app.ts'
 import type { Harness } from './harness.tsx'
 
 declare global {
@@ -102,17 +102,8 @@ export const test = base.extend<{ desk: Desk }, { harnessBuilt: string }>({
     { scope: 'worker' },
   ],
   desk: async ({ harnessBuilt }, use, info) => {
+    const { app, home: page } = await launch(info)
     const documents = info.outputPath('documents')
-    mkdirSync(documents, { recursive: true })
-    const app = await _electron.launch({
-      args: [
-        ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
-        `--user-data-dir=${info.outputPath('data')}`,
-        'dist/app',
-      ],
-    })
-    await app.evaluate((electron, folder) => electron.app.setPath('documents', folder), documents)
-    const page = await app.firstWindow()
     await page.getByRole('heading').waitFor()
     const problems: string[] = []
     page.on('pageerror', (error) => problems.push(String(error.stack ?? error)))

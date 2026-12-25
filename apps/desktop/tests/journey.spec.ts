@@ -1,7 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test'
 import {
   type Book,
-  createBook,
   fitView,
   isBook,
   type PhotoFrame,
@@ -76,12 +75,18 @@ test('a book is made, filled, changed, closed and found again', async ({ started
   await capture(page, 'journey-2-photos')
 
   const photos = page.getByRole('listbox').getByRole('option')
-  await photos.nth(0).dragTo(canvas(page), { targetPosition: await at({ x: 200, y: 200 }, 0) })
-  await photos.nth(1).dragTo(canvas(page), { targetPosition: await at({ x: 300, y: 550 }, 0) })
+  const place = async (index: number, targetPosition: Point) => {
+    await photos.nth(index).dragTo(canvas(page), { targetPosition, steps: 5 })
+    await expect(
+      photos.nth(index).getByRole('button', { name: 'Used 1 time. Show the page' }),
+    ).toBeVisible()
+  }
+  await place(0, await at({ x: 200, y: 200 }, 0))
+  await place(1, await at({ x: 300, y: 550 }, 0))
   await expect(placed(page).getByRole('button')).toHaveCount(2)
 
   await page.getByRole('button', { name: 'Next pages' }).click()
-  await photos.nth(2).dragTo(canvas(page), { targetPosition: await at({ x: -300, y: 300 }, 1) })
+  await place(2, await at({ x: -300, y: 300 }, 1))
   await dropFiles(page, canvas(page), paths.slice(10), await at({ x: 250, y: 300 }, 1))
   await expect(placed(page).getByRole('button')).toHaveCount(3)
   await expect(page.getByRole('listbox', { name: '12 photos', exact: true })).toBeVisible()
