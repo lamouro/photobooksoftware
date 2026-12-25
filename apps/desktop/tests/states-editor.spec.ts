@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 import { addObject, spreadsOf } from '@photobook/core'
 import { capture } from './app.ts'
 import { at, click, frameOn, test } from './editor/desk.ts'
+import { togglePrecise } from './reach.ts'
 
 test('the editor empty, filled, precise and cropping', async ({ desk }) => {
   const { page } = await desk.open(() => [])
@@ -15,7 +16,7 @@ test('the editor empty, filled, precise and cropping', async ({ desk }) => {
   await click(page, -440, 140)
   await expect(page.getByRole('slider', { name: 'Brightness' })).toBeVisible()
   await capture(page, 'editor-photo-selected')
-  await page.getByRole('switch', { name: 'Precise' }).check()
+  await togglePrecise(page)
   await capture(page, 'editor-photo-precise')
   const { x, y } = await at(page, -440, 140)
   await page.mouse.dblclick(x, y)

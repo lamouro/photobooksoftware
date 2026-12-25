@@ -11,6 +11,7 @@ import {
   photosOf,
   test,
 } from './editor/desk.ts'
+import { choose, openPageSettings, togglePrecise } from './reach.ts'
 
 const boxes = async (page: Page) =>
   (await objects(page)).map(({ x, y, width, height }) => [x, y, width, height].map(Math.round))
@@ -174,7 +175,8 @@ test('ARR-9 and ARR-10: layers and exact fields', async ({ desk }) => {
     ...frameOn(book, photoIds[0]!, { x: 40, y: 40, width: 100, height: 100 }),
     ...frameOn(book, null, { x: 60, y: 60, width: 100, height: 100 }),
   ])
-  await page.getByRole('switch', { name: 'Precise' }).click()
+  await togglePrecise(page)
+  await openPageSettings(page)
   const layers = page.getByRole('list', { name: 'Page 2' })
   const rename = layers.getByRole('textbox').last()
   await expect(rename).toHaveValue('sample-1')
@@ -279,7 +281,8 @@ test('ARR-12: copy a style to another frame', async ({ desk }) => {
 
 test('guides are dragged from the rulers, moved, locked and cleared', async ({ desk }) => {
   const { page } = await desk.open()
-  await page.getByRole('switch', { name: 'Precise' }).click()
+  await togglePrecise(page)
+  await openPageSettings(page)
   const box = (await page.getByRole('application').boundingBox())!
   const pull = async (from: { x: number; y: number }, x: number, y: number) => {
     const end = await at(page, x, y)
@@ -318,6 +321,7 @@ test('keys zoom, pan, turn pages and hide the guides', async ({ desk }) => {
   const { page } = await desk.open(({ book }) =>
     frameOn(book, null, { x: 40, y: 40, width: 100, height: 100 }),
   )
+  await choose(page, 'View', /^Guides/)
   await page.keyboard.press('Control+1')
   expect((await page.evaluate(() => harness.view())).scale).toBeCloseTo(96 / 72)
   const before = await page.evaluate(() => harness.view())
@@ -359,8 +363,7 @@ test('keys lock and reorder, and History goes back and forth exactly', async ({ 
   expect(await objects(page)).toHaveLength(2)
   const last = await bookOf(page)
   const jump = async (name: string | RegExp) => {
-    await page.getByRole('button', { name: 'History' }).click()
-    await page.getByRole('menuitem', { name }).click()
+    await choose(page, 'More', 'History', name)
   }
   await jump(/Start/)
   expect(await bookOf(page)).toEqual(start)
@@ -411,7 +414,7 @@ test('a linked caption goes along when its photo is aligned, placed or cut', asy
   const aligned = await gap()
   expect(aligned.at).not.toBeCloseTo(before.at)
   expect(aligned.x).toBeCloseTo(before.x)
-  await page.getByRole('switch', { name: 'Precise' }).click()
+  await togglePrecise(page)
   await page.getByLabel('X', { exact: true }).fill('1in')
   await page.keyboard.press('Enter')
   const placed = await gap()
@@ -430,7 +433,7 @@ test('exact position and size leave locked objects alone', async ({ desk }) => {
     ...frameOn(book, photoIds[0]!, { x: 60, y: 60, width: 150, height: 100, locked: true }),
     ...frameOn(book, photoIds[1]!, { x: 60, y: 300, width: 150, height: 100 }),
   ])
-  await page.getByRole('switch', { name: 'Precise' }).click()
+  await togglePrecise(page)
   await click(page, -500, 80)
   const point = await at(page, -500, 320)
   await page.keyboard.down('Shift')

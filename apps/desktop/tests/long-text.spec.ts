@@ -5,6 +5,7 @@ import { word } from '../../../packages/layouts/tests/import-samples.ts'
 import { writeZip } from '../../../packages/photos/tests/zips.ts'
 import { BookFile } from '../src/main/books/book-file.ts'
 import { answerDialogs, bookPath, capture, dropFiles, newWindow, test } from './app.ts'
+import { choose } from './reach.ts'
 
 const slow = { timeout: 60_000 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -62,8 +63,7 @@ test('a trade book takes a Word file, flows it over pages and follows every chan
   expect((await saved(page, info)).spec).toMatchObject({ size: 'trade-6x9', inside: 'mono' })
 
   await answerDialogs(app, [path])
-  await button(page, 'File').click()
-  await page.getByRole('menuitem', { name: 'Import text…' }).click()
+  await choose(page, 'More', 'Import text…')
   const dialog = page.getByRole('dialog', { name: 'Import text' })
   await expect(dialog).toContainText('crossing.docx')
   await dialog.getByRole('button', { name: 'Cancel' }).click()

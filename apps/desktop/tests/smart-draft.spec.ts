@@ -93,7 +93,7 @@ test('added photos are analysed, enhanced and drafted with their faces in view',
 
   await page.waitForTimeout(1500)
   await capture(page, 'smart-draft')
-  await page.getByRole('button', { name: /^\d+ to check$/ }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
   const check = page.getByRole('complementary', { name: 'Book check' })
   await expect(check.getByRole('status')).toContainText('to fix before printing')
   await expect(check.getByText(/text box is empty/i)).toHaveCount(0)

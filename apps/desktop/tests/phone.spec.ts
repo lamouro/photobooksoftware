@@ -12,6 +12,7 @@ import jsQR from 'jsqr'
 import sharp from 'sharp'
 import type { PhoneBridge } from '../src/shared/phone.ts'
 import { capture, closeWindow, fitsWindow, makeInWindow, shoot, test as base } from './app.ts'
+import { choose } from './reach.ts'
 
 declare global {
   interface Window {
@@ -80,7 +81,7 @@ async function openDialog(book: Page) {
     .or(book.getByLabel('Photos', { exact: true }))
     .first()
     .waitFor()
-  await book.getByRole('button', { name: 'Add from a phone' }).first().click()
+  await choose(book, 'Other ways to add', 'Add from a phone')
   return book.getByRole('dialog', { name: 'Add from a phone' })
 }
 

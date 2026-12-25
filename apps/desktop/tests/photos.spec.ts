@@ -1,6 +1,6 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import { createBook, difference, newId, type Photo } from '@photobook/core'
 import sharp from 'sharp'
 import { photoFrame, photoRecord, spec } from '../../../packages/core/tests/sample-book.ts'
@@ -20,6 +20,7 @@ import {
   type Started,
   test,
 } from './app.ts'
+import { choose, toggleFlyout } from './reach.ts'
 
 const options = (page: Page) => page.getByRole('listbox').getByRole('option')
 const expectPhotos = (page: Page, count: number) =>
@@ -28,6 +29,18 @@ const expectPhotos = (page: Page, count: number) =>
   ).toBeVisible()
 const names = (page: Page) =>
   options(page).evaluateAll((items) => items.map((item) => item.getAttribute('title')))
+
+async function dragToAlbum(page: Page, photo: Locator, album: Locator) {
+  await photo.hover()
+  await page.mouse.down()
+  const albums = page.getByRole('button', { name: 'Albums', exact: true })
+  for (const target of [albums, album]) {
+    await expect(target).toBeVisible()
+    const { x, y, width, height } = (await target.boundingBox())!
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 5 })
+  }
+  await page.mouse.up()
+}
 
 const count = async (page: Page) =>
   parseInt((await page.getByRole('listbox').getAttribute('aria-label')) ?? '', 10)
@@ -49,7 +62,7 @@ test('photos are added by window, folder and drop, and duplicates are counted', 
   await expect(book.getByText('2 added', { exact: true })).toBeVisible()
   await expectPhotos(book, 2)
   await answerDialogs(app, [info.outputPath('camera')])
-  await book.getByRole('button', { name: 'Add folder' }).click()
+  await choose(book, 'Other ways to add', 'Add folder')
   await expect(book.getByText('4 added, 2 already here, 1 couldn’t be read')).toBeVisible()
   await capture(book, 'photos-partly-added')
   await book.getByRole('button', { name: 'See which' }).click()
@@ -231,12 +244,13 @@ test('5,000 photos scroll smoothly', async ({ started }, info) => {
     const times: number[] = []
     for (let step = 0; step < 180; step += 1) {
       times.push(await new Promise<number>(requestAnimationFrame))
-      grid?.scrollBy(0, step % 60 === 59 ? 40_000 : 300)
+      grid?.scrollBy(step % 60 === 59 ? 40_000 : 300, 0)
     }
     return times.slice(1).map((time, index) => time - (times[index] ?? 0))
   })
   const sorted = gaps.toSorted((a, b) => a - b)
   const usual = sorted[Math.floor(sorted.length * 0.95)] ?? 0
+  await toggleFlyout(book, 'Filter')
   const typing = Date.now()
   await book.getByLabel('Search photos').fill('IMG_4999')
   await expectPhotos(book, 1)
@@ -264,15 +278,17 @@ for (const scale of [1, 2]) {
       await answerDialogs(app, paths)
       await book.getByRole('button', { name: 'Add photos' }).last().click()
       await expectPhotos(book, 14)
+      await toggleFlyout(book, 'Sort')
       await book.getByLabel('Sort by').selectOption('File name')
       expect((await names(book)).slice(0, 3)).toEqual(['IMG_1.jpg', 'IMG_2.jpg', 'IMG_3.jpg'])
-      await book.getByRole('button', { name: 'Smallest or oldest first' }).click()
+      await book.getByLabel('Order').selectOption('Largest or newest first')
       expect((await names(book))[0]).toBe('IMG_14.jpg')
-      await book.getByRole('button', { name: 'Largest or newest first' }).click()
+      await book.getByLabel('Order').selectOption('Smallest or oldest first')
+      await toggleFlyout(book, 'Sort')
 
       const grid = book.getByRole('listbox')
       await grid.focus()
-      await book.keyboard.press('ArrowDown')
+      await book.keyboard.press('ArrowRight')
       await book.keyboard.press('5')
       await book.keyboard.press('f')
       await expect(options(book).first()).toHaveAccessibleName('IMG_1.jpg, Favorite, 5 stars')
@@ -284,24 +300,25 @@ for (const scale of [1, 2]) {
       await book.keyboard.press('x')
       await expectPhotos(book, 13)
 
-      await options(book).first().click()
+      await options(book)
+        .first()
+        .click({ modifiers: ['Control'] })
       await options(book)
         .nth(2)
         .click({ modifiers: ['Shift'] })
       await expect(book.getByText('3 selected')).toBeVisible()
+      await toggleFlyout(book, 'Albums')
       await book.getByRole('button', { name: 'New album' }).click()
       await book.getByLabel('Album name').fill('Beach')
       await capture(book, 'library-new-album')
       await book.keyboard.press('Enter')
-      await options(book)
-        .first()
-        .dragTo(book.getByRole('button', { name: 'Beach 0' }))
+      await dragToAlbum(book, options(book).first(), book.getByRole('button', { name: 'Beach 0' }))
       await expect(book.getByRole('button', { name: 'Beach 3' })).toBeVisible()
       await book.getByRole('button', { name: 'New album' }).click()
       await book.getByLabel('Album name').fill('Sea')
       await book.getByRole('button', { name: 'Create album' }).click()
-      await book.getByRole('button', { name: 'Add to album' }).click()
-      await book.getByRole('menuitem', { name: 'Sea' }).click()
+      await choose(book, 'Add to album', 'Sea')
+      await toggleFlyout(book, 'Albums')
       await expect(book.getByRole('button', { name: 'Sea 3' })).toBeVisible()
       await book.getByRole('button', { name: 'More for Sea' }).click()
       await book.getByRole('menuitem', { name: 'Move up' }).click()
@@ -310,6 +327,8 @@ for (const scale of [1, 2]) {
         'Sea',
         'Beach',
       ])
+      await capture(book, 'library-albums')
+      await toggleFlyout(book, 'Albums')
 
       await options(book).nth(3).dragTo(book.getByRole('application'))
       const firstPage = book
@@ -350,12 +369,15 @@ for (const scale of [1, 2]) {
       await book.getByLabel('Favorites only').check()
       await expectPhotos(book, 1)
       await capture(book, 'library-filter')
-      await book.getByLabel('Shape').selectOption('Portrait')
+      await book
+        .getByRole('region', { name: 'Filter' })
+        .getByLabel('Shape')
+        .selectOption('Portrait')
       await expect(book.getByText('No photos match.')).toBeVisible()
       await capture(book, 'library-no-match')
       await book.getByRole('button', { name: 'Clear filters' }).last().click()
       await expectPhotos(book, 12)
-      await book.getByRole('button', { name: 'Filter', exact: true }).click()
+      await toggleFlyout(book, 'Filter')
       await book.getByRole('button', { name: 'Fill the window' }).click()
       expect(await fitsWindow(book)).toBe(true)
       await capture(book, 'library-full')
@@ -399,25 +421,34 @@ test('selected photos that a search hides are left out of a drag and an album', 
   ])
   const page = await openSaved(started, info, 'Trip')
   const beach = page.getByRole('option', { name: /beach-1/ })
+  const search = async (words: string) => {
+    await toggleFlyout(page, 'Filter')
+    await page.getByLabel('Search photos').fill(words)
+    await toggleFlyout(page, 'Filter')
+    await expect(page.getByLabel('Search photos')).toBeHidden()
+  }
   const sea = page.getByRole('button', { name: /^Sea/ })
-  await beach.click()
+  await beach.click({ modifiers: ['Control'] })
   await page.keyboard.press('Control+a')
   await expect(page.getByText('4 selected')).toBeVisible()
-  await page.getByLabel('Search photos').fill('beach')
+  await search('beach')
   await expect(page.getByText('1 selected')).toBeVisible()
-  await beach.dragTo(sea)
+  await dragToAlbum(page, beach, sea)
   await expect(sea).toHaveText(/Sea\s*1$/)
-  await page.getByLabel('Search photos').fill('')
-  await beach.click()
+  await search('')
+  await beach.click({ modifiers: ['Control'] })
   await page.keyboard.press('Control+a')
   await page.getByRole('button', { name: 'Add to album' }).click()
   await page.getByRole('menuitem', { name: 'Sea' }).click()
+  await toggleFlyout(page, 'Albums')
   await sea.click()
+  await toggleFlyout(page, 'Album: Sea')
   await expectPhotos(page, 4)
-  await page.getByLabel('Search photos').fill('beach')
+  await search('beach')
   await expect(page.getByText('1 selected')).toBeVisible()
   await page.getByRole('button', { name: 'Add to album' }).click()
   await page.getByRole('menuitem', { name: 'Remove from album' }).click()
+  await toggleFlyout(page, 'Album: Sea')
   await expect(sea).toHaveText(/Sea\s*3$/)
 })
 
@@ -426,7 +457,7 @@ test('hiding a photo in the large preview goes on to the next one', async ({ sta
     { type: 'putPhotos', photos: ['a.jpg', 'b.jpg', 'c.jpg'].map(named) },
   ])
   const page = await openSaved(started, info, 'Trip')
-  await page.getByRole('option', { name: /^b\.jpg/ }).click()
+  await page.getByRole('option', { name: /^b\.jpg/ }).click({ modifiers: ['Control'] })
   await page.keyboard.press('Space')
   const dialog = page.getByRole('dialog')
   for (const name of ['b.jpg', 'c.jpg', 'a.jpg']) {
@@ -435,7 +466,7 @@ test('hiding a photo in the large preview goes on to the next one', async ({ sta
   }
   await expect(dialog).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
-  await page.getByRole('option', { name: /^a\.jpg/ }).click()
+  await page.getByRole('option', { name: /^a\.jpg/ }).click({ modifiers: ['Control'] })
   await page.waitForTimeout(500)
   await expect(dialog).toHaveCount(0)
 })

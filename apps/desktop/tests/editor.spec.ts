@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { frameOn, test } from './editor/desk.ts'
+import { togglePrecise } from './reach.ts'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the editor in ${colorScheme}`, async ({ desk }) => {
@@ -12,7 +13,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ...frameOn(book, photoIds[1]!, { x: 40, y: 200, width: 480, height: 360 }, 2),
     ])
     await page.screenshot({ path: `dist/screens/editor-${colorScheme}.png` })
-    await page.getByRole('switch', { name: 'Precise' }).click()
+    await togglePrecise(page)
     await page.getByRole('button', { name: /Photo 1 of 4/ }).focus()
     await page.waitForTimeout(200)
     await page.screenshot({ path: `dist/screens/editor-precise-${colorScheme}.png` })

@@ -5,6 +5,7 @@ import { cmyk, PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 import { includedProfiles, makeSpec } from '@photobook/core'
 import { answerDialogs, capture, makeInWindow, newWindow, test } from './app.ts'
 import { bookOf, test as deskTest } from './editor/desk.ts'
+import { choose, openPageSettings } from './reach.ts'
 
 const slow = { timeout: 90_000 }
 const inDialog = (page: Page, name: string) =>
@@ -13,8 +14,7 @@ const bookIn = (page: Page) =>
   page.evaluate(async () => (await window.books.current()) as OpenedBook).then(({ book }) => book)
 
 async function openCheck(page: Page) {
-  await page.getByRole('button', { name: 'File', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Check a PDF' }).click()
+  await choose(page, 'More', 'Check a PDF')
 }
 
 async function writePdf(path: string, count: number, isWrong: boolean) {
@@ -84,6 +84,7 @@ test('an ISBN is checked and drawn on the back, and an e-book is made', async ({
   test.setTimeout(180_000)
   const page = await makeInWindow(started, 'Trip')
   await page.getByRole('button', { name: 'Cover', exact: true }).click()
+  await openPageSettings(page)
   const field = page.getByLabel('ISBN', { exact: true })
   await field.fill('978-3-16-148410-1')
   await expect(page.getByText('One of the digits is wrong.')).toBeVisible()
@@ -124,6 +125,7 @@ deskTest('a magazine opens with a masthead and keeps its issue on it', async ({ 
   expect(book.pages).toHaveLength(24)
   expect(book.cover.objects.some(({ kind }) => kind === 'text')).toBe(true)
   await page.getByRole('button', { name: 'Cover', exact: true }).click()
+  await openPageSettings(page)
   await page.getByLabel('Issue number').fill('No. 7')
   await expect.poll(async () => (await bookOf(page)).issue?.number).toBe('No. 7')
   await capture(page, 'magazine-cover')
@@ -134,6 +136,7 @@ deskTest('a planner gets a page for every day of a leap year', async ({ desk }) 
   await newBook(page, /^Medium notebook/)
   await start(page)
   await nothingSelected(page)
+  await openPageSettings(page)
   await page.getByLabel('Every page is').selectOption('diary')
   await page.getByLabel('First day').fill('2028-01-01')
   await capture(page, 'notebook-diary')
@@ -170,6 +173,7 @@ deskTest('wall art takes its own size and every edge style', async ({ desk }) =>
   await expect(page.getByRole('button', { name: 'Previous pages' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Next pages' })).toBeDisabled()
   await nothingSelected(page)
+  await openPageSettings(page)
   for (const edge of ['mirror', 'none', 'wrap', 'color']) {
     await page.getByLabel('Edge style').selectOption(edge)
     await expect.poll(async () => (await bookOf(page)).wall?.edge).toBe(edge)
@@ -194,6 +198,7 @@ test('wall art is exported as one file', async ({ started }, info) => {
       if (reply?.opened) await window.books.show(reply.sessionId)
     }, spec),
   )
+  await openPageSettings(page)
   await page.getByLabel('Edge style').selectOption('color')
   await page.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('radio', { name: 'Print as wall art' })).toBeChecked()

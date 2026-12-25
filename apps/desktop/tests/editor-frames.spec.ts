@@ -148,7 +148,7 @@ test('FRM-4 to FRM-9: every setting of a frame', async ({ desk }) => {
     cornerRadius: 50,
     shadow: { kind: 'strong', opacity: 0.1 },
   })
-  await page.getByLabel('Shape').selectOption('oval')
+  await page.getByLabel('Shape', { exact: true }).selectOption('oval')
   await page.getByLabel('Shadow', { exact: true }).selectOption('off')
   await setSlider(page, 'Border', 0)
   expect(await frame()).toMatchObject({ shape: 'oval', shadow: null, border: null })

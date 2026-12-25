@@ -4,6 +4,7 @@ import type { AxeResults } from 'axe-core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { newWindow, type Started, test } from './app.ts'
 import { helpText } from '../src/renderer/help/text.ts'
+import { choose } from './reach.ts'
 
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const slow = { timeout: 60_000 }
@@ -145,8 +146,8 @@ test('every screen passes the automatic checks in both themes', async ({ started
     'Restore a backup',
     'Compact this book',
   ]) {
-    await page.getByRole('button', { name: 'File', exact: true }).click()
-    if (name === 'Send to a printer') await look(page, 'File menu')
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    if (name === 'Send to a printer') await look(page, 'More menu')
     await page.getByRole('menuitem', { name }).click()
     await look(page, name)
     await page.keyboard.press('Escape')
@@ -155,7 +156,7 @@ test('every screen passes the automatic checks in both themes', async ({ started
   await look(page, 'Shortcuts')
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Photos' }).click()
-  await page.getByRole('button', { name: 'Add from a phone' }).click()
+  await choose(page, 'Other ways to add', 'Add from a phone')
   await look(page, 'Phone, before')
   await page.getByRole('button', { name: 'Show the code' }).click()
   await look(page, 'Phone, code')

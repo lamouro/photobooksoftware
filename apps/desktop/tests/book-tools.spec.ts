@@ -12,17 +12,17 @@ import {
   shoot,
   test,
 } from './app.ts'
+import { choose } from './reach.ts'
 
 const slow = { timeout: 90_000 }
 const inDialog = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true })
 
 async function chooseFile(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: 'File', exact: true }).click()
-  await page.getByRole('menuitem', { name }).click()
+  await choose(page, 'More', name)
 }
 
-test('the File menu compacts, copies, prints and restores', async ({ started }, info) => {
+test('the More menu compacts, copies, prints and restores', async ({ started }, info) => {
   test.setTimeout(180_000)
   const { app } = started
   const page = await makeInWindow(started, 'Trip')
@@ -32,7 +32,7 @@ test('the File menu compacts, copies, prints and restores', async ({ started }, 
   await photo.dragTo(page.getByRole('application'))
   await expect(photo.getByTitle(/^Used 1 time/)).toBeVisible()
   await expect(page).toHaveTitle('Trip – Saved')
-  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await capture(page, 'book-file-menu')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)

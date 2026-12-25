@@ -61,7 +61,9 @@ test('a whole book is made with the keyboard alone', async ({ started }, info) =
   }
   const field = (name: string) => page.getByRole('textbox', { name, exact: true })
   await place(0)
-  await press(page, page.getByRole('switch', { name: 'Precise' }), 'Space')
+  await press(page, button(page, 'View'))
+  await tabTo(page, page.getByRole('menuitemcheckbox', { name: 'Precise' }), 'ArrowDown')
+  await keyboard.press('Enter')
 
   const photo = items.filter({ hasText: /^Photo/ }).first()
   await tabTo(page, photo)

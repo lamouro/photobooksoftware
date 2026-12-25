@@ -19,6 +19,7 @@ import {
   type Started,
   test as base,
 } from './app.ts'
+import { toggleFlyout } from './reach.ts'
 
 declare global {
   interface Window {
@@ -449,7 +450,7 @@ test('chosen photos have reasons and become a filter in the library', async ({ s
   await capture(book, 'ai-chosen')
   await panel.getByRole('button', { name: 'Show in library' }).click()
   await expect(book.getByRole('listbox').getByRole('option')).toHaveCount(2)
-  await book.getByRole('button', { name: 'Filter, 1 on' }).click()
+  await toggleFlyout(book, 'Filter, 1 on')
   await capture(book, 'ai-chosen-filter')
   await book.getByLabel('Only suggested photos').click()
   await expect(book.getByRole('listbox').getByRole('option')).toHaveCount(4)

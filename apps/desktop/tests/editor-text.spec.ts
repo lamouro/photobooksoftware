@@ -12,6 +12,7 @@ import {
 } from '@photobook/core'
 import { renameFont } from './fonts.ts'
 import { at, bookOf, click, type Desk, drag, objects, test } from './editor/desk.ts'
+import { choose, openPageSettings, togglePrecise } from './reach.ts'
 
 const place = { x: 60, y: 80, width: 300, height: 120 }
 
@@ -221,6 +222,7 @@ test('a contents page keeps the words already on the page', async ({ desk }) => 
     ...textBox(book, plain(words), {}, 'heading'),
   ])
   await click(page, 300, 600)
+  await openPageSettings(page)
   await page.getByRole('button', { name: 'Make page 3 the contents page' }).click()
   const stories = async () => JSON.stringify((await bookOf(page)).stories)
   await expect.poll(stories).toContain('"contents"')
@@ -286,13 +288,13 @@ test('styles, changes made by hand, and a new style', async ({ desk }) => {
   await page.getByRole('button', { name: 'Update style' }).click()
   expect((await bookOf(page)).styles.heading!.paragraph.align).toBe('right')
   await expect(page.getByText('Changed by hand')).toHaveCount(0)
-  await page.getByRole('switch', { name: 'Precise' }).check()
+  await togglePrecise(page)
   await page.getByRole('button', { name: 'New style' }).click()
   await page.getByLabel('Style name').fill('Quiet')
   await page.getByRole('button', { name: 'Add style' }).click()
   await page.getByRole('tab', { name: 'Text styles' }).click()
-  await page.getByRole('button', { name: /^Quiet/ }).click()
-  await page.getByRole('tabpanel').getByLabel('Size').fill('20')
+  await page.getByRole('button', { name: 'Edit Quiet' }).click()
+  await page.getByRole('complementary', { name: 'Edit Quiet' }).getByLabel('Size').fill('20')
   await page.keyboard.press('Enter')
   const added = Object.values((await bookOf(page)).styles).find(({ name }) => name === 'Quiet')!
   expect(added.text.size).toBe(20)
@@ -347,7 +349,11 @@ test('TXT-9: find and replace reaches every page as one step', async ({ desk }) 
 test('TXT-2 to TXT-4: the side panel sets text, shapes, lines and the book', async ({ desk }) => {
   const { page } = await desk.open(withText('Words to look at', 'and more'))
   const panel = page.getByRole('complementary', { name: 'Settings for the selection' })
-  await panel.getByLabel('Title', { exact: true }).fill('Lakes')
+  await openPageSettings(page)
+  await page
+    .getByRole('complementary', { name: 'Page settings' })
+    .getByLabel('Title', { exact: true })
+    .fill('Lakes')
   expect((await bookOf(page)).title).toBe('Lakes')
   await click(page, 340, 90)
   await panel.getByRole('textbox', { name: 'Size' }).fill('400')
@@ -358,20 +364,18 @@ test('TXT-2 to TXT-4: the side panel sets text, shapes, lines and the book', asy
   await click(page, 500, 600)
   await click(page, 340, 90)
   const before = await bookOf(page)
-  await page.getByRole('switch', { name: 'Precise' }).check()
+  await togglePrecise(page)
   await panel.getByLabel('Columns').fill('2')
   expect((await boxOn(page)).columns).toBe(2)
   await page.keyboard.press('Control+z')
-  await page.getByRole('switch', { name: 'Precise' }).uncheck()
+  await togglePrecise(page)
   await panel.getByRole('switch', { name: 'Background' }).check()
   expect((await boxOn(page)).background).not.toBeNull()
   expect((await bookOf(page)).styles).toEqual(before.styles)
   await click(page, 500, 600)
-  await page.getByRole('button', { name: 'Add to page' }).click()
-  await page.getByRole('menuitem', { name: 'Oval' }).click()
+  await choose(page, 'Add shape', 'Oval')
   await panel.getByRole('combobox', { name: 'Shape' }).selectOption('rectangle')
-  await page.getByRole('button', { name: 'Add to page' }).click()
-  await page.getByRole('menuitem', { name: 'Line' }).click()
+  await choose(page, 'Add shape', 'Line')
   await panel.getByLabel('Thickness').fill('4')
   await page.keyboard.press('Enter')
   const all = await objects(page)
@@ -383,8 +387,8 @@ test('Simple and Precise show the same book', async ({ desk }) => {
   const { page } = await desk.open(withText('Same'))
   await click(page, 340, 90)
   const [book, { names }] = [await bookOf(page), await steps(page)]
-  await page.getByRole('switch', { name: 'Precise' }).check()
-  await page.getByRole('switch', { name: 'Precise' }).uncheck()
+  await togglePrecise(page)
+  await togglePrecise(page)
   expect(await bookOf(page)).toEqual(book)
   expect((await steps(page)).names).toEqual(names)
 })
@@ -414,15 +418,15 @@ test('pictures of typing, selection and styles', async ({ desk }) => {
     await page.screenshot({ path: `dist/screens/text-typing-${colorScheme}.png` })
     await page.keyboard.press('Shift+Control+ArrowLeft')
     await page.keyboard.press('Shift+ArrowUp')
-    await page.getByRole('switch', { name: 'Precise' }).check()
+    await togglePrecise(page)
     await page.screenshot({ path: `dist/screens/text-selection-${colorScheme}.png` })
-    await page.getByRole('switch', { name: 'Precise' }).uncheck()
+    await togglePrecise(page)
     await page.keyboard.press('Control+End')
     await page.getByRole('tab', { name: 'Text styles' }).click()
     await page.screenshot({ path: `dist/screens/text-styles-${colorScheme}.png` })
-    await page.getByRole('button', { name: /^Heading/ }).click()
+    await page.getByRole('button', { name: 'Edit Heading', exact: true }).click()
     await page.screenshot({ path: `dist/screens/text-style-${colorScheme}.png` })
-    await page.getByRole('button', { name: 'All styles' }).click()
+    await page.getByRole('button', { name: 'Close this style' }).click()
   }
 })
 

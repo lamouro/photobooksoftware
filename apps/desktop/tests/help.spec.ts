@@ -6,6 +6,7 @@ import { BookFile } from '../src/main/books/book-file.ts'
 import { pages } from '../src/renderer/help/pages.ts'
 import { helpText } from '../src/renderer/help/text.ts'
 import { bookPath, capture, dropFiles, makeInWindow, newWindow, start, test } from './app.ts'
+import { choose, openPageSettings } from './reach.ts'
 
 const slow = { timeout: 30_000 }
 const title = 'A year outside'
@@ -110,7 +111,10 @@ test('every button and menu named in Help is in the app', async ({ started }, in
   const page = await openSample(started)
   await page.getByRole('button', { name: helpText.end }).click()
   await read(page)
-  await page.getByRole('option', { name: 'Heron.jpg' }).first().click()
+  await page.getByRole('tab', { name: 'Text styles' }).click()
+  await read(page)
+  await page.getByRole('tab', { name: 'Photos' }).click()
+  await page.getByRole('option').first().click()
   await read(page)
   const onPage = page.getByRole('list', { name: 'On this page' })
   await page.getByRole('button', { name: 'Pages 2 and 3', exact: true }).click()
@@ -125,6 +129,7 @@ test('every button and menu named in Help is in the app', async ({ started }, in
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Cover', exact: true }).click()
   await read(page)
+  await openPageSettings(page)
   await page.getByRole('button', { name: 'Printer measurements' }).click()
   await read(page)
   await page.getByRole('button', { name: 'Cancel' }).click()
@@ -144,10 +149,10 @@ test('every button and menu named in Help is in the app', async ({ started }, in
   await expect(page.getByRole('button', { name: 'What next' })).toBeVisible(slow)
   await read(page)
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await read(page)
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Add from a phone' }).first().click()
+  await choose(page, 'Other ways to add', 'Add from a phone')
   await read(page)
   await page.getByRole('button', { name: 'Show the code' }).click()
   await read(page)
@@ -166,6 +171,7 @@ test('every button and menu named in Help is in the app', async ({ started }, in
     )
     await expect(other.getByRole('application')).toBeVisible()
     await other.keyboard.press('Escape')
+    await openPageSettings(other)
     await read(other)
     if (await other.getByRole('button', { name: /^Next pages/ }).isEnabled()) {
       await readLinking(other)
@@ -198,7 +204,7 @@ test('the tour shows once beside its buttons and comes back from Help', async ({
     await tour.getByRole('button').last().click()
   }
   await expect(tour).toHaveCount(0)
-  await page.getByRole('button', { name: 'Help (F1)' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await capture(page, 'help-menu')
   await page.getByRole('menuitem', { name: helpText.showTour }).click()
   await expect(tour.getByRole('button', { name: helpText.end })).toBeFocused()
