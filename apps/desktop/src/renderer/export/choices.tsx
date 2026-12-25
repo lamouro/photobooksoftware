@@ -16,12 +16,12 @@ export function Choices<Value extends string>(props: ChoicesProps<Value>) {
   const { legend, value, options, onChange } = props
   const group = useId()
   return (
-    <fieldset className="choices">
+    <fieldset className="purposes">
       <legend>{legend}</legend>
       {(Object.keys(options) as Value[]).map((key) => {
         const [name, help] = options[key]
         return (
-          <div key={key} className="choice">
+          <div key={key} className="purpose">
             <input
               type="radio"
               id={`${group}-${key}`}

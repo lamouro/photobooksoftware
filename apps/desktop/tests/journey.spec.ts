@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, type Page, type TestInfo } from '@playwright/test'
 import {
   type Book,
@@ -9,6 +11,7 @@ import {
   spreadsOf,
   toScreen,
 } from '@photobook/core'
+import { inspect } from '../../../packages/export/tests/inspector.ts'
 import { BookFile } from '../src/main/books/book-file.ts'
 import {
   answerDialogs,
@@ -36,12 +39,90 @@ async function saved(page: Page, info: TestInfo): Promise<{ book: Book; stored: 
   return { book, stored }
 }
 
+async function finishBook(page: Page, info: TestInfo): Promise<void> {
+  const button = (name: string) => page.getByRole('dialog').getByRole('button', { name })
+  const check = page.getByRole('complementary', { name: 'Book check' })
+  await page.getByRole('button', { name: /^\d+ to check$/ }).click()
+  await expect(check.getByRole('status')).toContainText('to fix before printing')
+  await capture(page, 'journey-8-check')
+  await check.getByRole('button', { name: 'Show, Page 4' }).click()
+  await expect(page.getByRole('button', { name: 'Pages 4 and 5' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await check.getByRole('button', { name: 'Show, Page 2', exact: true }).click()
+  await check
+    .getByRole('button', { name: /^Enter new size/ })
+    .first()
+    .click()
+  for (const [label, size] of Object.entries(sizes)) await page.getByLabel(label).fill(size)
+  await capture(page, 'journey-9-measurements')
+  await button('Save measurements').click()
+  await expect(check.getByRole('status')).toHaveText(/^1 warning, \d+ notes$/)
+  await page.getByRole('button', { name: 'Close the check' }).click()
+
+  await page.keyboard.press('F5')
+  const preview = page.getByRole('dialog', { name: 'Preview' })
+  await expect(preview.getByRole('img')).toHaveAccessibleName('Pages 2 and 3 of 20')
+  await expect(preview.locator('[aria-busy="false"]')).toBeVisible()
+  await capture(page, 'journey-10-preview')
+  await page.keyboard.press('Escape')
+  await expect(preview).toHaveCount(0)
+
+  const folder = join(info.outputPath('documents', 'Photo Books'), 'Our summer exports')
+  await page.keyboard.press('Control+e')
+  await expect(page.getByText(/^Makes pages.pdf with 20 pages, cover.pdf/)).toBeVisible()
+  await capture(page, 'journey-11-export')
+  await button('Export').click()
+  await expect(page.getByRole('dialog')).toContainText(
+    'Your book is ready to send to a printer.',
+    slow,
+  )
+  await capture(page, 'journey-12-exported')
+  expect(readdirSync(folder).toSorted()).toEqual(['cover.pdf', 'order-notes.txt', 'pages.pdf'])
+  await button('What next').click()
+  await capture(page, 'journey-13-printer')
+  await button('Close').click()
+
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await page.getByText('Open in Illustrator').click()
+  await button('Export').click()
+  await expect(page.getByRole('dialog')).toContainText('Your Illustrator folder is ready.', slow)
+  await capture(page, 'journey-14-illustrator')
+  await button('Close').click()
+  const illustrator = readdirSync(join(folder, 'Our summer for Illustrator'))
+  expect(illustrator).toEqual(
+    expect.arrayContaining(['Build in Illustrator.jsx', 'book.pdf', 'cover.pdf', 'photos']),
+  )
+  expect(readdirSync(join(folder, 'Our summer for Illustrator', 'photos'))).toHaveLength(5)
+
+  const { pages, intent, suspicious } = await inspect(join(folder, 'pages.pdf'))
+  expect(pages.map(({ images }) => images.length).slice(0, 4)).toEqual([2, 1, 2, 0])
+  expect(new Set(pages.map(({ media }) => media.join()))).toEqual(new Set(['0,0,585,738']))
+  expect(pages).toHaveLength(20)
+  expect(intent.kind).toBe('/GTS_PDFX')
+  expect(suspicious).toEqual([])
+  const cover = await inspect(join(folder, 'cover.pdf'))
+  expect(cover.pages.map(({ media }) => media)).toEqual([[0, 0, 1188, 738]])
+}
+
+const slow = { timeout: 90_000 }
+
+const sizes = {
+  'Exported page width': '8.125',
+  'Exported page height': '10.25',
+  'Exported cover width': '16.5',
+  'Exported cover height': '10.25',
+  'Spine width': '0.25',
+}
+
 const framesOn = (book: Book, index: number) =>
   (book.pages[index]?.objects ?? []).filter(
     (object): object is PhotoFrame => object.kind === 'photo',
   )
 
 test('a book is made, filled, changed, closed and found again', async ({ started }, info) => {
+  test.setTimeout(240_000)
   const { app, home } = started
   const paths = await shoot(info.outputPath('camera'), 12)
 
@@ -118,6 +199,7 @@ test('a book is made, filled, changed, closed and found again', async ({ started
   await expect.poll(onPage2).toEqual(cropped)
   await capture(page, 'journey-5-done')
 
+  await finishBook(page, info)
   const { book } = await saved(page, info)
   await closeWindow(app, page)
   await capture(home, 'journey-6-home')

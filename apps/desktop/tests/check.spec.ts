@@ -107,7 +107,7 @@ test('the check says that it is working, or that it failed', async ({ desk }) =>
   }))
   const full = { warnings: many, failed: false, busy: false }
   await page.evaluate((check) => screens.show({ name: 'check', check }), full)
-  await expect(page.getByText('400 warnings')).toBeVisible()
+  await expect(page.getByText('400 to check')).toBeVisible()
   await capture(page, 'check-full')
 })
 

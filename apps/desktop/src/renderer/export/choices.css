@@ -1,4 +1,4 @@
-.choices {
+.purposes {
   display: grid;
   gap: var(--space-1);
   margin: 0;
@@ -6,12 +6,12 @@
   border: 0;
 }
 
-.choices legend {
+.purposes legend {
   padding: 0 0 var(--space-2);
   font-weight: 600;
 }
 
-.choice {
+.purpose {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -22,17 +22,17 @@
   border-radius: var(--radius-control);
 }
 
-.choice:has(:checked) {
+.purpose:has(:checked) {
   border-color: var(--accent);
   background: var(--surface-2);
 }
 
-.choice:has(:focus-visible) {
+.purpose:has(:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.choice input {
+.purpose input {
   grid-row: span 2;
   width: var(--icon);
   height: var(--icon);
@@ -41,11 +41,11 @@
   accent-color: var(--accent);
 }
 
-.choice label {
+.purpose label {
   font-weight: 600;
 }
 
-.choice label::after {
+.purpose label::after {
   position: absolute;
   inset: 0;
   content: '';

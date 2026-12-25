@@ -21,7 +21,7 @@ export const checkText = {
   keep: 'Keep it',
   help: { findPhotos: 'Find photos', enterSize: 'Enter new size' },
   close: 'Close the check',
-  count: (amount: number) => (amount ? count(amount, 'warning') : 'No warnings'),
+  count: (amount: number) => (amount ? `${amount} to check` : 'No warnings'),
   counting: 'Checking',
   notChecked: 'Not checked',
 }
