@@ -1,4 +1,4 @@
-import type { Box, Crop, Point } from './book.ts'
+import type { BookSpec, Box, Crop, Point } from './book.ts'
 import { apply, invert, type Matrix, move, multiply, turn } from './matrix.ts'
 
 export type Size = { width: number; height: number }
@@ -91,9 +91,24 @@ export const flipCrop = (crop: Crop, way: 'across' | 'down'): Crop => ({
 
 export type PrintQuality = { dpi: number; level: 'good' | 'fair' | 'poor' }
 
-export function printQuality(photo: Size, frame: Size, crop: Crop): PrintQuality {
+export type DensityLimits = { good: number; poor: number }
+
+const bookDensity: DensityLimits = { good: 200, poor: 150 }
+const nearWall: DensityLimits = { good: 150, poor: 150 }
+const farWall: DensityLimits = { good: 150, poor: 100 }
+const farFrom = 16 * 20 * 72 * 72
+
+export const densityLimits = ({ size, trim }: Pick<BookSpec, 'size' | 'trim'>): DensityLimits =>
+  size !== 'wall' ? bookDensity : trim.width * trim.height > farFrom + 1 ? farWall : nearWall
+
+export function printQuality(
+  photo: Size,
+  frame: Size,
+  crop: Crop,
+  { good, poor } = bookDensity,
+): PrintQuality {
   const dpi = Math.floor(72 / placePhoto(photo, frame, crop).scale + 1e-9)
-  return { dpi, level: dpi < 150 ? 'poor' : dpi < 200 ? 'fair' : 'good' }
+  return { dpi, level: dpi < poor ? 'poor' : dpi < good ? 'fair' : 'good' }
 }
 
 export function photoPart(photo: Size, frame: Size & { angle: number }, crop: Crop, part: Box) {

@@ -8,7 +8,8 @@ export function addSpread(book: Book, index: number): Command[] {
   return [{ type: 'addPages', at, pages: [blankPage(), blankPage()] }]
 }
 
-export const isWholeSpread = ({ left, right }: Spread): boolean => left !== null && right !== null
+export const isWholeSpread = ({ left, right }: Spread): boolean =>
+  left?.kind === 'page' && right?.kind === 'page'
 
 export function deleteSpread(spread: Spread): Command[] {
   return isWholeSpread(spread)
@@ -54,7 +55,10 @@ function copyPages(book: Book, pages: Page[]): Command[] {
 }
 
 export const duplicateSpread = (book: Book, spread: Spread): Command[] =>
-  copyPages(book, spreadPages(spread))
+  copyPages(
+    book,
+    spreadPages(spread).filter(({ kind }) => kind === 'page'),
+  )
 
 export function moveSpread(book: Book, from: number, to: number): Command[] {
   const spreads = spreadsOf(book)

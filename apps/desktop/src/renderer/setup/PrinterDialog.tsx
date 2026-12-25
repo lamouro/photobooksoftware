@@ -4,6 +4,7 @@ import {
   coverParts,
   type Edges,
   exportedPage,
+  pageStep,
   type PrinterProfile,
   spineEstimate,
   writeMeasure,
@@ -169,6 +170,14 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
           options={Object.entries(text.colors) as ['cmyk' | 'rgb', string][]}
           onChange={(color) => set({ color })}
         />
+        {spec.size === 'magazine' && (
+          <Select
+            label={text.magazineStep}
+            value={String(pageStep({ ...spec, profile }))}
+            options={['2', '4', '8', '16'].map((step) => [step, step])}
+            onChange={(step) => set({ magazineStep: Number(step) })}
+          />
+        )}
         {limit('pageFileLimit', text.pageLimit)}
         {limit('coverFileLimit', text.coverLimit)}
       </div>

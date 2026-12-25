@@ -14,6 +14,7 @@ import { answerHome } from './home.ts'
 import { InstalledFonts, windowsFontFolders } from './installed-fonts.ts'
 import { Log } from './log.ts'
 import { guardNetwork } from './network.ts'
+import { answerPdfs } from './pdfs.ts'
 import { answerPhotos } from './photos/requests.ts'
 import { RecentBooks } from './recent.ts'
 import { handle, onFailedRequest } from './requests.ts'
@@ -89,6 +90,7 @@ function start(): void {
   answerHome(library, recent, windows)
   const unpackIn = join(data, 'Unpacked')
   const photos = answerPhotos(library, settings, unpackIn)
+  answerPdfs(library, photos, unpackIn)
   answerEditing(library, installedFonts)
   const profileFile = join(data, 'print-profile.icc')
   answerSettings(settings, log, { booksFolder, profileFile })

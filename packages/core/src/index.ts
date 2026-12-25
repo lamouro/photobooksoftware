@@ -22,6 +22,7 @@ export {
 } from './boxes.ts'
 export {
   allPages,
+  insidesOf,
   applyChange,
   bookProblem,
   type BookValues,
@@ -59,6 +60,7 @@ export {
   type PlacedPhoto,
   placePhoto,
   plainCrop,
+  densityLimits,
   printQuality,
   type PrintQuality,
   straightenCrop,
@@ -129,7 +131,7 @@ export {
 export { backgroundCrop, frameCrop } from './auto-crop.ts'
 export { type Band, countLostFaces, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 export { orderChecklist, orderNotes } from './order.ts'
-export { pageCountProblem, pageLimits } from './limits.ts'
+export { inSteps, isNotebook, pageCountProblem, pageLimits, pageStep } from './limits.ts'
 export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'
 export { readMeasure, writeMeasure } from './measure.ts'
 export {
@@ -157,6 +159,10 @@ export {
 export {
   type BookSize,
   bookSizes,
+  canResize,
+  otherSizes,
+  wallSides,
+  wallSizes,
   coverMeasurements,
   coverParts,
   duplicateProfile,
@@ -170,7 +176,7 @@ export {
   spineEstimate,
   writeProfile,
 } from './setup.ts'
-export { bleedBox, pageSheet, printedPageSheet, type Sheet, sideOf } from './sheet.ts'
+export { bleedBox, pageSheet, printedPageSheet, type Sheet, sideOf, wallSheet } from './sheet.ts'
 export {
   type Axis,
   gridBoxes,
@@ -212,3 +218,15 @@ export {
   type View,
   zoomAt,
 } from './view.ts'
+export { fillPages } from './full-pages.ts'
+export {
+  barsOf,
+  drawBarcode,
+  hasBarcode,
+  isBarcode,
+  type Isbn,
+  type IsbnProblem,
+  readIsbn,
+  removeBarcode,
+} from './isbn.ts'
+export { daysOn, fillYear, type Month, monthsFrom, pagesForYear } from './notebook.ts'

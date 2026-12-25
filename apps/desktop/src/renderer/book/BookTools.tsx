@@ -7,6 +7,7 @@ import type { CheckState } from '../check/useCheck.ts'
 import { ExportWindow } from '../export/ExportWindow.tsx'
 import { PrintAtHome } from '../export/PrintAtHome.tsx'
 import { SendToPrinter } from '../export/SendToPrinter.tsx'
+import { CheckPdf } from '../pdf/CheckPdf.tsx'
 import { Preview } from '../preview/Preview.tsx'
 import { text } from '../text.ts'
 import { Button } from '../ui/Button.tsx'
@@ -17,7 +18,7 @@ import { useBook } from './BookContext.ts'
 import { Compact, type Compacted } from './Compact.tsx'
 
 export type Screen =
-  'check' | 'preview' | 'export' | 'copy' | 'printer' | 'home' | 'backups' | 'compact'
+  'pdf' | 'check' | 'preview' | 'export' | 'copy' | 'printer' | 'home' | 'backups' | 'compact'
 
 type Props = {
   editor: Editor
@@ -73,9 +74,14 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
         icon={FileText}
         label={text.file}
         items={[
-          { name: text.sendToPrinter, disabled: readOnly, onChoose: () => onScreen('printer') },
+          {
+            name: text.sendToPrinter,
+            disabled: readOnly || Boolean(book.wall),
+            onChoose: () => onScreen('printer'),
+          },
           { name: text.printAtHome, onChoose: () => onScreen('home') },
           { name: text.completeCopy, onChoose: () => onScreen('copy') },
+          { name: text.checkPdf, disabled: Boolean(book.wall), onChoose: () => onScreen('pdf') },
           { name: text.restoreBackup, onChoose: () => onScreen('backups') },
           {
             name: text.compactBook,
@@ -95,7 +101,7 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
         <ExportWindow
           {...shared}
           check={check}
-          first={screen === 'copy' ? 'copy' : 'print'}
+          first={screen === 'copy' ? 'copy' : book.wall ? 'wall' : 'print'}
           onShowCheck={() => onScreen('check')}
           onNext={(made) => {
             setFiles(made)
@@ -113,6 +119,7 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
           onClose={close}
         />
       )}
+      {screen === 'pdf' && <CheckPdf editor={editor} onClose={close} />}
       {screen === 'home' && <PrintAtHome {...shared} />}
       {screen === 'backups' && (
         <Backups title={book.title} open={openBackups} onClose={close} onOpen={showBackup} />

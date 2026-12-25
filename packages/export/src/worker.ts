@@ -4,21 +4,34 @@ import { join } from 'node:path'
 import { parentPort, workerData } from 'node:worker_threads'
 import { Fonts } from '@photobook/text'
 import sharp from 'sharp'
+import { writeEbook } from './epub.ts'
 import { writeIllustratorPackage } from './illustrator.ts'
+import { checkPdf } from './check-pdf.ts'
 import { Inks } from './inks.ts'
 import { inspectPdf } from './inspect.ts'
 import {
   coverLeaves,
+  ebookLeaves,
   homeLeaves,
   type Leaves,
   pageLeaves,
   pagesIn,
   trimmedLeaves,
 } from './leaves.ts'
-import type { Failure, Job, Message, PhotoKind, ProofJob, Task, Written } from './messages.ts'
+import type {
+  CheckJob,
+  Failure,
+  Job,
+  Message,
+  PhotoKind,
+  ProofJob,
+  Task,
+  Written,
+} from './messages.ts'
 import type { Original } from './pictures.ts'
 import { writePrintPdf } from './print.ts'
 import { proofTable } from './proof.ts'
+import { wallLeaves, writeWallPicture } from './wall.ts'
 import { stylesFor, writePictures, writeSharedPdf } from './share.ts'
 
 class Failed extends Error {
@@ -97,18 +110,27 @@ async function run(job: Job): Promise<Written[]> {
   const working = join(job.folder, '.profiles')
   mkdirSync(working)
   const tools = { job, fonts, read, original }
-  const written = await (task.kind === 'print' || task.kind === 'illustrator'
+  const written = await (isPrint(task)
     ? makePrint(tools, task, working)
     : makeCopies(tools, task, working))
   rmSync(working, { recursive: true })
   return written
 }
 
+type Paper = 'print' | 'illustrator' | 'wall'
+type PrintTask = Extract<Task, { kind: Paper }>
+type CopyTask = Exclude<Task, { kind: Paper }> | { kind: 'wall'; format: 'jpg' | 'tiff' }
+
+const isPrint = (task: Task): task is Exclude<Task, CopyTask> =>
+  task.kind === 'print' ||
+  task.kind === 'illustrator' ||
+  (task.kind === 'wall' && task.format === 'pdf')
+
 const kept = (file: string): Written => ({ file, quality: 100, lowestDensity: null })
 
 async function makeCopies(
   { job, fonts, read, original }: Tools,
-  task: Exclude<Task, { kind: 'print' | 'illustrator' }>,
+  task: CopyTask,
   working: string,
 ): Promise<Written[]> {
   const { book, folder, profiles, name } = job
@@ -132,6 +154,13 @@ async function makeCopies(
     return [kept(file)]
   }
   const output = { inks, fonts, original }
+  if (task.kind === 'ebook') {
+    const leaves = ebookLeaves(book, fonts, task.range)
+    const { step } = countSteps(leaves.count)
+    const file = `${name}.epub`
+    await writeEbook({ path: join(folder, file), working, book, leaves, output, onLeaf: step })
+    return [kept(file)]
+  }
   if (task.kind === 'pictures') {
     const { names, ...leaves } = trimmedLeaves(book, fonts, task)
     const { step } = countSteps(leaves.count)
@@ -146,6 +175,23 @@ async function makeCopies(
       onLeaf: step,
     })
     return files.map(kept)
+  }
+  if (task.kind === 'wall') {
+    const { step } = countSteps(1)
+    const own = join(working, 'cmyk.icc')
+    writeFileSync(own, profiles.cmyk.bytes)
+    const finish = book.spec.profile.color === 'cmyk' ? await Inks.open('cmyk', own) : inks
+    const leaves = wallLeaves(book, fonts)
+    const file = await writeWallPicture({
+      folder,
+      name,
+      format: task.format,
+      leaves,
+      output,
+      finish,
+    })
+    step()
+    return [kept(file)]
   }
   const leaves = homeLeaves(book, fonts, task.range, task.layout)
   const { step } = countSteps(leaves.count)
@@ -164,7 +210,7 @@ async function makeCopies(
 
 async function makePrint(
   { job, fonts, read, original }: Tools,
-  task: Extract<Task, { kind: 'print' | 'illustrator' }>,
+  task: PrintTask,
   working: string,
 ): Promise<Written[]> {
   const { book, folder, profiles } = job
@@ -179,18 +225,20 @@ async function makePrint(
   })
 
   const range = task.kind === 'illustrator' ? task.range : null
-  const pages = pageLeaves(book, fonts, range)
-  const cover = range ? null : coverLeaves(book, fonts)
+  const isWall = task.kind === 'wall'
+  const pages = isWall ? wallLeaves(book, fonts) : pageLeaves(book, fonts, range)
+  const cover = range || isWall ? null : coverLeaves(book, fonts)
   const prints: { file: string; leaves: Leaves; limit: number }[] = [
     {
-      file: task.kind === 'print' ? 'pages.pdf' : 'book.pdf',
+      file: isWall ? `${job.name}.pdf` : task.kind === 'print' ? 'pages.pdf' : 'book.pdf',
       leaves: pages,
       limit: profile.pageFileLimit,
     },
     ...(cover ? [{ file: 'cover.pdf', leaves: cover, limit: profile.coverFileLimit }] : []),
   ]
   const sheets = pages.count + (cover?.count ?? 0)
-  const extra = task.kind === 'illustrator' ? pagesIn(book, range).length + (cover?.count ?? 0) : 0
+  const extra =
+    task.kind === 'illustrator' ? pagesIn(book, range).length + Number(Boolean(cover)) : 0
   const steps = countSteps(sheets * 2 + extra)
 
   const written: Written[] = []
@@ -249,8 +297,9 @@ function failureOf(error: unknown): Failure {
 sharp.cache(false)
 if (port) {
   try {
-    const job = workerData as Job | ProofJob
+    const job = workerData as Job | ProofJob | CheckJob
     if ('task' in job) send({ kind: 'done', files: await run(job) })
+    else if ('path' in job) send({ kind: 'report', report: checkPdf(job) })
     else send({ kind: 'table', table: await proofTable(job.profile) })
   } catch (error) {
     send({ kind: 'failed', ...failureOf(error) })

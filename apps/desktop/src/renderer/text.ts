@@ -17,6 +17,11 @@ const sizes: Record<SizeId, string> = {
   '10x8': '10 × 8 in',
   '12x12': '12 × 12 in',
   '13x11': '13 × 11 in',
+  magazine: 'Magazine',
+  'notebook-5x8': 'Notebook, 5 × 8 in',
+  'notebook-6x9': 'Notebook, 6 × 9 in',
+  'notebook-8x10': 'Notebook, 8 × 10 in',
+  wall: 'Wall art',
 }
 
 const notOpened: Record<Exclude<NotOpened['reason'], 'alreadyOpen' | 'newer'>, string> = {
@@ -167,6 +172,7 @@ export const text = {
   sendToPrinter: 'Send to a printer',
   printAtHome: 'Print at home',
   completeCopy: 'Save a complete copy',
+  checkPdf: 'Check a PDF',
   compactBook: 'Compact this book',
   compact: 'Compact',
   compactTitle: 'Compact this book?',
@@ -230,7 +236,13 @@ export const text = {
   shape: 'Shape',
   shapes: { any: 'Any shape', portrait: 'Portrait', landscape: 'Landscape' },
   source: 'Added from',
-  sources: { any: 'Anywhere', file: 'This PC', google: 'Google Photos', phone: 'Phone' },
+  sources: {
+    any: 'Anywhere',
+    file: 'This PC',
+    google: 'Google Photos',
+    phone: 'Phone',
+    pdf: 'A PDF',
+  },
   rating: 'Rating',
   ratings: {
     '0': 'Any rating',

@@ -1,4 +1,5 @@
 import {
+  allPages,
   type Book,
   type Box,
   type Id,
@@ -43,7 +44,7 @@ export function defaultSpacing({ spec, theme, pageNumbers, header, styles }: Boo
 }
 
 export const spacingOf = (book: Book, pageId: Id): Spacing =>
-  book.pages.find(({ id }) => id === pageId)?.spacing ?? defaultSpacing(book)
+  allPages(book).find(({ id }) => id === pageId)?.spacing ?? defaultSpacing(book)
 
 const inside = ({ width, height }: Sheet['trim'], margin: number): Box => ({
   x: margin,
@@ -71,7 +72,7 @@ function roomFor(book: Book, pageId: Id, area: LayoutArea, asked: number): Room 
     const bleed = { x: left, y: whole.y, width: right - left, height: whole.height }
     return { safe: geometry.safe[area], bleed, grounds }
   }
-  const page = book.pages.find(({ id }) => id === pageId)
+  const page = allPages(book).find(({ id, kind }) => id === pageId && kind !== 'cover')
   if (area === 'page') {
     if (!page) throw new Error('This layout is for a page')
     const sheet = pageSheet(book, page)

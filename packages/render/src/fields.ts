@@ -45,6 +45,8 @@ export function pageFields(book: Book, page: Page): FieldValues {
     bookSubtitle: book.subtitle,
     author: book.author,
     chapterName: chapter?.name ?? '',
+    issueNumber: book.issue?.number ?? '',
+    issueDate: book.issue?.date ?? '',
     pageNumber: index < 0 ? '' : `${index + book.pageNumbers.start}`,
   }
 }

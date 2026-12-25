@@ -1,5 +1,6 @@
-import type { Book } from '@photobook/core'
+import type { Book, BookSpec } from '@photobook/core'
 import type { FontFace } from '@photobook/text'
+import type { PdfPart, PdfReport } from './check-pdf.ts'
 import type { InspectionProblem } from './inspect.ts'
 
 export type PhotoKind = 'original' | 'preview'
@@ -18,6 +19,9 @@ export type Task =
   | { kind: 'illustrator'; range: PageRange | null; embedPhotos: boolean }
   | ({ kind: 'share'; watermark: string } & Pages)
   | ({ kind: 'pictures'; format: 'jpg' | 'png'; density: number } & Pages)
+  | { kind: 'ebook'; range: PageRange | null }
+  | { kind: 'wall'; format: 'pdf' }
+  | { kind: 'wall'; format: 'tiff' | 'jpg' }
   | { kind: 'home'; range: PageRange | null; layout: HomeLayout }
 
 export type Job = {
@@ -31,6 +35,7 @@ export type Job = {
   script: string
 }
 export type ProofJob = { profile: Uint8Array }
+export type CheckJob = { path: string; spec: BookSpec; part: PdfPart }
 
 export type Failure =
   | { reason: 'missingPhoto'; photoId: string }
@@ -48,5 +53,6 @@ export type Message =
   | { kind: 'photo'; photoId: string; want: PhotoKind }
   | { kind: 'progress'; done: number; total: number }
   | { kind: 'done'; files: Written[] }
+  | { kind: 'report'; report: PdfReport }
   | { kind: 'table'; table: Uint8Array }
   | ({ kind: 'failed' } & Failure)

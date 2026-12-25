@@ -8,6 +8,7 @@ type Props = {
   value: number | null
   unit: Unit | null
   least?: number
+  most?: number
   empty?: string
   disabled?: boolean
   onChange: (value: number) => void
@@ -24,6 +25,7 @@ export function MeasureField({
   value,
   unit,
   least = -Infinity,
+  most = Infinity,
   empty,
   disabled = false,
   onChange,
@@ -32,7 +34,7 @@ export function MeasureField({
   const [typed, setTyped] = useState<string | null>(null)
   const read = (words: string) => {
     const found = readMeasure(words, unit)
-    return found !== null && found >= least ? found : null
+    return found !== null && found >= least && found <= most ? found : null
   }
   const isBad = typed !== null && typed.trim() !== '' && read(typed) === null
 

@@ -24,3 +24,9 @@
 - The cover: front, spine and back with guides, a view of the closed book, and a new size or cover for a finished book.
 - Type on the page and the cover, with styles, lists, columns, automatic text, emoji, the fonts installed in Windows, and find and replace.
 - Messages at the bottom show one at a time, and plain ones leave by themselves.
+- Magazines with a masthead, an issue number and date, printed inside covers and column layouts.
+- Notebooks and planners: lined, dotted, grid, a week on two pages or a day on each page, with or without dates.
+- Wall art from 6 to 60 inches a side with wrapped, mirrored, plain color or no edges, as PDF, TIFF or JPG.
+- E-books as EPUB files whose pages look like the book.
+- Check a finished PDF against the book’s printer, and place its pages in a book as pictures.
+- An ISBN barcode for the back cover.

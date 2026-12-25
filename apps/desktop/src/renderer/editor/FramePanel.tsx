@@ -9,6 +9,7 @@ import {
   type Look,
   type PhotoFrame,
   plainCrop,
+  densityLimits,
   printQuality,
   type Spread,
   straightenCrop,
@@ -78,7 +79,7 @@ export function FramePanel({
   const photoOf = ({ photoId }: PhotoFrame) => (photoId ? book.photos[photoId] : undefined)
   const photo = photoOf(frame)
   const crop = cropping?.id === frame.id ? cropping.crop : frame.crop
-  const quality = photo && printQuality(photo, frame, crop)
+  const quality = photo && printQuality(photo, frame, crop, densityLimits(book.spec))
   const QualityIcon = icons[quality?.level ?? 'good']
   const isAcross = frames.length === 1 && foldBand(book, spread, frame) !== null
 

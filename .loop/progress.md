@@ -246,6 +246,15 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Whole analysis of one photo, machine busy | 141 ms in the middle, 65 to 80 ms of it for faces |
 | Added files | 195 KB, 158 KB compressed |
 
+## Other formats
+
+- Optional parts of a book: `issue` and `insideCovers` (magazines), `notebook`, `wall`. `allPages` includes the inside covers. A planner's lines and dates are drawn from `notebook` at render time, so no page holds them.
+- Magazine: 8.5 x 11 in, 24 to 240 pages in steps of 4, and a printer profile can set another step (public help pages of a book printer). Notebooks: 5 x 8, 6 x 9 and 8 x 10 in, 72 to 480 pages (same). Magazine spines, notebook boards and paper thickness are estimates.
+- Wall art starts at a depth of 1.5 in with 0.5 in for the back, the usual sizes at canvas printers. `changeWall` moves frames that touch the edge. Mirrored edges are drawn when exporting, not in the editor.
+- PDF inspection leaves out the last part-pixel of an area, because neighbouring mirrored areas meet inside it.
+- Barcode: 0.33 mm modules, 22.85 mm bars, quiet zones of 11 and 7 modules (GS1).
+- The EPUB checker needs Java and is used in tests only.
+
 ## Tests and tools
 
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.

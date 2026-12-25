@@ -1,0 +1,66 @@
+.pdf-report {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pdf-report h3,
+.pdf-report p,
+.pdf-report ul,
+.pdf-report dl,
+.pdf-report dd {
+  margin: 0;
+}
+
+.pdf-report h3 {
+  font-size: var(--type-15);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pdf-summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pdf-report ul {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.pdf-report li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.pdf-report dl > div {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pdf-report dt {
+  color: var(--text-2);
+}
+
+.pdf-report dd {
+  overflow-wrap: anywhere;
+}
+
+.pdf-good {
+  color: var(--good);
+}
+
+.pdf-warn {
+  color: var(--warn);
+}
+
+.pdf-bad {
+  color: var(--bad);
+}

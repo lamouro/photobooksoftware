@@ -4,6 +4,7 @@ const listed = (pages: string[]) =>
 export const names = {
   book: 'Whole book',
   cover: 'Cover',
+  inside: 'Inside cover',
   page: (number: number) => `Page ${number}`,
 }
 

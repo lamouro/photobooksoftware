@@ -1,4 +1,4 @@
-import type { CoverGeometry, CoverType, Paper } from '@photobook/core'
+import type { CoverGeometry, CoverType, IsbnProblem, Paper } from '@photobook/core'
 import { text as shared } from '../../text.ts'
 
 const { count } = shared
@@ -22,6 +22,7 @@ export const text = {
     details: 'Change book details',
     spine: 'Change spine text',
     cover: 'Change cover type',
+    barcode: 'Change barcode',
     endpapers: 'Change endpapers',
     size: 'Change size or paper',
   },
@@ -45,6 +46,7 @@ export const text = {
   layoutActions: (name: string) => `Actions for ${name}`,
   myLayouts: 'My layouts',
   photos: (amount: number) => (amount ? count(amount, 'photo') : 'Words only'),
+  issue: { number: 'Issue number', date: 'Issue date' },
   coverLayouts: 'Cover layouts',
   spreadLayouts: 'Across both pages',
   oneSpread: 'This page stands alone, so nothing can run across it.',
@@ -121,6 +123,18 @@ export const text = {
   enter: 'Printer measurements',
   closedBook: 'Closed book',
   closedHelp: 'A simple view to check the front and spine.',
+  barcode: 'Barcode',
+  isbn: 'ISBN',
+  barcodeHelp:
+    'Type the number you own to draw its barcode on the back. This app can’t give you one.',
+  isbnProblems: {
+    length: 'An ISBN has 13 digits, or 10 in older books.',
+    digit: 'One of the digits is wrong. Compare the number with your papers.',
+    kind: 'A 13-digit ISBN starts with 978 or 979.',
+  } satisfies Record<IsbnProblem, string>,
+  addBarcode: 'Add barcode',
+  replaceBarcode: 'Replace barcode',
+  removeBarcode: 'Remove barcode',
   endpapers: 'Endpapers',
   endpapersHelp: 'The sheets inside the cover. They aren’t exported as pages.',
   colorEndpapers: 'Colored endpapers',

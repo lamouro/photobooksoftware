@@ -56,6 +56,11 @@ export async function bundleApp(version: string): Promise<void> {
   cpSync('packages/text/fonts', `${appFolder}/renderer/fonts`, { recursive: true })
   cpSync('packages/export/assets', `${appFolder}/export/assets`, { recursive: true })
   cpSync('packages/photos/assets', `${appFolder}/assets`, { recursive: true })
+  cpSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', `${appFolder}/renderer/pdf/worker.mjs`)
+  cpSync('node_modules/pdfjs-dist/wasm', `${appFolder}/renderer/pdf`, {
+    recursive: true,
+    filter: (file) => !/quickjs|\.wasm$/i.test(file),
+  })
   const manifest = {
     name: product.fileName.toLowerCase(),
     productName: product.name,

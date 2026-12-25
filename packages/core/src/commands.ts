@@ -1,13 +1,20 @@
 import type { Book, BookSpec, Id, Page, PageObject, Photo, Story, TextStyle } from './book.ts'
-import { allPages, bookProblem, type BookValues, difference, numbered } from './change.ts'
-import { pageCountProblem } from './limits.ts'
+import {
+  allPages,
+  bookProblem,
+  type BookValues,
+  difference,
+  insidesOf,
+  numbered,
+} from './change.ts'
+import { pagesProblem } from './limits.ts'
 import { isChange } from './valid.ts'
 
 type WithoutIdentity<T> = T extends PageObject ? Partial<Omit<T, 'id' | 'kind'>> : never
 export type ObjectValues = WithoutIdentity<PageObject>
 
 export type Command =
-  | { type: 'changeBook'; values: Partial<Omit<BookValues, 'cover'>> }
+  | { type: 'changeBook'; values: Partial<Omit<BookValues, 'cover' | 'insideCovers'>> }
   | { type: 'addPages'; at: number; pages: Page[] }
   | { type: 'deletePages'; pageIds: Id[] }
   | { type: 'movePages'; pageIds: Id[]; to: number }
@@ -51,7 +58,7 @@ const names: Record<Exclude<Command['type'], 'changeBook'>, string> = {
   deletePhotos: 'Remove photos',
 }
 
-const valueNames: Record<Exclude<keyof BookValues, 'cover'>, string> = {
+const valueNames: Record<Exclude<keyof BookValues, 'cover' | 'insideCovers'>, string> = {
   title: 'Change title',
   subtitle: 'Change subtitle',
   author: 'Change author',
@@ -68,6 +75,9 @@ const valueNames: Record<Exclude<keyof BookValues, 'cover'>, string> = {
   header: 'Change header',
   layouts: 'Change layouts',
   endpapers: 'Change endpapers',
+  issue: 'Change issue',
+  notebook: 'Change notebook pages',
+  wall: 'Change edges',
 }
 
 export function commandName(command: Command | undefined): string {
@@ -95,8 +105,21 @@ function without<T extends { id: Id }>(items: T[], ids: Id[]): T[] {
 const moved = <T extends { id: Id }>(items: T[], ids: Id[], to: number): T[] =>
   without(items, ids).toSpliced(to, 0, ...items.filter(chosen(items, ids)))
 
+const onInsides = (book: Book, change: (page: Page) => Page): Partial<Book> =>
+  book.insideCovers
+    ? {
+        insideCovers: {
+          front: change(book.insideCovers.front),
+          back: change(book.insideCovers.back),
+        },
+      }
+    : {}
+
 function onPage(book: Book, pageId: Id, change: (page: Page) => Page): Book {
   if (book.cover.id === pageId) return { ...book, cover: change(book.cover) }
+  if (insidesOf(book).some(({ id }) => id === pageId)) {
+    return { ...book, ...onInsides(book, (page) => (page.id === pageId ? change(page) : page)) }
+  }
   const isChosen = chosen(book.pages, [pageId])
   return { ...book, pages: book.pages.map((page) => (isChosen(page) ? change(page) : page)) }
 }
@@ -171,6 +194,7 @@ function deletePhotos(book: Book, ids: Id[]): Book {
     theme: book.theme && emptied(book.theme),
     cover: cleared(book.cover),
     pages: book.pages.map(cleared),
+    ...onInsides(book, cleared),
     albums: book.albums.map((album) =>
       album.photoIds.some((id) => gone.has(id))
         ? { ...album, photoIds: album.photoIds.filter((id) => !gone.has(id)) }
@@ -286,6 +310,7 @@ function tidy(before: Book, after: Book, commands: Command[]): Book {
     ...book,
     cover: withoutLostCaptions(book.cover),
     pages: book.pages.map(withoutLostCaptions),
+    ...onInsides(book, withoutLostCaptions),
   }
   return pagesDeleted ? withoutLostPages(before, mended) : mended
 }
@@ -298,7 +323,7 @@ export function applyCommands(book: Book, commands: Command[]): Book {
   const counted = book.pages.length !== next.pages.length || limitsMatter(book.spec, next.spec)
   const problem =
     (isChange(difference(book, next)) ? null : 'A value is missing or out of range') ??
-    (counted ? pageCountProblem(next) : null) ??
+    (counted ? pagesProblem(next) : null) ??
     bookProblem(next)
   if (problem) throw new Error(problem)
   return next

@@ -23,7 +23,7 @@ export function LayersPanel({ book, pages, selection, onSelect, onReorder, onCha
     <Section title={text.layers}>
       {pages.every(({ objects }) => !objects.length) && <p className="hint">{text.noLayers}</p>}
       {pages.map((page) => (
-        <ul key={page.id} className="layers" aria-label={text.pages([page.order + 1])}>
+        <ul key={page.id} className="layers" aria-label={text.pages([page])}>
           {page.objects.toReversed().map((object) => {
             const { id, hidden, locked, name } = object
             const shownName = name ?? nameOf(book, object)

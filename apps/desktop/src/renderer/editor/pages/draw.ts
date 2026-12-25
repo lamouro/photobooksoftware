@@ -152,6 +152,9 @@ const bookParts = [
   'chapters',
   'pageNumbers',
   'header',
+  'issue',
+  'notebook',
+  'wall',
 ] as const satisfies (keyof Book)[]
 
 export function looksSame(a: Scene, b: Scene): boolean {
@@ -163,7 +166,7 @@ export function looksSame(a: Scene, b: Scene): boolean {
   if (isCover && before.pages.length !== after.pages.length) return false
   return spreadPages(b.spread).every((page) => {
     const background = page.background ?? after.theme?.background
-    if (page.kind === 'page' && sideOf(before, page) !== sideOf(after, page)) return false
+    if (page.kind !== 'cover' && sideOf(before, page) !== sideOf(after, page)) return false
     return (
       (background?.kind !== 'photo' ||
         before.photos[background.photoId] === after.photos[background.photoId]) &&

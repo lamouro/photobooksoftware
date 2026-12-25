@@ -52,7 +52,45 @@ export const bookSizes: BookSize[] = [
   },
 ]
 
-export const sizeOf = (id: SizeId): BookSize => bookSizes.find((size) => size.id === id)!
+const magazineSize: BookSize = {
+  id: 'magazine',
+  name: 'Magazine, 8.5 × 11 in',
+  trim: inches(8.5, 11),
+  board: null,
+  covers: ['softcover'],
+}
+
+const notebookSize = (id: SizeId, name: string, width: number, height: number): BookSize => ({
+  id,
+  name,
+  trim: inches(width, height),
+  board: null,
+  covers: ['softcover', 'hardcover', 'dustjacket'],
+})
+
+export const wallSizes = [
+  [8, 10],
+  [11, 14],
+  [16, 20],
+  [18, 24],
+  [20, 30],
+  [24, 36],
+] as const
+export const wallSides = { least: 6, most: 60 }
+
+export const otherSizes: BookSize[] = [
+  { id: 'wall', name: 'Wall art', trim: inches(16, 20), board: null, covers: ['softcover'] },
+  magazineSize,
+  notebookSize('notebook-5x8', 'Small notebook', 5, 8),
+  notebookSize('notebook-6x9', 'Medium notebook', 6, 9),
+  notebookSize('notebook-8x10', 'Large notebook', 8, 10),
+]
+
+export const sizeOf = (id: SizeId): BookSize =>
+  [...bookSizes, ...otherSizes].find((size) => size.id === id)!
+
+export const canResize = ({ size }: Pick<BookSpec, 'size'>): boolean =>
+  bookSizes.some(({ id }) => id === size)
 
 export const papersFor = (cover: CoverType): Paper[] =>
   cover === 'layflat' ? ['layflat'] : ['standard', 'premium']
@@ -109,10 +147,19 @@ export function readProfile(text: string): PrinterProfile | null {
   }
 }
 
-export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile'>
+export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile'> & {
+  trim?: Size
+}
 
-export function makeSpec({ size, cover, paper, profile: chosen }: SpecChoices): BookSpec {
-  const { trim, covers, name } = sizeOf(size)
+export function makeSpec({
+  size,
+  cover,
+  paper,
+  profile: chosen,
+  trim: own,
+}: SpecChoices): BookSpec {
+  const { trim: usual, covers, name } = sizeOf(size)
+  const trim = (size === 'wall' && own) || usual
   if (!covers.includes(cover)) throw new Error(`A ${name} book has no ${cover} cover`)
   if (!papersFor(cover).includes(paper)) throw new Error(`A ${cover} book has no ${paper} paper`)
   return { size, trim, cover, paper, profile: chosen }

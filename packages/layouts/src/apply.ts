@@ -29,6 +29,7 @@ import {
   smartCrop,
 } from '@photobook/core'
 import { coverLayouts } from './cover-layouts.ts'
+import { mastheadCover } from './magazine-layouts.ts'
 import {
   arrange,
   boxOf,
@@ -53,6 +54,8 @@ import {
 } from './objects.ts'
 import { reflow } from './reflow.ts'
 
+const everyCover = [...coverLayouts, ...mastheadCover]
+
 export type ApplyOptions = {
   spacing?: Spacing
   photoIds?: Id[]
@@ -73,7 +76,7 @@ function isCovered(book: Book, layout: Layout, object: PageObject): boolean {
   if (object.locked || object.hidden || !(isFrame(object) || isText(object))) return false
   if (layout.kind !== 'cover') return true
   if (object.name) return false
-  const before = findLayout(coverLayouts, book.cover.layoutId)
+  const before = findLayout(everyCover, book.cover.layoutId)
   const areas = [layout, before].flatMap((item) => item?.slots.map(({ on }) => on) ?? [])
   const panel = panelAt(coverGeometry(book), object.x + object.width / 2)
   return areas.some((area) => area === panel || (area === 'cover' && isFrame(object)))

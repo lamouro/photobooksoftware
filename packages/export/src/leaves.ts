@@ -7,6 +7,7 @@ import {
   coverGeometry,
   printedPageSheet,
   printedCoverSheet,
+  type Sheet,
 } from '@photobook/core'
 import { describePage, type PageDrawing, printedItems } from '@photobook/render'
 import type { Fonts } from '@photobook/text'
@@ -99,6 +100,25 @@ function describeTrimmed(book: Book, page: Page | null, fonts: Fonts): PageDrawi
 
 export type NamedLeaves = Leaves & { names: string[] }
 
+const leavesOf = (leaves: { name: string; at: () => Leaf }[]): NamedLeaves => ({
+  names: leaves.map(({ name }) => name),
+  count: leaves.length,
+  at: (index) => {
+    const leaf = leaves[index]
+    if (!leaf) throw new Error('There is no such page')
+    return leaf.at()
+  },
+})
+
+function insideLeaves(book: Book, fonts: Fonts, range: PageRange | null) {
+  const { front, back } = (!range && book.insideCovers) || {}
+  const leafFor = (page: Page) => () => trimmedLeaf([describeTrimmed(book, page, fonts)])
+  return {
+    front: front ? [{ page: front, name: 'Inside front cover', at: leafFor(front) }] : [],
+    back: back ? [{ page: back, name: 'Inside back cover', at: leafFor(back) }] : [],
+  }
+}
+
 export function trimmedLeaves(
   book: Book,
   fonts: Fonts,
@@ -110,16 +130,53 @@ export function trimmedLeaves(
     const numbers = pages.map((page) => String(book.pages.indexOf(page) + 1).padStart(digits, '0'))
     return `${pages.length > 1 ? 'Pages' : 'Page'} ${numbers.join('-')}`
   })
-  const first = range ? 0 : 1
+  const { front, back } = insideLeaves(book, fonts, range)
+  const wholeCover = () =>
+    trimmedLeaf([describePage(book, book.cover, fonts, coverGeometry(book).sheet)])
+  const leaves = [
+    ...(range ? [] : [{ name: 'Cover', at: wholeCover }]),
+    ...front,
+    ...groups.map((pages, index) => ({
+      name: names[index] ?? '',
+      at: () => trimmedLeaf(pages.map((page) => describeTrimmed(book, page, fonts))),
+    })),
+    ...back,
+  ]
+  return leavesOf(leaves)
+}
+
+export type EbookLeaves = Leaves & {
+  pages: { pageId: string; name: string; side: string }[]
+}
+
+export function ebookLeaves(book: Book, fonts: Fonts, range: PageRange | null): EbookLeaves {
+  const { sheet, panels } = coverGeometry(book)
+  const panelLeaf = (panel: Box) => (): Leaf => {
+    const { width, height } = panel
+    const whole = { x: 0, y: 0, width, height }
+    const drawing = describePage(book, book.cover, fonts, sheet)
+    const parts = [{ drawing, x: 0 - panel.x, y: 0 - panel.y, area: panel }]
+    return { width, height, trim: whole, bleed: whole, marks: false, parts }
+  }
+  const outside = (name: string, panel: Box) =>
+    range ? [] : [{ pageId: '', name, side: 'rendition:page-spread-center', at: panelLeaf(panel) }]
+  const inside = insideLeaves(book, fonts, range)
+  const inner = homeLeaves(book, fonts, range, 'fit')
+  const pages = [
+    ...outside('Cover', panels.front),
+    ...inside.front.map((each) => ({ ...each, pageId: each.page.id, side: 'page-spread-left' })),
+    ...pagesIn(book, range).map((page, index) => ({
+      pageId: page.id,
+      name: `Page ${page.order + 1}`,
+      side: page.order % 2 ? 'page-spread-left' : 'page-spread-right',
+      at: () => inner.at(index),
+    })),
+    ...inside.back.map((each) => ({ ...each, pageId: each.page.id, side: 'page-spread-right' })),
+    ...outside('Back cover', panels.back),
+  ]
   return {
-    names: range ? names : ['Cover', ...names],
-    count: groups.length + first,
-    at: (index) =>
-      index < first
-        ? trimmedLeaf([describePage(book, book.cover, fonts, coverGeometry(book).sheet)])
-        : trimmedLeaf(
-            (groups[index - first] ?? []).map((page) => describeTrimmed(book, page, fonts)),
-          ),
+    ...leavesOf(pages),
+    pages: pages.map(({ pageId, name, side }) => ({ pageId, name, side })),
   }
 }
 
@@ -137,13 +194,39 @@ export function homeLeaves(
   }
 }
 
+function insideOfCover(book: Book, sheet: Sheet, fonts: Fonts): Leaf | null {
+  if (!book.insideCovers) return null
+  const { front, back } = book.insideCovers
+  const { trim } = book.spec
+  const { panels } = coverGeometry(book)
+  const { cropMarks } = book.spec.profile
+  const empty = leafOf([{ pageId: '', ...sheet, items: [] }], cropMarks)
+  const below = sheet.bleed.bottom + Math.max(0, sheet.trim.height - trim.height)
+  const partFor = (page: Page, x: number, room: number, bleed: Partial<Sheet['bleed']>): Part => {
+    const spare = Math.max(0, room - trim.width)
+    const edges = { top: sheet.bleed.top, bottom: below, left: spare, right: spare, ...bleed }
+    const drawing = describePage(book, page, fonts, { trim, bleed: edges })
+    return { drawing, x: empty.trim.x + x, y: empty.trim.y, area: bleedBox(drawing) }
+  }
+  return {
+    ...empty,
+    parts: [
+      partFor(front, 0, panels.back.width, { left: sheet.bleed.left }),
+      partFor(back, sheet.trim.width - trim.width, panels.front.width, {
+        right: sheet.bleed.right,
+      }),
+    ],
+  }
+}
+
 export function coverLeaves(book: Book, fonts: Fonts): Leaves | null {
   const sheet = printedCoverSheet(book)
   if (!sheet) return null
   const { cropMarks } = book.spec.profile
+  const outside = () => leafOf([describePage(book, book.cover, fonts, sheet)], cropMarks)
   return {
-    count: 1,
-    at: () => leafOf([describePage(book, book.cover, fonts, sheet)], cropMarks),
+    count: book.insideCovers ? 2 : 1,
+    at: (index) => (index && insideOfCover(book, sheet, fonts)) || outside(),
   }
 }
 

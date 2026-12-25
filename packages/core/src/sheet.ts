@@ -1,4 +1,4 @@
-import type { Book, Box, Edges, Page, Side } from './book.ts'
+import type { Book, Box, Edges, Page, Side, Wall } from './book.ts'
 
 export type Sheet = {
   trim: { width: number; height: number }
@@ -13,15 +13,32 @@ export const bleedBox = ({ trim, bleed }: Sheet): Box => ({
 })
 
 export const sideOf = (book: Book, page: Page): Side =>
-  book.pages.findIndex(({ id }) => id === page.id) % 2 === 0 ? 'right' : 'left'
+  book.insideCovers?.back.id === page.id ||
+  book.pages.findIndex(({ id }) => id === page.id) % 2 === 0
+    ? 'right'
+    : 'left'
 
 const sheetFor = (book: Book, page: Page, { top, bottom, inside, outside }: Edges): Sheet => {
   const [left, right] = sideOf(book, page) === 'right' ? [inside, outside] : [outside, inside]
   return { trim: book.spec.trim, bleed: { top, right, bottom, left } }
 }
 
+const evenly = (by: number) => ({ top: by, right: by, bottom: by, left: by })
+
+export function wallSheet({ spec }: Book, { edge, depth, turn }: Wall): Sheet {
+  return {
+    trim: spec.trim,
+    bleed: evenly(edge === 'none' ? spec.profile.bleed.outside : depth + turn),
+  }
+}
+
 export function pageSheet(book: Book, page: Page): Sheet {
   if (page.kind === 'cover') throw new Error('The cover needs its own measured sheet')
+  if (book.wall) {
+    const sheet = wallSheet(book, book.wall)
+    const isDrawn = book.wall.edge === 'wrap' || book.wall.edge === 'none'
+    return isDrawn ? sheet : { ...sheet, bleed: evenly(0) }
+  }
   return sheetFor(book, page, book.spec.profile.bleed)
 }
 

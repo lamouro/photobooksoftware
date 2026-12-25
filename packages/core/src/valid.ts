@@ -12,6 +12,9 @@ import type {
   FieldName,
   Guide,
   Guides,
+  Issue,
+  Notebook,
+  Wall,
   LayoutShare,
   Line,
   Look,
@@ -94,28 +97,43 @@ const isEdges: Guard<Edges> = isShape({
 })
 const isPaper = isOneOf('standard', 'premium', 'layflat')
 
-export const isProfile: Guard<PrinterProfile> = isShape({
-  id: isId,
-  name,
-  exportedPage: orNull(size),
-  bleed: isEdges,
-  safeMargin: length,
-  hardcoverSafeMargin: length,
-  exportedCover: orNull(size),
-  spineWidth: orNull(length),
-  flapWidth: orNull(length),
-  hingeWidth: orNull(length),
-  coverWrap: orNull(length),
-  enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
-  color: isOneOf('cmyk', 'rgb'),
-  pageFileLimit: length,
-  coverFileLimit: length,
-  spreads: isFlag,
-  cropMarks: isFlag,
-})
+export const isProfile: Guard<PrinterProfile> = isShape(
+  {
+    id: isId,
+    name,
+    exportedPage: orNull(size),
+    bleed: isEdges,
+    safeMargin: length,
+    hardcoverSafeMargin: length,
+    exportedCover: orNull(size),
+    spineWidth: orNull(length),
+    flapWidth: orNull(length),
+    hingeWidth: orNull(length),
+    coverWrap: orNull(length),
+    enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
+    color: isOneOf('cmyk', 'rgb'),
+    pageFileLimit: length,
+    coverFileLimit: length,
+    spreads: isFlag,
+    cropMarks: isFlag,
+  },
+  { magazineStep: isWhole(2, 64) },
+)
 
 export const isSpec: Guard<BookSpec> = isShape({
-  size: isOneOf('5x5', '7x7', '8x10', '10x8', '12x12', '13x11'),
+  size: isOneOf(
+    '5x5',
+    '7x7',
+    '8x10',
+    '10x8',
+    '12x12',
+    '13x11',
+    'magazine',
+    'notebook-5x8',
+    'notebook-6x9',
+    'notebook-8x10',
+    'wall',
+  ),
   trim: size,
   cover: isOneOf('softcover', 'hardcover', 'dustjacket', 'layflat'),
   paper: isPaper,
@@ -210,7 +228,7 @@ const isGuides: Guard<Guides> = isShape({
 const isPage: Guard<Page> = isShape(
   {
     id: isId,
-    kind: isOneOf('page', 'cover'),
+    kind: isOneOf('page', 'cover', 'inside'),
     order: isWhole(0),
     layoutId: orNull(isId),
     background: orNull(isBackground),
@@ -262,6 +280,8 @@ const isField = isOneOf<FieldName>(
   'photoCaption',
   'photoFileName',
   'contents',
+  'issueNumber',
+  'issueDate',
 )
 const runLook = { look: isPart(textLook) }
 const isRun: Guard<Run> = either(
@@ -278,7 +298,7 @@ const photo = {
   id: isId,
   fingerprint: isId,
   name,
-  sourceKind: isOneOf('file', 'google', 'phone'),
+  sourceKind: isOneOf('file', 'google', 'phone', 'pdf'),
   sourcePath: orNull(isText(40_000)),
   width: length,
   height: length,
@@ -352,6 +372,25 @@ const isHeader: Guard<RunningHeader> = isShape({
   edge: isOneOf('top', 'bottom'),
 })
 
+const isIssue: Guard<Issue> = isShape({ number: name, date: name })
+
+const isDate: Guard<string> = (value): value is string =>
+  typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && isMoment(`${value}T00:00:00.000Z`)
+const isNotebookPaper: Guard<Notebook> = isShape({
+  design: isOneOf('blank', 'lined', 'dotted', 'grid', 'week', 'diary'),
+  spacing: isNumber(4, 144),
+  margin: length,
+  color: isColor,
+  startsOn: orNull(isDate),
+})
+
+const isWall: Guard<Wall> = isShape({
+  edge: isOneOf('none', 'wrap', 'mirror', 'color'),
+  depth: isNumber(0, 180),
+  turn: isNumber(0, 108),
+  color: isColor,
+})
+
 const isShare: Guard<LayoutShare> = (value): value is LayoutShare =>
   isListOf(isNumber(-10, 10), 4)(value) && value.length === 4
 const slot = {
@@ -390,6 +429,10 @@ const extras = {
   header: orNull(isHeader),
   layouts: isListOf(isCustomLayout, 1000),
   endpapers: orNull(isColor),
+  issue: isIssue,
+  notebook: isNotebookPaper,
+  wall: isWall,
+  insideCovers: isShape({ front: isPage, back: isPage }),
   acceptedWarnings: isRecordOf(isText(100)),
   orders: isListOf(isOrder, 1000),
   aiTexts: isRecordOf(isText(5_000_000)),

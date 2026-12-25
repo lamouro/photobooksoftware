@@ -11,7 +11,9 @@ import type {
   TextBox,
 } from '@photobook/core'
 import {
+  isBarcode,
   allPages,
+  densityLimits,
   coverGeometry,
   type Matrix,
   multiply,
@@ -86,7 +88,6 @@ const cutFace = { least: 0.1, most: 0.9 }
 const foldLoss = toPoints(0.25, 'in')
 const smallestText = 6
 const thinnestLine = 0.25
-const [poorDensity, goodDensity] = [150, 200]
 const sampleText =
   /^\s*(lorem ipsum|sample text|type here|(add )?your (own )?(title|text|caption|story)( here)?\s*$)/i
 
@@ -149,6 +150,7 @@ const throws = (work: () => unknown): boolean => {
 }
 
 function checkSetup(book: Book): Found[] {
+  if (book.wall) return []
   const { spec, pages } = book
   const { profile, paper } = spec
   const { id, exportedPage, exportedCover, spineWidth, enteredFor } = profile
@@ -201,7 +203,7 @@ function edgesOf(book: Book, { page, drawing }: Place, box: Box, isFlat = false)
   }
   const isRight = sideOf(book, page) === 'right'
   const index = book.pages.indexOf(page)
-  const hasFacing = Boolean(book.pages[isRight ? index - 1 : index + 1])
+  const hasFacing = index >= 0 && Boolean(book.pages[isRight ? index - 1 : index + 1])
   const fold = isRight ? 0 : trim.width
   const crosses = box.x < fold - near && right(box) > fold + near
   const cut =
@@ -277,8 +279,9 @@ function densityOf(book: Book, item: PhotoItem): number {
 
 function checkDensity(book: Book, item: PhotoItem, page: Page, frame?: PhotoFrame): Found[] {
   const density = densityOf(book, item)
-  if (density >= goodDensity) return []
-  const share = (density / goodDensity) * 0.999
+  const { good, poor } = densityLimits(book.spec)
+  if (density >= good) return []
+  const share = (density / good) * 0.999
   const values = frame && {
     x: frame.x + (frame.width * (1 - share)) / 2,
     y: frame.y + (frame.height * (1 - share)) / 2,
@@ -289,7 +292,7 @@ function checkDensity(book: Book, item: PhotoItem, page: Page, frame?: PhotoFram
     frame && values && density > 0
       ? [{ name: fixNames.smallerFrame, commands: changeObject(page, frame, values) }]
       : []
-  return density < poorDensity
+  return density < poor
     ? [{ check: 'CHK-7', message: messages.poorPhoto(density), tone: 'bad', fixes }]
     : [{ check: 'CHK-8', message: messages.fairPhoto(density), fixes }]
 }
@@ -401,8 +404,9 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
   if (inked) {
     const { safe, folds } = edgesOf(book, place, inked)
     if (touchesFold(inked, folds, 0)) found.push({ check: 'CHK-9', message: messages.textAtFold })
-    else if (isOutside(inked, safe)) found.push({ check: 'CHK-9', message: messages.textAtEdge })
-    else if (touchesFold(inked, folds, foldLoss)) {
+    else if (isOutside(inked, safe) && !isBarcode(box)) {
+      found.push({ check: 'CHK-9', message: messages.textAtEdge })
+    } else if (touchesFold(inked, folds, foldLoss)) {
       found.push({ check: 'CHK-9', message: messages.textAtFold })
     }
   }
@@ -506,7 +510,12 @@ function checkPage(input: CheckInput, place: Place): Found[] {
   if (losesAny(items, printed)) found.push({ check: 'CHK-14', message: messages.duller })
   const background = page.background ?? book.theme?.background
   const isBlank = !background || background.kind === 'color'
-  if (page.kind === 'page' && isBlank && page.objects.every(({ hidden }) => hidden)) {
+  if (
+    page.kind === 'page' &&
+    !book.notebook &&
+    isBlank &&
+    page.objects.every(({ hidden }) => hidden)
+  ) {
     found.push({ check: 'CHK-16', message: messages.blank, level: 'note' })
   }
   const objects = page.objects.flatMap((object) =>
@@ -601,7 +610,9 @@ export function checkBook(input: CheckInput): Warning[] {
           ? names.book
           : page.kind === 'cover'
             ? names.cover
-            : names.page(book.pages.indexOf(page) + 1),
+            : page.kind === 'inside'
+              ? names.inside
+              : names.page(book.pages.indexOf(page) + 1),
         message,
         fixes: rest.fixes ?? [],
         help: rest.help ?? null,

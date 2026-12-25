@@ -14,6 +14,10 @@
     "@photobook/text": "*",
     "fontkit": "3.1.1",
     "pdfkit": "0.21.0",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "yazl": "3.3.1"
+  },
+  "devDependencies": {
+    "yauzl": "3.4.0"
   }
 }

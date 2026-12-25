@@ -9,7 +9,18 @@ export type Color =
 
 export type CoverType = 'softcover' | 'hardcover' | 'dustjacket' | 'layflat'
 export type Paper = 'standard' | 'premium' | 'layflat'
-export type SizeId = '5x5' | '7x7' | '8x10' | '10x8' | '12x12' | '13x11'
+export type SizeId =
+  | '5x5'
+  | '7x7'
+  | '8x10'
+  | '10x8'
+  | '12x12'
+  | '13x11'
+  | 'magazine'
+  | 'notebook-5x8'
+  | 'notebook-6x9'
+  | 'notebook-8x10'
+  | 'wall'
 
 export type PrinterProfile = {
   id: Id
@@ -29,6 +40,7 @@ export type PrinterProfile = {
   coverFileLimit: number
   spreads: boolean
   cropMarks: boolean
+  magazineStep?: number
 }
 
 export type BookSpec = {
@@ -45,7 +57,7 @@ export type Background =
   | { kind: 'pattern'; pattern: string; colors: Color[] }
 
 export type Side = 'left' | 'right'
-export type PageKind = 'page' | 'cover'
+export type PageKind = 'page' | 'cover' | 'inside'
 export type Spacing = { gap: number; margin: number }
 
 export type Page = {
@@ -165,13 +177,15 @@ export type FieldName =
   | 'photoCaption'
   | 'photoFileName'
   | 'contents'
+  | 'issueNumber'
+  | 'issueDate'
 
 export type Run =
   { text: string; look?: Partial<TextLook> } | { field: FieldName; look?: Partial<TextLook> }
 export type Paragraph = { styleId: Id; look?: Partial<ParagraphLook>; runs: Run[] }
 export type Story = { id: Id; paragraphs: Paragraph[] }
 
-export type PhotoSource = 'file' | 'google' | 'phone'
+export type PhotoSource = 'file' | 'google' | 'phone' | 'pdf'
 
 export type Photo = {
   id: Id
@@ -219,6 +233,23 @@ export type PageNumbers = {
   edge: 'top' | 'bottom'
   start: number
   styleId: Id
+}
+
+export type Issue = { number: string; date: string }
+
+export type Notebook = {
+  design: 'blank' | 'lined' | 'dotted' | 'grid' | 'week' | 'diary'
+  spacing: number
+  margin: number
+  color: Color
+  startsOn: string | null
+}
+
+export type Wall = {
+  edge: 'none' | 'wrap' | 'mirror' | 'color'
+  depth: number
+  turn: number
+  color: Color
 }
 
 export type RunningHeader = { field: 'bookTitle' | 'chapterName'; edge: 'top' | 'bottom' }
@@ -288,4 +319,8 @@ export type Book = {
   header?: RunningHeader | null
   layouts?: CustomLayout[]
   endpapers?: Color | null
+  issue?: Issue
+  notebook?: Notebook
+  wall?: Wall
+  insideCovers?: { front: Page; back: Page }
 }

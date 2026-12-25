@@ -3,6 +3,44 @@ import { text as shared } from '../../text.ts'
 const { count } = shared
 
 export const text = {
+  notebook: 'Notebook pages',
+  design: 'Every page is',
+  designs: {
+    blank: 'Blank',
+    lined: 'Lined',
+    dotted: 'Dotted',
+    grid: 'Grid',
+    week: 'Planner, a week on two pages',
+    diary: 'Photo diary, a day on each page',
+  },
+  spacing: 'Line spacing',
+  margin: 'Margin',
+  lineColor: 'Line color',
+  startsOn: 'First day',
+  startsHelp: 'Leave it empty for a planner without dates.',
+  yearPages: (pages: number, now: number) =>
+    now < pages
+      ? `A whole year needs ${pages} pages. This book has ${now}.`
+      : 'The whole year fits.',
+  addYear: 'Add pages for the whole year',
+  wall: 'Edges',
+  wallEdge: 'Edge style',
+  wallEdges: {
+    wrap: 'Picture wraps around',
+    mirror: 'Mirrored edges',
+    color: 'Plain color',
+    none: 'No edges, flat print',
+  },
+  wallHelp: {
+    wrap: 'The outer part of the picture folds around the sides, so keep faces away from it.',
+    mirror: 'The whole picture stays on the front. Its edges are repeated on the sides, flipped.',
+    color: 'The whole picture stays on the front and the sides get one color.',
+    none: 'For a poster, metal or board print. A little is added for the cut.',
+  },
+  depth: 'Depth of the frame',
+  turn: 'Extra for the back',
+  wallReach: (reach: string) => `The file is ${reach} larger on every side.`,
+  wallColor: 'Edge color',
   strip: 'Pages',
   cover: 'Cover',
   collapse: 'Hide the page pictures',
@@ -19,6 +57,8 @@ export const text = {
   lock: 'Lock pages',
   unlock: 'Unlock pages',
   steps: {
+    notebook: 'Change notebook pages',
+    wall: 'Change edges',
     add: 'Add pages',
     duplicate: 'Duplicate pages',
     remove: 'Delete pages',

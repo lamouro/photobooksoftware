@@ -5,6 +5,7 @@ import { type Bridge, channels } from '../shared/bridge.ts'
 import { type EditingBridge, editingChannels } from '../shared/editing.ts'
 import { type GoogleBridge, googleChannels } from '../shared/google.ts'
 import { type HomeBridge, homeChannels } from '../shared/home.ts'
+import { pdfChannels, type PdfsBridge } from '../shared/pdfs.ts'
 import { photoChannels, type PhotosBridge } from '../shared/photos.ts'
 import { type SettingsBridge, settingsChannels } from '../shared/settings.ts'
 
@@ -116,6 +117,12 @@ const exporting: ExportsBridge = {
   onProgress: (work) => listen(exportChannels.progress, work),
 }
 
+const pdfs: PdfsBridge = {
+  check: (id, part) => ipcRenderer.invoke(pdfChannels.check, id, part),
+  read: (id) => ipcRenderer.invoke(pdfChannels.read, id),
+  addPage: (id, number, picture) => ipcRenderer.invoke(pdfChannels.addPage, id, number, picture),
+}
+
 const ai: AiBridge = {
   state: (id) => ipcRenderer.invoke(aiChannels.state, id),
   change: (values) => ipcRenderer.invoke(aiChannels.change, values),
@@ -150,6 +157,7 @@ contextBridge.exposeInMainWorld('google', google)
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
 contextBridge.exposeInMainWorld('home', home)
+contextBridge.exposeInMainWorld('pdfs', pdfs)
 contextBridge.exposeInMainWorld('photos', photos)
 contextBridge.exposeInMainWorld('settings', settings)
 contextBridge.exposeInMainWorld('editing', editing)

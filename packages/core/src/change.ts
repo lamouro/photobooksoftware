@@ -19,6 +19,10 @@ const valueKeys = [
   'header',
   'layouts',
   'endpapers',
+  'issue',
+  'notebook',
+  'wall',
+  'insideCovers',
 ] as const satisfies (keyof Book)[]
 
 const nothing = { acceptedWarnings: {}, orders: [], aiTexts: {} } satisfies Partial<Book>
@@ -139,7 +143,10 @@ export function applyChange(book: Book, change: Change): Book {
   }
 }
 
-export const allPages = (book: Book): Page[] => [book.cover, ...book.pages]
+export const insidesOf = ({ insideCovers }: Book): Page[] =>
+  insideCovers ? [insideCovers.front, insideCovers.back] : []
+
+export const allPages = (book: Book): Page[] => [book.cover, ...book.pages, ...insidesOf(book)]
 
 export function photosOn(book: Book): Set<Id> {
   const backgrounds = [book.theme?.background, ...allPages(book).map((page) => page.background)]
@@ -170,7 +177,11 @@ export function bookProblem(book: Book): string | null {
       : null
   }
 
-  if (book.cover.kind !== 'cover' || book.pages.some(({ kind }) => kind !== 'page')) {
+  if (
+    book.cover.kind !== 'cover' ||
+    book.pages.some(({ kind }) => kind !== 'page') ||
+    insidesOf(book).some(({ kind }) => kind !== 'inside')
+  ) {
     return 'The cover and the inside pages are mixed up'
   }
   if (book.pages.some((page, index) => page.order !== index)) return 'The pages are out of order'

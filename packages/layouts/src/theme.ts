@@ -1,4 +1,5 @@
 import {
+  allPages,
   applyCommands,
   type Background,
   type Book,
@@ -102,7 +103,7 @@ function dressed(
   const before = book.theme?.frame ?? plainStyle
   const change = (object: PageObject): [Id, ObjectValues][] => {
     let next: PageObject = recolor(object)
-    if (isFrame(object) && !bleeds(object, book.spec.trim) && page.kind === 'page') {
+    if (isFrame(object) && !bleeds(object, book.spec.trim) && page.kind !== 'cover') {
       const { shape, cornerRadius, border, shadow } = object
       const now = { shape, cornerRadius, border, shadow }
       const frame = reset
@@ -120,7 +121,7 @@ function dressed(
     const next = recolor(story)
     return next && !isSame(story, next) ? [next] : []
   })
-  const background = reset && page.kind === 'page' ? null : recolor(page.background)
+  const background = reset && page.kind !== 'cover' ? null : recolor(page.background)
   return [
     ...(stories.length ? [{ type: 'putStories' as const, stories }] : []),
     ...(objects.length
@@ -153,7 +154,7 @@ export function applyTheme(
     { type: 'changeBook', values: { theme } },
     ...book.pages.filter(({ locked }) => locked).flatMap((page) => pinned(book, page)),
     ...(styles.length ? [{ type: 'putStyles' as const, styles }] : []),
-    ...[book.cover, ...book.pages]
+    ...allPages(book)
       .filter(({ locked }) => !locked)
       .flatMap((page) => dressed(book, theme, recolor, page, reset)),
   ]

@@ -1,4 +1,7 @@
-import type { PanelName, SnapKind } from '@photobook/core'
+import type { Page, PanelName, SnapKind } from '@photobook/core'
+
+export const pageName = ({ kind, order }: Page): string =>
+  kind === 'cover' ? 'Cover' : kind === 'inside' ? 'Inside cover' : `Page ${order + 1}`
 
 export const text = {
   home: 'Home',
@@ -30,9 +33,15 @@ export const text = {
   hidePanel: 'Hide or show the left panel (Ctrl+\\)',
   settingsPanel: 'Settings for the selection',
   precise: 'Precise',
-  pages: (orders: number[]) =>
-    orders.length === 2 ? `Pages ${orders[0]} and ${orders[1]}` : `Page ${orders[0]}`,
-  shortPages: (orders: number[]) => orders.join('–'),
+  pages: (pages: Page[]) => {
+    const names = pages.map(pageName)
+    if (names.length < 2) return names[0] ?? ''
+    return pages.every(({ kind }) => kind === 'page')
+      ? `Pages ${pages.map(({ order }) => order + 1).join(' and ')}`
+      : names.join(', ')
+  },
+  shortPages: (pages: Page[]) =>
+    pages.map(({ kind, order }) => (kind === 'inside' ? 'Inside' : order + 1)).join('–'),
   strip: 'Pages',
   cover: 'Cover',
   nextSpread: 'Next pages (Page Down)',

@@ -1,10 +1,12 @@
 import type { Layout } from '@photobook/core'
+import { magazinePages, mastheadCover } from './magazine-layouts.ts'
 import { coverLayouts } from './cover-layouts.ts'
 import { pageLayouts } from './page-layouts.ts'
 import { spreadLayouts } from './spread-layouts.ts'
 
 export type { Layout } from '@photobook/core'
 export const layouts: Layout[] = [...pageLayouts, ...spreadLayouts, ...coverLayouts]
+export const magazineLayouts: Layout[] = [...magazinePages, ...mastheadCover]
 
 export {
   type Applied,
@@ -47,6 +49,7 @@ export {
 export { isSameShape, resizeBook, type Resized } from './resize.ts'
 export { applyTheme, contrast, hardToRead, recolorTheme, themeFromBook } from './theme.ts'
 export { fillEmpty, layOut, takeFromTray, trayOf, withTray } from './tray.ts'
+export { changeWall } from './wall.ts'
 export { themes } from './themes.ts'
 export {
   bitsApart,

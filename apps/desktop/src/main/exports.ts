@@ -16,6 +16,7 @@ import {
   orNull,
 } from '@photobook/core'
 import {
+  exportEbook,
   exportForIllustrator,
   exportHomeSheets,
   exportPictures,
@@ -23,6 +24,7 @@ import {
   type ExportRequest,
   type ExportResult,
   exportShared,
+  exportWall,
   type PageRange,
   printColors,
 } from '@photobook/export'
@@ -68,7 +70,13 @@ const isChoices: Guard<ExportChoices> = either(
         format: isOneOf('jpg', 'png'),
         density: isWhole(72, 300),
       }),
-      isShape({ kind: isOneOf('copy') }),
+      either(
+        isShape({ kind: isOneOf('ebook'), range }),
+        either(
+          isShape({ kind: isOneOf('wall'), format: isOneOf('pdf', 'tiff', 'jpg') }),
+          isShape({ kind: isOneOf('copy') }),
+        ),
+      ),
     ),
   ),
 )
@@ -128,6 +136,10 @@ function runExport(request: ExportRequest, choices: Exclude<ExportChoices, { kin
       return exportForIllustrator({ ...request, ...choices })
     case 'share':
       return exportShared({ ...request, ...choices })
+    case 'wall':
+      return exportWall({ ...request, ...choices })
+    case 'ebook':
+      return exportEbook({ ...request, ...choices })
     default:
       return exportPictures({ ...request, ...choices })
   }
@@ -221,7 +233,7 @@ export function answerExports(
         if (paths.length) place.made = paths
         return reply
       }
-      if (choices.kind !== 'print') checkRange(session.book, choices.range)
+      if ('range' in choices) checkRange(session.book, choices.range)
       const result: ExportResult = await runExport({ ...request, folder }, choices)
       if (result.kind !== 'done') return result
       const { paths, coverLeftOut } = result

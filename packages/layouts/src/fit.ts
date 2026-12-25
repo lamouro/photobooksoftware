@@ -1,4 +1,5 @@
 import {
+  allPages,
   type Book,
   type Command,
   type Id,
@@ -54,7 +55,7 @@ export function shrinkToFit(
   fonts: Fonts,
   isChosen: (box: TextBox) => boolean = ({ name }) => !name,
 ): Command[] {
-  const page = [book.cover, ...book.pages].find(({ id }) => id === pageId)
+  const page = allPages(book).find(({ id }) => id === pageId)
   if (!page) return []
   const boxes = page.objects.filter(isText).filter(isChosen)
   const stories = boxes.flatMap((box) => shrunk(book, page, box, fonts))
@@ -62,12 +63,12 @@ export function shrinkToFit(
 }
 
 export function growToFit(book: Book, pageId: Id, boxId: Id, fonts: Fonts): Command[] {
-  const page = [book.cover, ...book.pages].find(({ id }) => id === pageId)
+  const page = allPages(book).find(({ id }) => id === pageId)
   const box = page?.objects.filter(isText).find(({ id }) => id === boxId)
   if (!page || !box) return []
   const { trim, bleed } = page.kind === 'cover' ? coverSheet(book) : pageSheet(book, page)
   const margin = Math.max(0, book.spec.profile.safeMargin)
-  const isUpright = box.angle === 0 && page.kind === 'page'
+  const isUpright = box.angle === 0 && page.kind !== 'cover'
   const top = Math.min(box.y, margin)
   const bottom = Math.max(box.y + box.height, trim.height - margin)
   const most = isUpright ? bottom - top : trim.height + bleed.top + bleed.bottom

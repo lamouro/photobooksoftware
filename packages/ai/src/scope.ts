@@ -1,4 +1,4 @@
-import type { Book, Id, Page, Photo } from '@photobook/core'
+import { allPages, type Book, type Id, type Page, type Photo } from '@photobook/core'
 import { type ChapterFacts, mostChapterPhotos, mostKeyPhotos } from './task.ts'
 
 export type ChapterScope = ChapterFacts & { photoIds: Id[] }
@@ -49,7 +49,7 @@ export const factsOnly = (chapters: ChapterScope[]): ChapterFacts[] =>
 const worth = ({ favorite, rating }: Photo): number => rating + (favorite ? 5 : 0)
 
 export function keyPhotos(book: Book): Id[] {
-  const placed = photosOnPages([book.cover, ...book.pages]).flatMap((id) => book.photos[id] ?? [])
+  const placed = photosOnPages(allPages(book)).flatMap((id) => book.photos[id] ?? [])
   const liked = placed.filter((photo) => worth(photo) > 0).toSorted((a, b) => worth(b) - worth(a))
   const rest = placed.filter((photo) => worth(photo) === 0)
   const best = liked.slice(0, mostKeyPhotos)

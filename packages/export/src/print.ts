@@ -2,13 +2,12 @@ import { closeSync, fsyncSync, openSync, readFileSync, writeSync } from 'node:fs
 import type { Box } from '@photobook/core'
 import { type PhotoItem, type PrintedItem, printedItems, type ShapeItem } from '@photobook/render'
 import Pdf from 'pdfkit'
-import sharp from 'sharp'
 import { bounds, overlap } from '@photobook/render'
 import type { Ink } from './inks.ts'
 import { colorsOf, type Leaf, type Leaves, type Part } from './leaves.ts'
 import { type Document, drawText, type Reference, trace } from './pdf.ts'
 import { preparePicture, printDensity } from './pictures.ts'
-import { blankRaster, drawItems, itemBounds, type Output } from './raster.ts'
+import { blankRaster, drawItems, itemBounds, type Output, pictureOf } from './raster.ts'
 
 type PrintProfiles = {
   cmyk: { path: string; name: string; condition: string; registry: string | null }
@@ -96,23 +95,8 @@ async function flatten(work: Work, items: PrintedItem[], { area }: Part): Promis
   const region = { x, y, width: columns * pixel, height: rows * pixel }
   const raster = blankRaster(region, printDensity, output.inks.channels)
   await drawItems(raster, region, items, output)
-  const { width, height, channels, data: pixels } = raster
-  const plane = (channel: number) => {
-    const part = Buffer.alloc(width * height)
-    for (let index = 0; index < part.length; index++) {
-      part[index] = pixels[index * channels + channel] ?? 0
-    }
-    return part
-  }
-  const raw = { width, height, channels: 1 } as const
-  const [first = Buffer.alloc(0), ...rest] = Array.from({ length: channels }, (_, channel) =>
-    plane(channel),
-  )
-  const data = await sharp(first, { raw })
-    .joinChannel(rest, { raw })
-    .toColourspace(channels === 4 ? 'cmyk' : 'srgb')
-    .jpeg({ quality, chromaSubsampling: '4:4:4' })
-    .toBuffer()
+  const { width, height } = raster
+  const data = await pictureOf(raster).jpeg({ quality, chromaSubsampling: '4:4:4' }).toBuffer()
   placeImage(work, { width, height, data }, region)
 }
 

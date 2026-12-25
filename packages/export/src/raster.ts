@@ -7,7 +7,7 @@ import {
   type TextItem,
 } from '@photobook/render'
 import type { Fonts } from '@photobook/text'
-import sharp from 'sharp'
+import sharp, { type Sharp } from 'sharp'
 import { bounds, overlap } from '@photobook/render'
 import type { Ink, Inks } from './inks.ts'
 import { preparePicture, type ReadOriginal } from './pictures.ts'
@@ -28,6 +28,20 @@ export function blankRaster(area: Box, density: number, channels: 3 | 4): Raster
   const data = new Uint8Array(width * height * channels).fill(channels === 3 ? 255 : 0)
   const matrix = multiply([scale, 0, 0, scale, 0, 0], move(-area.x, -area.y))
   return { width, height, channels, data, matrix, density }
+}
+
+export function pictureOf({ width, height, channels, data }: Raster): Sharp {
+  const raw = { width, height, channels: 1 } as const
+  const [first = Buffer.alloc(0), ...rest] = Array.from({ length: channels }, (_, channel) => {
+    const plane = Buffer.alloc(width * height)
+    for (let index = 0; index < plane.length; index++) {
+      plane[index] = data[index * channels + channel] ?? 0
+    }
+    return plane
+  })
+  return sharp(first, { raw, limitInputPixels: false })
+    .joinChannel(rest, { raw })
+    .toColourspace(channels === 4 ? 'cmyk' : 'srgb')
 }
 
 export async function coverage({ width, height, matrix }: Raster, svg: string) {

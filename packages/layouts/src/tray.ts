@@ -1,4 +1,5 @@
 import {
+  allPages,
   applyCommands,
   type Book,
   type Command,
@@ -14,7 +15,7 @@ import { isFrame, isPartOf, pagesFor } from './objects.ts'
 import { similarPhotos, timeOf } from './quality.ts'
 
 export function trayOf(book: Book, pageIds: Id[]): Id[] {
-  const pages = [book.cover, ...book.pages].filter(({ id }) => pageIds.includes(id))
+  const pages = allPages(book).filter(({ id }) => pageIds.includes(id))
   const shown = new Set(pages.flatMap(({ id }) => photosHeld(book, id, 'page')))
   return [...new Set(pages.flatMap(({ tray }) => tray ?? []))].filter(
     (id) => !shown.has(id) && Object.hasOwn(book.photos, id),
@@ -22,7 +23,7 @@ export function trayOf(book: Book, pageIds: Id[]): Id[] {
 }
 
 const putTray = (book: Book, pageId: Id, tray: Id[]): Command[] => {
-  const now = [book.cover, ...book.pages].find(({ id }) => id === pageId)?.tray ?? []
+  const now = allPages(book).find(({ id }) => id === pageId)?.tray ?? []
   return now.join() === tray.join() ? [] : [{ type: 'changePage', pageId, values: { tray } }]
 }
 

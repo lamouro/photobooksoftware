@@ -14,6 +14,8 @@ export type ExportChoices =
       format: 'jpg' | 'png'
       density: number
     }
+  | { kind: 'ebook'; range: PageRange | null }
+  | { kind: 'wall'; format: 'pdf' | 'tiff' | 'jpg' }
   | { kind: 'copy' }
 export type HomeChoices = { layout: HomeLayout; range: PageRange | null }
 
