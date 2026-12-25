@@ -1,0 +1,81 @@
+{
+ "findings": [
+  {
+   "title": "A small RTF or Word file of blank page breaks freezes the window for minutes, because every page break reads all blank text before it again",
+   "severity": "major",
+   "file": "packages/text/src/import/draft.ts",
+   "line": 80,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "The window stays usable throughout.",
+   "repro_path": ".loop/repros/M26-redteam-1/blank-breaks.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-1/blank-breaks.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A Word file with many empty pieces of text under a chain of styles freezes the window, because the whole chain is read again for each piece and empty pieces never count toward the size limit",
+   "severity": "minor",
+   "file": "packages/text/src/import/word.ts",
+   "line": 257,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "The window stays usable throughout.",
+   "repro_path": ".loop/repros/M26-redteam-1/empty-runs.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-1/empty-runs.ts",
+   "same_mistake": [
+    "packages/text/src/import/word.ts:213"
+   ]
+  },
+  {
+   "title": "A photo that Claude declined, or answered unusably, is sent and paid for again on every later sort, because nothing remembers that it was tried",
+   "severity": "minor",
+   "file": "packages/layouts/src/pick.ts",
+   "line": 54,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Scores are kept in the book, so sorting again costs nothing and only new photos are sent.",
+   "repro_path": ".loop/repros/M26-redteam-1/declined-again.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-redteam-1/declined-again.spec.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A small RTF or Word file of blank page breaks freezes the window for minutes, because every page break reads all blank text before it again",
+   "severity": "major",
+   "file": "packages/text/src/import/draft.ts",
+   "line": 80,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "The window stays usable throughout.",
+   "repro_path": ".loop/repros/M26-redteam-1/blank-breaks.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-1/blank-breaks.ts",
+   "same_mistake": [],
+   "output": "still reading after 20 seconds"
+  },
+  {
+   "title": "A Word file with many empty pieces of text under a chain of styles freezes the window, because the whole chain is read again for each piece and empty pieces never count toward the size limit",
+   "severity": "minor",
+   "file": "packages/text/src/import/word.ts",
+   "line": 257,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "The window stays usable throughout.",
+   "repro_path": ".loop/repros/M26-redteam-1/empty-runs.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-1/empty-runs.ts",
+   "same_mistake": [
+    "packages/text/src/import/word.ts:213"
+   ],
+   "output": "still reading after 30 seconds"
+  },
+  {
+   "title": "A photo that Claude declined, or answered unusably, is sent and paid for again on every later sort, because nothing remembers that it was tried",
+   "severity": "minor",
+   "file": "packages/layouts/src/pick.ts",
+   "line": 54,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Scores are kept in the book, so sorting again costs nothing and only new photos are sent.",
+   "repro_path": ".loop/repros/M26-redteam-1/declined-again.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-redteam-1/declined-again.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/declined-again.spec.ts:23:1 › a photo Claude declined is not sent and paid for again on the next sort (15.0s)\n\n\n  1) apps/desktop/tests/declined-again.spec.ts:23:1 › a photo Claude declined is not sent and paid for again on the next sort \n\n    Error: photos sent again by the second sort\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: 0\n    Received: 1\n\n      86 |   await page.getByRole('button', { name: 'Auto-sort', exact: true }).click()\n      87 |   await sort()\n    > 88 |   expect((await sent()) - first, 'photos sent again by the second sort').toBe(0)\n         |                                                                          ^\n      89 | })\n      90 |\n        at /tmp/pb-repro-fpgQM5/apps/desktop/tests/declined-again.spec.ts:88:74\n\n    Error Context: test-results/declined-again-a-photo-Cla-3cc86--for-again-on-the-next-sort/error-context.md\n\n  1 failed\n    apps/desktop/tests/declined-again.spec.ts:23:1 › a photo Claude declined is not sent and paid for again on the next sort"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

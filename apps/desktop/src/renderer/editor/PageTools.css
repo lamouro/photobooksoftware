@@ -18,8 +18,14 @@
   border-inline-start: 1px solid var(--line);
 }
 
-@container (width < 56rem) {
+@container (width < 66rem) {
   .page-tools .words {
+    display: none;
+  }
+}
+
+@container (width < 44rem) {
+  .page-tools .photo-count > span:first-child {
     display: none;
   }
 }

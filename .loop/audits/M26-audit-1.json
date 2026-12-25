@@ -1,0 +1,192 @@
+{
+ "findings": [
+  {
+   "title": "Clicking one photo onto a page also selects it, so Auto-sort then sorts only that one photo, with the reason hidden under More choices",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/Drafter.tsx",
+   "line": 68,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "| Photos | All, an album, favorites, or a selection | All not hidden |",
+   "repro_path": ".loop/repros/M26-audit-1/one-click-sort.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/one-click-sort.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Sort again after a page repaints the pages before it when another theme is chosen",
+   "severity": "major",
+   "file": "packages/layouts/src/draft.ts",
+   "line": 472,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Locked pages and pages before it stay as they are.",
+   "repro_path": ".loop/repros/M26-audit-1/theme-before.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/theme-before.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A page that holds the same photo twice ignores a click on a smaller number",
+   "severity": "major",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 110,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "A page changes to 1, 2, 3, 4, 5, 6 or more photos in one click.",
+   "repro_path": ".loop/repros/M26-audit-1/photo-twice.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/photo-twice.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Auto-sort has no way to add from Google Photos",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/DraftDialog.tsx",
+   "line": 119,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "“Add from Google Photos” sits beside Add photos in the strip, in the empty book and in Auto-sort.",
+   "repro_path": ".loop/repros/M26-audit-1/sort-google.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/sort-google.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Opening More choices in Auto-sort squeezes the themes to a sliver 8 pixels high",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/design/design.css",
+   "line": 66,
+   "spec_path": "docs/plan/12-build-tasks.md",
+   "spec_quote": "pictures at 100 and 200% show nothing cut off",
+   "repro_path": ".loop/repros/M26-audit-1/themes-cut.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/themes-cut.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A click on 1 does nothing on a page with one locked photo and others beside it",
+   "severity": "minor",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 108,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "A page changes to 1, 2, 3, 4, 5, 6 or more photos in one click.",
+   "repro_path": ".loop/repros/M26-audit-1/locked-photo.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/locked-photo.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "With a locked empty frame on the page, asking for 4 photos gives 5",
+   "severity": "minor",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 107,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "A page changes to 1, 2, 3, 4, 5, 6 or more photos in one click.",
+   "repro_path": ".loop/repros/M26-audit-1/locked-empty.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/locked-empty.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The first tour tip covers the line that says photos can be dropped anywhere",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/help/Tour.tsx",
+   "line": 1,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "one line that says photos can be dropped anywhere",
+   "repro_path": ".loop/repros/M26-audit-1/tour-covers.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/tour-covers.spec.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Clicking one photo onto a page also selects it, so Auto-sort then sorts only that one photo, with the reason hidden under More choices",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/Drafter.tsx",
+   "line": 68,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "| Photos | All, an album, favorites, or a selection | All not hidden |",
+   "repro_path": ".loop/repros/M26-audit-1/one-click-sort.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/one-click-sort.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/one-click-sort.spec.ts:14:1 › clicking a photo onto the page does not narrow Auto-sort to that photo (14.0s)\n\n\n  1) apps/desktop/tests/one-click-sort.spec.ts:14:1 › clicking a photo onto the page does not narrow Auto-sort to that photo \n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: getByRole('dialog', { name: 'Auto-sort' }).getByText(/^16 photos/)\n    Expected: visible\n    Timeout: 5000ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" getByRole('dialog', { name: 'Auto-sort' }).getByText(/^16 photos/) with timeout 5000ms\n      - waiting for getByRole('dialog', { name: 'Auto-sort' }).getByText(/^16 photos/)\n\n\n      22 |     timeout: 60_000,\n      23 |   })\n    > 24 |   await expect(dialog.getByText(/^16 photos/)).toBeVisible()\n         |                                                ^\n      25 | })\n      26 |\n        at /tmp/pb-repro-AfJgts/apps/desktop/tests/one-click-sort.spec.ts:24:48\n\n    Error Context: test-results/one-click-sort-clicking-a--a95f9-row-Auto-sort-to-that-photo/error-context.md\n\n  1 failed\n    apps/desktop/tests/one-click-sort.spec.ts:14:1 › clicking a photo onto the page does not narrow Auto-sort to that photo"
+  },
+  {
+   "title": "Sort again after a page repaints the pages before it when another theme is chosen",
+   "severity": "major",
+   "file": "packages/layouts/src/draft.ts",
+   "line": 472,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Locked pages and pages before it stay as they are.",
+   "repro_path": ".loop/repros/M26-audit-1/theme-before.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/theme-before.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   1,\n+   2,\n+   3,\n+   4,\n+   5,\n+   6,\n+   7\n+ ]\n- []\n\n    at file://.loop/repros/M26-audit-1/theme-before.ts:26:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [\n    1, 2, 3, 4,\n    5, 6, 7\n  ],\n  expected: [],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A page that holds the same photo twice ignores a click on a smaller number",
+   "severity": "major",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 110,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "A page changes to 1, 2, 3, 4, 5, 6 or more photos in one click.",
+   "repro_path": ".loop/repros/M26-audit-1/photo-twice.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/photo-twice.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n3 !== 1\n\n    at file://.loop/repros/M26-audit-1/photo-twice.ts:5:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 3,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Auto-sort has no way to add from Google Photos",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/DraftDialog.tsx",
+   "line": 119,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "“Add from Google Photos” sits beside Add photos in the strip, in the empty book and in Auto-sort.",
+   "repro_path": ".loop/repros/M26-audit-1/sort-google.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/sort-google.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/sort-google.spec.ts:4:1 › Auto-sort offers Google Photos beside Add photos (7.7s)\n\n\n  1) apps/desktop/tests/sort-google.spec.ts:4:1 › Auto-sort offers Google Photos beside Add photos ─\n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: getByRole('dialog', { name: 'Auto-sort' }).getByRole('button', { name: /Google Photos/ })\n    Expected: visible\n    Timeout: 5000ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" getByRole('dialog', { name: 'Auto-sort' }).getByRole('button', { name: /Google Photos/ }) with timeout 5000ms\n      - waiting for getByRole('dialog', { name: 'Auto-sort' }).getByRole('button', { name: /Google Photos/ })\n\n\n       7 |   const dialog = page.getByRole('dialog', { name: 'Auto-sort' })\n       8 |   await expect(dialog.getByRole('button', { name: 'Add photos' })).toBeVisible()\n    >  9 |   await expect(dialog.getByRole('button', { name: /Google Photos/ })).toBeVisible()\n         |                                                                       ^\n      10 | })\n      11 |\n        at /tmp/pb-repro-RayRBf/apps/desktop/tests/sort-google.spec.ts:9:71\n\n    Error Context: test-results/sort-google-Auto-sort-offers-Google-Photos-beside-Add-photos/error-context.md\n\n  1 failed\n    apps/desktop/tests/sort-google.spec.ts:4:1 › Auto-sort offers Google Photos beside Add photos ──"
+  },
+  {
+   "title": "Opening More choices in Auto-sort squeezes the themes to a sliver 8 pixels high",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/design/design.css",
+   "line": 66,
+   "spec_path": "docs/plan/12-build-tasks.md",
+   "spec_quote": "pictures at 100 and 200% show nothing cut off",
+   "repro_path": ".loop/repros/M26-audit-1/themes-cut.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/themes-cut.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/themes-cut.spec.ts:14:1 › the themes stay in view when More choices is open (10.3s)\n\n\n  1) apps/desktop/tests/themes-cut.spec.ts:14:1 › the themes stay in view when More choices is open \n\n    Error: expect(received).toBeGreaterThan(expected)\n\n    Expected: > 60\n    Received:   8\n\n      23 |   await dialog.getByText('More choices').click()\n      24 |   await page.waitForTimeout(500)\n    > 25 |   expect(await height()).toBeGreaterThan(60)\n         |                          ^\n      26 | })\n      27 |\n        at /tmp/pb-repro-fWjNTP/apps/desktop/tests/themes-cut.spec.ts:25:26\n\n    Error Context: test-results/themes-cut-the-themes-stay-in-view-when-More-choices-is-open/error-context.md\n\n  1 failed\n    apps/desktop/tests/themes-cut.spec.ts:14:1 › the themes stay in view when More choices is open ─"
+  },
+  {
+   "title": "A click on 1 does nothing on a page with one locked photo and others beside it",
+   "severity": "minor",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 108,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "A page changes to 1, 2, 3, 4, 5, 6 or more photos in one click.",
+   "repro_path": ".loop/repros/M26-audit-1/locked-photo.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/locked-photo.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n3 !== 1\n\n    at file://.loop/repros/M26-audit-1/locked-photo.ts:9:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 3,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "With a locked empty frame on the page, asking for 4 photos gives 5",
+   "severity": "minor",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 107,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "A page changes to 1, 2, 3, 4, 5, 6 or more photos in one click.",
+   "repro_path": ".loop/repros/M26-audit-1/locked-empty.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-1/locked-empty.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n5 !== 4\n\n    at file://.loop/repros/M26-audit-1/locked-empty.ts:5:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 5,\n  expected: 4,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "The first tour tip covers the line that says photos can be dropped anywhere",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/help/Tour.tsx",
+   "line": 1,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "one line that says photos can be dropped anywhere",
+   "repro_path": ".loop/repros/M26-audit-1/tour-covers.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-1/tour-covers.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/tour-covers.spec.ts:4:1 › the line about dropping photos can be read in an empty book (3.9s)\n\n\n  1) apps/desktop/tests/tour-covers.spec.ts:4:1 › the line about dropping photos can be read in an empty book \n\n    Error: expect(received).toBeLessThanOrEqual(expected)\n\n    Expected: <= 0\n    Received:    16\n\n      30 |   const across = Math.min(tour.right, text.right) - Math.max(tour.left, text.left)\n      31 |   const down = Math.min(tour.bottom, text.bottom) - Math.max(tour.top, text.top)\n    > 32 |   expect(Math.min(across, down)).toBeLessThanOrEqual(0)\n         |                                  ^\n      33 | })\n      34 |\n        at /tmp/pb-repro-E7cEQS/apps/desktop/tests/tour-covers.spec.ts:32:34\n\n    Error Context: test-results/tour-covers-the-line-about-a7562-an-be-read-in-an-empty-book/error-context.md\n\n  1 failed\n    apps/desktop/tests/tour-covers.spec.ts:4:1 › the line about dropping photos can be read in an empty book"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
