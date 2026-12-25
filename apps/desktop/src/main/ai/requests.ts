@@ -15,6 +15,7 @@ import {
   type Suggestion,
   type Task,
   type Usage,
+  usualPickModel,
 } from '@photobook/ai'
 import { claude } from '@photobook/ai/claude'
 import { localModels, ollama } from '@photobook/ai/ollama'
@@ -80,6 +81,8 @@ export function answerAi(
   const running = new Map<Id, AbortController>()
 
   const isLocal = () => store.choices.service === 'ollama'
+  const modelFor = ({ kind }: Task) =>
+    kind === 'pick' ? (store.choices.pickModel ?? usualPickModel) : store.choices.model
 
   async function provider(): Promise<Provider> {
     if (isOffline()) throw new ProviderError('offline')
@@ -104,7 +107,7 @@ export function answerAi(
     return {
       photos: photosOf(task).length,
       saved: saved.length,
-      cost: isLocal() ? 0 : estimateCost(store.choices.model, task, (id) => book.photos[id]),
+      cost: isLocal() ? 0 : estimateCost(modelFor(task), task, (id) => book.photos[id]),
     }
   }
 
@@ -125,7 +128,7 @@ export function answerAi(
     try {
       const result = await runTask({
         task,
-        model: store.choices.model,
+        model: modelFor(task),
         provider: { ask: async (model, question) => (await provider()).ask(model, question) },
         picture: async (photoId) => {
           const photo = book.photos[photoId]

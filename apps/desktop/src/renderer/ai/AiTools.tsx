@@ -3,7 +3,6 @@ import { type Book, type Command, type Id, shorten } from '@photobook/core'
 import {
   mostPhotosToChoose,
   type Task,
-  type TaskKind,
   type TextSelection,
   type Wording,
   writtenCaptions,
@@ -20,9 +19,9 @@ import './ai.css'
 import { AiSettings } from './AiSettings.tsx'
 import { Results } from './Results.tsx'
 import { startRun, useRun } from './run.ts'
-import { SendDialog } from './SendDialog.tsx'
-import { type Asked, pagesIn, taskFor, textBoxes, textOf, wholeStory } from './tasks.ts'
+import { type Asked, pagesIn, taskFor, textBoxes, textOf, type Tool, wholeStory } from './tasks.ts'
 import { useAi } from './useAi.ts'
+import { useSending } from './useSending.tsx'
 import { summary } from './words.ts'
 
 type Props = {
@@ -36,7 +35,6 @@ type Props = {
 }
 type Ready = { task: Task; estimate: AiEstimate } | { reason: string }
 
-const dearAbove = 1
 const names = <T extends string>(values: Record<T, string>) =>
   Object.entries(values) as [T, string][]
 const starting: Asked = {
@@ -56,7 +54,6 @@ export function AiTools(props: Props) {
   const [boxId, setBoxId] = useState<Id | null>(null)
   const [startOver, setStartOver] = useState(false)
   const [ready, setReady] = useState<Ready | null>(null)
-  const [step, setStep] = useState<'consent' | 'dear' | null>(null)
   const [isSettingUp, setSettingUp] = useState(false)
   const { kind, scope, wording } = asked
   const isWritten =
@@ -92,12 +89,8 @@ export function AiTools(props: Props) {
     }
   }, [book, pageIds, asked, target, startOver, sessionId, state])
 
-  if (!state) return null
-  const { isReady, limit, spentOnBook } = state
-  const hasAgreed = isLocal ? state.hasAgreedLocally : state.hasAgreed
   const plan = ready && 'task' in ready ? ready : null
   const cost = plan?.estimate.cost ?? 0
-  const isSending = plan && (plan.estimate.photos > 0 || !plan.estimate.saved)
   const isRunning = Boolean(run && !run.ending)
   const styles = names(words.styles).filter(
     ([style]) => style !== 'match' || writtenCaptions(book).length > 0,
@@ -106,27 +99,15 @@ export function AiTools(props: Props) {
   const word = (values: Partial<Wording>) =>
     setAsked((old) => ({ ...old, wording: { ...old.wording, ...values } }))
 
-  function start(): void {
-    setStep(null)
-    if (plan) void startRun(sessionId, { task: plan.task, startOver }, target)
-  }
-
-  function ask(): void {
-    if (isSending && !hasAgreed) setStep('consent')
-    else if (cost > dearAbove) setStep('dear')
-    else start()
-  }
-
-  function agree(): void {
-    if (step === 'consent') {
-      void window.ai.change(isLocal ? { hasAgreedLocally: true } : { hasAgreed: true })
-      if (cost > dearAbove) {
-        setStep('dear')
-        return
-      }
-    }
-    start()
-  }
+  const sending = useSending({
+    state,
+    isLocal,
+    words,
+    plan,
+    onSend: () => plan && void startRun(sessionId, { task: plan.task, startOver }, target),
+  })
+  if (!state) return null
+  const { isReady, limit, spentOnBook } = state
 
   const tools = (
     <>
@@ -134,7 +115,7 @@ export function AiTools(props: Props) {
         label={words.tool}
         value={kind}
         options={names(words.tools)}
-        onChange={(chosen: TaskKind) => {
+        onChange={(chosen: Tool) => {
           setStartOver(false)
           change({ kind: chosen })
         }}
@@ -227,7 +208,11 @@ export function AiTools(props: Props) {
         <Switch label={words.startOver} checked={startOver} onChange={setStartOver} />
       )}
       <div className="ai-row">
-        <Button kind="primary" disabled={!plan || Boolean(blocked) || isRunning} onClick={ask}>
+        <Button
+          kind="primary"
+          disabled={!plan || Boolean(blocked) || isRunning}
+          onClick={sending.ask}
+        >
           {words.suggest}
         </Button>
         <Button kind="quiet" onClick={() => setSettingUp(true)}>
@@ -244,7 +229,7 @@ export function AiTools(props: Props) {
         <Banner kind="warn" message={words.passesLimit(limit)} />
       )}
       {!isLocal && <p className="ai-help">{words.spentBook(spentOnBook, limit)}</p>}
-      {run && (
+      {run && run.request.task.kind !== 'pick' && (
         <Results
           key={run.id}
           run={run}
@@ -258,16 +243,7 @@ export function AiTools(props: Props) {
           onSetUp={() => setSettingUp(true)}
         />
       )}
-      {step && plan && (
-        <SendDialog
-          step={step}
-          words={words}
-          task={plan.task}
-          estimate={plan.estimate}
-          onClose={() => setStep(null)}
-          onAgree={agree}
-        />
-      )}
+      {sending.dialog}
     </>
   )
 

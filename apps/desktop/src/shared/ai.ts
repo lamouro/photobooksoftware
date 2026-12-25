@@ -4,6 +4,7 @@ import type { ModelId, Problem, RunProgress, RunResult, Suggestion, Task } from 
 export type AiService = 'claude' | 'ollama'
 export type AiChoices = {
   model: ModelId
+  pickModel?: ModelId
   limit: number | null
   hasAgreed: boolean
   service?: AiService

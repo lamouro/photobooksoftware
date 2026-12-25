@@ -231,6 +231,27 @@ const five = makeLayouts('page', {
     photo([0, 0.66, 0.5, 0.34]),
     photo([0.5, 0.66, 0.5, 0.34]),
   ],
+  'five-wide-top': [
+    'One wide, two pairs',
+    photo([0, 0, 1, 0.36]),
+    ...grid(2, 2, [0, 0.36, 1, 0.64]),
+  ],
+  'five-columns': [
+    'Two beside three',
+    ...grid(1, 2, [0, 0, 0.5, 1]),
+    ...grid(1, 3, [0.5, 0, 0.5, 1]),
+  ],
+  'five-bleed-top': [
+    'Edge to edge above four',
+    fullBleed([0, 0, 1, 0.5]),
+    ...grid(2, 2, [0, 0.5, 1, 0.5]),
+  ],
+  'five-story': [
+    'Five above words',
+    ...grid(2, 1, [0, 0, 1, 0.4]),
+    ...grid(3, 1, [0, 0.4, 1, 0.28]),
+    text('body', [0, 0.73, 1, 0.27], { columns: 2 }),
+  ],
 })
 
 const six = makeLayouts('page', {
@@ -264,6 +285,21 @@ const six = makeLayouts('page', {
     photo([0.5, 0, 0.5, 0.29]),
     photo([0.5, 0.29, 0.5, 0.29]),
     photo([0.5, 0.58, 0.5, 0.42]),
+  ],
+  'six-side': [
+    'Two large, four beside',
+    ...grid(1, 2, [0, 0, 0.64, 1]),
+    ...grid(1, 4, [0.64, 0, 0.36, 1]),
+  ],
+  'six-tall-top': [
+    'Two tall, four below',
+    ...grid(2, 1, [0, 0, 1, 0.56]),
+    ...grid(2, 2, [0, 0.56, 1, 0.44]),
+  ],
+  'six-story': [
+    'Six above words',
+    ...grid(3, 2, [0, 0, 1, 0.64]),
+    text('body', [0, 0.69, 1, 0.31], { columns: 2 }),
   ],
 })
 

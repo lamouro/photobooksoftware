@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Id } from '@photobook/core'
 import type { RunEnding, Skipped, Suggestion } from '@photobook/ai'
-import type { AiProgress, AiRequest } from '../../shared/ai.ts'
+import type { AiProgress, AiRequest, AiResult } from '../../shared/ai.ts'
 import type { TextTarget } from './tasks.ts'
 
 export type Run = {
@@ -27,7 +27,7 @@ export async function startRun(
   sessionId: Id,
   request: AiRequest,
   target: TextTarget | null,
-): Promise<void> {
+): Promise<AiResult> {
   runs += 1
   const started: Run = {
     id: runs,
@@ -45,6 +45,7 @@ export async function startRun(
   try {
     const result = await window.ai.run(sessionId, request)
     show({ ...started, ...result })
+    return result
   } catch (error) {
     show(null)
     throw error

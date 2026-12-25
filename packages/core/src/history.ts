@@ -1,4 +1,4 @@
-import type { Book, Id, Photo } from './book.ts'
+import type { AiScore, Book, Id, Photo } from './book.ts'
 import { type Analyses, recrop } from './auto-crop.ts'
 import { applyChange, type Change, difference } from './change.ts'
 import { applyCommands, type Command, commandName } from './commands.ts'
@@ -10,6 +10,7 @@ export type History = {
   position: number
   merging: { key: string; at: number; before: Book } | null
   analysed?: Analyses
+  scored?: Record<Id, AiScore>
 }
 export type EditOptions = {
   name?: string
@@ -45,6 +46,19 @@ export function edit(
   }
 }
 
+function withScores(book: Book, scored: Record<Id, AiScore>): Book {
+  const missing = Object.entries(scored).filter(([id]) => {
+    const photo = book.photos[id]
+    return photo && !photo.aiScore
+  })
+  return missing.length
+    ? withPhotos(
+        book,
+        missing.map(([id, aiScore]) => [id, { aiScore }]),
+      )
+    : book
+}
+
 export function jump(history: History, to: number): History {
   const { steps } = history
   const position = Math.max(0, Math.min(to, steps.length))
@@ -60,7 +74,10 @@ export function jump(history: History, to: number): History {
         ...history,
         position,
         merging: null,
-        book: recrop(changes.reduce(applyChange, history.book), history.analysed ?? {}),
+        book: withScores(
+          recrop(changes.reduce(applyChange, history.book), history.analysed ?? {}),
+          history.scored ?? {},
+        ),
       }
     : history
 }
@@ -85,6 +102,12 @@ export function changePhotosQuietly(history: History, photos: Record<Id, Partial
     ...history,
     book: recrop(withPhotos(book, changes), arrived),
     analysed: { ...arrived, ...history.analysed },
+    scored: {
+      ...history.scored,
+      ...Object.fromEntries(
+        changes.flatMap(([id, { aiScore }]) => (aiScore ? [[id, aiScore]] : [])),
+      ),
+    },
     merging: merging && {
       ...merging,
       before: recrop(withPhotos(merging.before, changes.filter(isShared)), arrived),

@@ -27,6 +27,7 @@ export const models = {
 } as const satisfies Record<string, Model>
 
 export type ModelId = keyof typeof models
+export const usualPickModel: ModelId = 'claude-haiku-5-5'
 export const modelIds = Object.keys(models) as ModelId[]
 
 const fallbackPrices: Record<string, Price> = {

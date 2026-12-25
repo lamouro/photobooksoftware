@@ -11,14 +11,19 @@ import {
 import { cropLoss } from './apply.ts'
 import { arrange, photoSlots, readingOrder } from './layout.ts'
 
-export type Density = 'airy' | 'balanced' | 'full'
 export type Filled = { layout: Layout | null; photoIds: Id[]; on: 'left' | 'right' | 'both' }
+export type Asked = {
+  photos: Photo[]
+  on: 'left' | 'right'
+  pageId: Id
+  isFeature: boolean
+}
 export type Option = { cost: number; parts: Filled[] }
 
 type Frame = { box: Box; index: number; bleed: boolean }
 type Match = { cost: number; order: Photo[] }
 
-const emptyCost: Record<Density, number> = { airy: 0.08, balanced: 0.3, full: 0.55 }
+const emptyCost = 0.3
 const goodDpi = 200
 const poorDpi = 130
 const wholePage = 0.95
@@ -71,18 +76,27 @@ const touchesEdge = ({ parts }: Option) =>
   parts.some(({ layout }) => layout && photoSlots(layout).some(({ bleed }) => bleed))
 const meeting = (one: Option, two: Option) => (touchesEdge(one) && touchesEdge(two) ? 0.45 : 0)
 
+const pairs = (a: Option[], b: Option[], share: number, extra: number): Option[] =>
+  a.flatMap((one) =>
+    b.map((two) => ({
+      cost: one.cost * share + two.cost * (1 - share) + extra + meeting(one, two),
+      parts: [...one.parts, ...two.parts],
+    })),
+  )
+
+export const isWordless = ({ slots }: Layout): boolean =>
+  slots.every((slot) => slot.kind === 'photo' || slot.captionOf !== null)
+
 export class Filler {
   readonly #book: Book
   readonly #layouts: Layout[]
-  readonly #density: Density
   readonly #random: () => number
   readonly #frames = new Map<string, Frame[]>()
   readonly #recent: Id[] = []
 
-  constructor(book: Book, layouts: Layout[], density: Density, random: () => number) {
+  constructor(book: Book, layouts: Layout[], random: () => number) {
     this.#book = book
     this.#layouts = layouts
-    this.#density = density
     this.#random = random
   }
 
@@ -112,7 +126,7 @@ export class Filler {
     const rounded = photoSlots(layout).some(({ frame }) => frame?.shape === 'oval')
     const bleeding = frames.some(({ bleed }) => bleed)
     return (
-      empty * emptyCost[this.#density] +
+      empty * emptyCost +
       repeated +
       (isPreferred ? -0.16 : 0) +
       (rounded && !isPreferred ? 0.4 : 0) +
@@ -129,14 +143,10 @@ export class Filler {
     )
   }
 
-  #isWordless = ({ slots }: Layout) =>
-    slots.every((slot) => slot.kind === 'photo' || slot.captionOf !== null)
-
   #options(photos: Photo[], on: Filled['on'], pageId: Id, isFeature: boolean): Option[] {
     const kind = on === 'both' ? 'spread' : 'page'
     return this.#layouts.flatMap((layout): Option[] => {
       if (layout.kind !== kind || photoSlots(layout).length !== photos.length) return []
-      if (!this.#isWordless(layout)) return []
       const frames = this.#framesOf(layout, on, pageId)
       if (this.#isFullPage(frames) !== isFeature) return []
       const { cost, order } = match(photos, frames)
@@ -149,11 +159,13 @@ export class Filler {
     })
   }
 
+  #ranked(photos: Photo[], on: Filled['on'], pageId: Id, isFeature: boolean): Option[] {
+    return this.#options(photos, on, pageId, isFeature).toSorted((a, b) => a.cost - b.cost)
+  }
+
   #best(photos: Photo[], on: Filled['on'], pageId: Id, isFeature = false): Option[] {
     if (!photos.length) return [{ cost: 0.25, parts: [{ layout: null, photoIds: [], on }] }]
-    return this.#options(photos, on, pageId, isFeature)
-      .toSorted((a, b) => a.cost - b.cost)
-      .slice(0, 3)
+    return this.#ranked(photos, on, pageId, isFeature).slice(0, 3)
   }
 
   rank(photos: Photo[], pageIds: { left?: Id; right?: Id }, feature: Photo | null): Option[] {
@@ -162,15 +174,8 @@ export class Filler {
     if (!only) return []
     if (!left || !right) {
       const on = left ? 'left' : 'right'
-      return this.#best(photos, on, only, feature !== null && photos.length === 1)
+      return this.#ranked(photos, on, only, feature !== null && photos.length === 1)
     }
-    const pairs = (a: Option[], b: Option[], share: number, extra: number): Option[] =>
-      a.flatMap((one) =>
-        b.map((two) => ({
-          cost: one.cost * share + two.cost * (1 - share) + extra + meeting(one, two),
-          parts: [...one.parts, ...two.parts],
-        })),
-      )
     const options: Option[] = []
     if (feature) {
       const rest = photos.filter(({ id }) => id !== feature.id)
@@ -200,7 +205,13 @@ export class Filler {
     return options.toSorted((a, b) => a.cost - b.cost)
   }
 
-  used({ parts }: Option): void {
-    this.#recent.push(...parts.flatMap(({ layout }) => layout?.id ?? []))
+  fill(pages: Asked[]): Filled[] {
+    const [best] = pages
+      .map(({ photos, on, pageId, isFeature }) => this.#best(photos, on, pageId, isFeature))
+      .reduce((one, two) => pairs(one, two, 0.5, 0))
+      .toSorted((a, b) => a.cost - b.cost)
+    if (!best) throw new Error('No layout holds these photos')
+    this.#recent.push(...best.parts.flatMap(({ layout }) => layout?.id ?? []))
+    return best.parts
   }
 }

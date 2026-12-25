@@ -18,7 +18,7 @@ export const pages: HelpPage[] = [
     steps: [
       'On Home, press *New book* and type a title.',
       'Choose a size, a cover and a paper. You can change them later with *Change size or paper*.',
-      'Choose *Draft it from my photos*, *Pick a theme* or *Blank pages*, then press *Create book*.',
+      'Choose *Sort my photos into pages*, *Pick a theme* or *Blank pages*, then press *Create book*.',
     ],
     notes: [
       '*Open book* opens a book that is not in the list.',
@@ -68,16 +68,20 @@ export const pages: HelpPage[] = [
   },
   {
     id: 'draft',
-    title: 'Get a first version',
-    about: 'The app can arrange all your photos on pages. Nothing leaves your PC.',
+    title: 'Sort photos into pages',
+    about: 'The app can sort all your photos into pages. You can change every page afterwards.',
     steps: [
-      'Press *Draft* in the top bar.',
-      'Choose which photos, how many on each page, and how chapters begin.',
-      'Press *Draft my book*. If you don’t like it, ask for another version in the message at the bottom.',
+      'Press *Auto-sort* in the top bar.',
+      'Choose how many photos go on each page, or *Mix* with the numbers to use ticked.',
+      'Use all photos, or let the app pick the best ones first. You see which are picked, and a click moves any photo.',
+      'Press *Sort into pages*. If you don’t like it, ask for another version in the message at the bottom.',
     ],
     notes: [
-      'One *Undo* takes the whole draft back.',
-      'Lock pages you like before you draft again, with *Lock pages* in the *Change pages* menu.',
+      'One *Undo* takes it all back.',
+      'To change one page, open the *Layouts* tab and press a number there.',
+      'To sort only the later pages again, press *Auto-sort* and choose to sort again after this page.',
+      'Lock pages you like before you sort again, with *Lock pages* in the *Change pages* menu.',
+      'Picking on this PC sends nothing. Picking with Claude Haiku needs your own key and shows the cost first.',
     ],
   },
   {

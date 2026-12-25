@@ -1,4 +1,4 @@
-import { applyCommands, difference, type Editor } from '@photobook/core'
+import { applyCommands, difference, type Editor, type Id } from '@photobook/core'
 import { type DraftChoices, themes, usualChoices } from '@photobook/layouts'
 import { WandSparkles } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
 import { Message } from '../../ui/Messages.tsx'
 import { DraftDialog, type Place } from './DraftDialog.tsx'
-import { draftWith, hasPages } from './drafting.ts'
+import { draftWith, hasPages, unlocked } from './drafting.ts'
 import { text } from './draft-text.ts'
 import { spineNote } from './desk.ts'
 import {
@@ -19,6 +19,7 @@ import {
   rememberTheme,
   savedThemes,
 } from './saved.ts'
+import { useScoring } from './scoring.ts'
 
 type Done = DraftResult & {
   note: string[]
@@ -41,6 +42,7 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
     theme: book.theme ?? usualTheme(),
   }))
   const [place, setPlace] = useState<Place>('book')
+  const [page, setPage] = useState<number | null>(null)
   const [isDrafting, setDrafting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<Done | null>(() => {
@@ -50,16 +52,24 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
   useEffect(() => forgetDraft(sessionId), [sessionId])
   const [isListing, setListing] = useState(false)
 
-  function open() {
+  const scoring = useScoring(editor, sessionId)
+  const lastPage = (pageIds: Id[]) => {
+    const at = book.pages.findLastIndex(({ id }) => pageIds.includes(id))
+    return at >= 0 && at < book.pages.length - 1 ? at : null
+  }
+
+  function open(at: number | null) {
     const chosen = [...selection.current].filter((id) => book.photos[id])
     setChoices((old) => ({
       ...old,
       into: 'replace',
+      after: null,
       theme: book.theme ?? old.theme,
       photoIds: chosen.length ? chosen : null,
       seed: 1,
     }))
     setPlace('book')
+    setPage(at)
     setProblem(null)
     setOpen(true)
   }
@@ -82,17 +92,10 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
     }
   }
 
-  async function draftElsewhere() {
-    const unlocked = {
-      ...book,
-      pages: book.pages.map((page) => ({ ...page, locked: false })),
-      cover: { ...book.cover, objects: [], layoutId: null, locked: false },
-    }
-    const { commands, photos, pages, blankPages, leftOut } = await draftWith(unlocked, {
-      ...choices,
-      into: 'replace',
-    })
-    const change = difference(book, applyCommands(unlocked, commands))
+  async function draftElsewhere(wanted: DraftChoices) {
+    const fresh = unlocked(book)
+    const { commands, photos, pages, blankPages, leftOut } = await draftWith(fresh, wanted)
+    const change = difference(book, applyCommands(fresh, commands))
     await editor.flush()
     const reply = await window.books.copyWith(sessionId, change, text.draftOf(book.title))
     if (reply.opened) {
@@ -102,18 +105,19 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
     return reply.opened
   }
 
-  async function start() {
+  async function start(picked: DraftChoices['picked']) {
+    const wanted = { ...choices, picked }
     setDrafting(true)
     setProblem(null)
     await new Promise((painted) => setTimeout(painted, 50))
     try {
       if (choices.theme) rememberTheme(choices.theme.id)
       if (hasPages(book) && place === 'book') {
-        if (await draftElsewhere()) setOpen(false)
+        if (await draftElsewhere(wanted)) setOpen(false)
         else setProblem(text.failed)
         return
       }
-      await draftHere(choices, position)
+      await draftHere(wanted, position)
       setOpen(false)
     } catch {
       setProblem(text.failed)
@@ -130,8 +134,8 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
   }
 
   return {
-    button: (
-      <Button disabled={readOnly || Boolean(book.wall)} onClick={open}>
+    button: (pageIds: Id[]) => (
+      <Button disabled={readOnly || Boolean(book.wall)} onClick={() => open(lastPage(pageIds))}>
         <WandSparkles aria-hidden className="icon" />
         {text.button}
       </Button>
@@ -143,14 +147,20 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
             book={book}
             choices={choices}
             place={place}
+            page={page === null ? null : page + 1}
+            scoring={scoring}
             problem={problem}
             isDrafting={isDrafting}
             onChange={(values) => setChoices((old) => ({ ...old, ...values }))}
             onPlace={(next) => {
               setPlace(next)
-              setChoices((old) => ({ ...old, into: next === 'end' ? 'end' : 'replace' }))
+              setChoices((old) => ({
+                ...old,
+                into: next === 'end' ? 'end' : 'replace',
+                after: (next === 'after' && page !== null && book.pages[page]?.id) || null,
+              }))
             }}
-            onStart={() => void start()}
+            onStart={(picked) => void start(picked)}
             onClose={() => setOpen(false)}
           />
         )}

@@ -328,7 +328,7 @@ test('a draft places or lists every photo, and lists the words it replaces', () 
   )
   const plain = sampleBook(shapes.portrait, photos)
   const book = addText(plain, pageId(plain, 1), 'Dear all')
-  const choices = { ...usualChoices, density: 'full' } as const
+  const choices = { ...usualChoices, perPage: [6] }
   const { commands, placed, leftOut, words } = draftBook(book, { ...choices, into: 'replace' })
   expect(new Set([...placed, ...leftOut.map(({ photoId }) => photoId)]).size).toBe(photos.length)
   const shown = photosOn(run(book, commands))

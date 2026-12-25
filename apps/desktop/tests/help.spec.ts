@@ -128,7 +128,7 @@ test('every button and menu named in Help is in the app', async ({ started }, in
   await page.getByRole('button', { name: 'Printer measurements' }).click()
   await read(page)
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await page.getByRole('button', { name: 'Draft', exact: true }).click()
+  await page.getByRole('button', { name: 'Auto-sort', exact: true }).click()
   await read(page)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Check', exact: true }).click()

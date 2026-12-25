@@ -98,7 +98,7 @@ function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
         ]}
         renderActions={({ pageIds, showPage }) => (
           <>
-            {drafter.button}
+            {drafter.button(pageIds)}
             <BookTools
               editor={editor}
               pageId={pageIds[0]}

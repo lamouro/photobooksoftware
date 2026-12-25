@@ -165,7 +165,7 @@ function actionsOn(book: Book, random: () => number): Action[] {
         photoIds,
         theme: random() < 0.5 ? one(themes) : null,
         captions: one(['none', 'date', 'caption']),
-        density: one(['airy', 'balanced', 'full']),
+        perPage: one([[1], [3], [6], [1, 2, 4, 6], [2, 5]]),
         seed: whole(100),
       }),
     )

@@ -185,6 +185,32 @@ const wholePlan = (kind: Task['kind'], asked: Whole): Plan => ({
   read: (value) => alone(kind, asked.read(value)),
 })
 
+const scoringPlan = ({ photoIds }: { photoIds: Id[] }): Plan => ({
+  batches: batched(photoIds.map((id) => ({ id, photoIds: [id] }))),
+  question: (units, pictures) => ({
+    system: system(
+      'Rate how much each photo deserves a place in the book, from 0 to 100. Look at sharpness, light, composition, expressions and how much it tells. Use the whole scale, because photos from other messages are compared by the same score. When photos in this message are nearly the same, give only the best of them a high score.',
+      'Give one short reason in English of at most twelve words for every photo number. Never say who a person is.',
+    ),
+    parts: [
+      { text: 'The photos to rate:' },
+      ...shown(
+        units.map(({ id }) => id),
+        pictures,
+      ),
+    ],
+    schema: object({ items: list(object({ number: whole, score: whole, reason: string })) }),
+    effort: 'medium',
+    mostTokens: 8000,
+  }),
+  expectedTokens: (units) => 2 * thinkingTokens + units.length * 35,
+  read: (value, units) =>
+    numbered(value, isChoice, units, ({ score, reason }, photoId) => {
+      const why = clean(reason)
+      return why ? { kind: 'choice', photoId, score, reason: why } : null
+    }),
+})
+
 const plans: { [K in Task['kind']]: (task: Of<K>) => Plan } = {
   captions: ({ photoIds, wording }) => ({
     batches: batched(photoIds.map((id) => ({ id, photoIds: [id] }))),
@@ -353,31 +379,8 @@ const plans: { [K in Task['kind']]: (task: Of<K>) => Plan } = {
     })
   },
 
-  choose: ({ photoIds }) => ({
-    batches: batched(photoIds.map((id) => ({ id, photoIds: [id] }))),
-    question: (units, pictures) => ({
-      system: system(
-        'Rate how much each photo deserves a place in the book, from 0 to 100. Look at sharpness, light, composition, expressions and how much it tells. Use the whole scale, because photos from other messages are compared by the same score. When photos in this message are nearly the same, give only the best of them a high score.',
-        'Give one short reason in English of at most twelve words for every photo number. Never say who a person is.',
-      ),
-      parts: [
-        { text: 'The photos to rate:' },
-        ...shown(
-          units.map(({ id }) => id),
-          pictures,
-        ),
-      ],
-      schema: object({ items: list(object({ number: whole, score: whole, reason: string })) }),
-      effort: 'medium',
-      mostTokens: 8000,
-    }),
-    expectedTokens: (units) => 2 * thinkingTokens + units.length * 35,
-    read: (value, units) =>
-      numbered(value, isChoice, units, ({ score, reason }, photoId) => {
-        const why = clean(reason)
-        return why ? { kind: 'choice', photoId, score, reason: why } : null
-      }),
-  }),
+  choose: scoringPlan,
+  pick: scoringPlan,
 }
 
 export const planOf = <K extends Task['kind']>(task: Of<K>): Plan =>

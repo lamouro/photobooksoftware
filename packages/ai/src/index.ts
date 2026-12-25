@@ -9,7 +9,15 @@ export {
 } from './accept.ts'
 export { changesBetween, type TextChange } from './changes.ts'
 export { estimateCost, longestSide } from './costs.ts'
-export { costOf, type ModelId, modelIds, models, pricesRead, type Usage } from './models.ts'
+export {
+  costOf,
+  type ModelId,
+  modelIds,
+  models,
+  pricesRead,
+  type Usage,
+  usualPickModel,
+} from './models.ts'
 export { fieldMark } from './plan.ts'
 export { type Picture, type Problem, type Provider, ProviderError } from './provider.ts'
 export {

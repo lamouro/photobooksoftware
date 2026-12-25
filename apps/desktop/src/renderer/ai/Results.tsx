@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Book, Command, Id } from '@photobook/core'
 import {
   acceptCaptions,
@@ -7,14 +7,13 @@ import {
   changeSelection,
   placeIntro,
   type Suggestion,
-  type Waiting,
 } from '@photobook/ai'
 import { photoAddress } from '../book/address.ts'
-import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
-import { Progress } from '../ui/Progress.tsx'
 import { CheckMark, Item, OptionList } from './OptionList.tsx'
 import { dismissRun, type Run } from './run.ts'
+import { toolOf } from './tasks.ts'
+import { RunEnding, RunProgress } from './RunProgress.tsx'
 import { TextResult } from './TextResult.tsx'
 import type { words as Words } from './words.ts'
 
@@ -33,49 +32,16 @@ type Props = {
 const ofKind = <K extends Suggestion['kind']>(suggestions: Suggestion[], kind: K) =>
   suggestions.filter((each): each is Extract<Suggestion, { kind: K }> => each.kind === kind)
 
-function Countdown({ reason, until, words }: Waiting & Pick<Props, 'words'>) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500)
-    return () => clearInterval(timer)
-  }, [])
-  const seconds = Math.max(0, Math.ceil((until - now) / 1000))
-  return <Banner kind="info" message={words.waiting(reason, seconds)} />
-}
-
-function Ending({
-  run: { ending, suggestions },
-  words,
-  onSetUp,
-}: Pick<Props, 'run' | 'words' | 'onSetUp'>) {
-  if (!ending || (ending === 'finished' && suggestions.length)) return null
-  const isCalm = ending === 'finished' || ending === 'cancelled'
-  const message = ending === 'finished' ? words.nothingCame : words.ending(ending)
-  const needsSetUp = ['noKey', 'wrongKey', 'notAllowed', 'noModel', 'refused', 'limit']
-  return (
-    <Banner kind={isCalm ? 'info' : ending === 'limit' ? 'warn' : 'bad'} message={message}>
-      {needsSetUp.includes(ending) && (
-        <Button onClick={onSetUp}>
-          {ending === 'wrongKey' ? words.changeKey : words.openSetUp}
-        </Button>
-      )}
-      {ending === 'noCredit' && (
-        <Button onClick={() => void window.ai.openPage('billing')}>{words.billing}</Button>
-      )}
-    </Banner>
-  )
-}
-
 export function Results(props: Props) {
   const { run, words, book, sessionId, pageId, readOnly, onEdit, onShowPhotos } = props
-  const { request, target, progress, suggestions, ending, skipped } = run
+  const { request, target, suggestions, ending, skipped } = run
   const { task } = request
   const section = useRef<HTMLElement>(null)
   const hasNews = suggestions.length > 0 || ending !== null
   useEffect(() => {
     section.current?.scrollIntoView({ block: hasNews ? 'start' : 'nearest' })
   }, [hasNews])
-  const name = words.tools[task.kind]
+  const name = words.tools[toolOf(task.kind)]
   const thumbnail = (id: Id): string | null => {
     const photo = book.photos[id]
     return photo ? photoAddress(sessionId, photo, 'thumbnail') : null
@@ -106,20 +72,8 @@ export function Results(props: Props) {
 
   return (
     <section ref={section} className="ai-group" aria-label={words.suggestions}>
-      {!ending && (
-        <>
-          <Progress label={words.working} done={progress?.done ?? 0} total={progress?.total ?? 0} />
-          {progress?.waiting ? (
-            <Countdown {...progress.waiting} words={words} />
-          ) : (
-            <p role="status">{words.progress(progress?.done ?? 0, progress?.total ?? 0)}</p>
-          )}
-          <div className="ai-row">
-            <Button onClick={() => void window.ai.cancel(sessionId)}>{words.stop}</Button>
-          </div>
-        </>
-      )}
-      <Ending run={run} words={words} onSetUp={props.onSetUp} />
+      {!ending && <RunProgress run={run} words={words} sessionId={sessionId} />}
+      <RunEnding ending={ending} suggestions={suggestions} words={words} onSetUp={props.onSetUp} />
       {captions.length > 0 && (
         <OptionList
           readOnly={readOnly}

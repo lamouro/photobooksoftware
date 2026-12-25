@@ -353,6 +353,7 @@ const photoExtras = {
   fromRawPreview: isFlag,
   sourceFile: isShape({ bytes: length, modified: isNumber(-1e15, 1e15) }),
   enhance: share,
+  aiScore: isShape({ score: isNumber(0, 100), reason: name }),
 }
 export const isPhoto: Guard<Photo> = isShape(photo, photoExtras)
 

@@ -1,6 +1,14 @@
 import { type Book, pageLimits } from '@photobook/core'
-import { type DraftChoices, type DraftPlan, planDraft, themes } from '@photobook/layouts'
+import {
+  type DraftChoices,
+  type DraftPlan,
+  photosToSort,
+  planDraft,
+  themes,
+} from '@photobook/layouts'
 import { useDeferredValue, useMemo, useState } from 'react'
+import { AiSettings } from '../../ai/AiSettings.tsx'
+import { RunEnding, RunProgress } from '../../ai/RunProgress.tsx'
 import { useBook } from '../../book/BookContext.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
@@ -9,21 +17,28 @@ import { Progress } from '../../ui/Progress.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Slider } from '../../ui/Slider.tsx'
 import { Switch } from '../../ui/Switch.tsx'
-import { hasPages } from './drafting.ts'
+import { BestPhotos } from './BestPhotos.tsx'
+import { hasPages, unlocked } from './drafting.ts'
 import { text } from './draft-text.ts'
+import { PerPage } from './PerPage.tsx'
+import { PickStep } from './PickStep.tsx'
 import { useSavedThemes } from './saved.ts'
+import type { Scoring } from './scoring.ts'
 import { ThemeCards } from './ThemeCards.tsx'
+import { usePick } from './usePick.ts'
 
-export type Place = 'book' | DraftChoices['into']
+export type Place = 'book' | 'after' | DraftChoices['into']
 type Props = {
   book: Book
   choices: DraftChoices
   place: Place
+  page: number | null
   problem: string | null
   isDrafting: boolean
+  scoring: Scoring
   onChange: (values: Partial<DraftChoices>) => void
   onPlace: (place: Place) => void
-  onStart: () => void
+  onStart: (picked: DraftChoices['picked']) => void
   onClose: () => void
 }
 type Source = 'all' | 'favorites' | 'selection' | `album ${string}`
@@ -42,6 +57,7 @@ function photosFrom(book: Book, source: Source, selection: string[]): string[] |
 function PlanLine({ plan, place }: { plan: DraftPlan; place: Place }) {
   const { photos, chapters, pages, leftOut, words } = plan
   const reasons = [...Map.groupBy(leftOut, ({ reason }) => reason)]
+  const isReplacing = place === 'replace' || place === 'after'
   return (
     <div className="draft-plan" role="status">
       <strong>{photos ? text.plan(photos, chapters, pages) : text.nothing}</strong>
@@ -53,29 +69,47 @@ function PlanLine({ plan, place }: { plan: DraftPlan; place: Place }) {
             .join(', ')}
         </span>
       )}
-      {place === 'replace' && words.length > 0 && <span>{text.textsRemoved(words.length)}</span>}
+      {isReplacing && words.length > 0 && <span>{text.textsRemoved(words.length)}</span>}
     </div>
   )
 }
 
 export function DraftDialog(props: Props) {
-  const { book, choices, place, problem, isDrafting, onChange, onPlace, onStart, onClose } = props
+  const { book, choices, place, page, problem, isDrafting, scoring, onChange, onPlace } = props
   const { sessionId, importer, analysis, selection } = useBook()
   const [chosen] = useState(() => [...selection.current].filter((id) => book.photos[id]))
   const [source, setSource] = useState<Source>(choices.photoIds ? 'selection' : 'all')
+  const [isSettingUp, setSettingUp] = useState(false)
   const saved = useSavedThemes()
   const total = Object.keys(book.photos).length
   const { least, most } = pageLimits(book.spec)
   const { progress } = importer
-  const looking = choices.skipPoor ? analysis.progress : null
-  const wanted = useDeferredValue(choices)
   const { photos, pages, albums, spec, stories, cover, chapters, notes } = book
-  const plan = useMemo(
-    () =>
-      planDraft({ ...book, photos, pages, albums, spec, stories, cover, chapters, notes }, wanted),
-    [book, photos, pages, albums, spec, stories, cover, chapters, notes, wanted],
+  const base = useMemo(() => {
+    const now = { ...book, photos, pages, albums, spec, stories, cover, chapters, notes }
+    return place === 'book' ? unlocked(now) : now
+  }, [book, photos, pages, albums, spec, stories, cover, chapters, notes, place])
+  const candidates = useMemo(() => photosToSort(base, choices), [base, choices])
+  const pick = usePick(sessionId, candidates, scoring)
+  const { best, isPicking, run } = pick
+  const pickedIds = pick.picked.map(({ photo }) => photo.id).join('\n')
+  const picked = useMemo(
+    () => (best === 'all' ? null : pickedIds.split('\n').filter(Boolean)),
+    [best, pickedIds],
   )
+  const wanted = useDeferredValue(useMemo(() => ({ ...choices, picked }), [choices, picked]))
+  const plan = useMemo(() => planDraft(base, wanted), [base, wanted])
   const isFull = place === 'end' && book.pages.length >= most
+  const looking = choices.skipPoor || best !== 'all' ? analysis.progress : null
+  const working = progress
+    ? { label: text.adding, ...progress }
+    : looking && { label: text.looking(looking.done, looking.total), ...looking }
+  const canSort = !working && !isDrafting && plan.photos > 0 && !isFull
+
+  function close(): void {
+    if (run?.request.task.kind === 'pick') void window.ai.cancel(sessionId)
+    props.onClose()
+  }
 
   const add = (
     <>
@@ -91,147 +125,232 @@ export function DraftDialog(props: Props) {
       </Button>
     </>
   )
-  const working = progress
-    ? { label: text.adding, ...progress }
-    : looking && { label: text.looking(looking.done, looking.total), ...looking }
+  const sort = (
+    <Button
+      kind="primary"
+      disabled={!canSort || run !== null}
+      onClick={() => props.onStart(picked)}
+    >
+      {isDrafting ? text.drafting : text.start}
+    </Button>
+  )
+  const places = pairs(text.places).filter(([key]) => key !== 'after' || page !== null)
+
+  const setUp = isSettingUp && (
+    <Dialog
+      title={pick.words.settingsTitle}
+      onClose={() => setSettingUp(false)}
+      actions={<Button onClick={() => setSettingUp(false)}>{text.close}</Button>}
+    >
+      <AiSettings />
+    </Dialog>
+  )
+
+  if (isPicking) {
+    return (
+      <>
+        <Dialog
+          key="picks"
+          wide
+          title={text.picksTitle}
+          message={text.picksHelp}
+          onClose={close}
+          actions={
+            <>
+              {!run && <PlanLine plan={plan} place={place} />}
+              <Button disabled={run !== null || isDrafting} onClick={pick.back}>
+                {text.back}
+              </Button>
+              {sort}
+            </>
+          }
+        >
+          {run ? (
+            <RunProgress run={run} words={pick.words} sessionId={sessionId} />
+          ) : (
+            <>
+              {pick.ended && (
+                <RunEnding
+                  ending={pick.ended.ending}
+                  suggestions={pick.ended.suggestions}
+                  words={pick.words}
+                  after={text.restHere}
+                  onSetUp={() => setSettingUp(true)}
+                />
+              )}
+              <PickStep
+                sessionId={sessionId}
+                picked={pick.picked}
+                left={pick.left}
+                onMove={pick.move}
+              />
+            </>
+          )}
+          {problem && <p role="alert">{problem}</p>}
+        </Dialog>
+        {setUp}
+      </>
+    )
+  }
 
   return (
-    <Dialog
-      wide
-      title={text.title}
-      message={text.help}
-      onClose={onClose}
-      actions={
-        <>
-          <Button onClick={onClose}>{text.cancel}</Button>
-          {total > 0 && (
-            <Button
-              kind="primary"
-              disabled={Boolean(working) || isDrafting || !plan.photos || isFull}
-              onClick={onStart}
-            >
-              {isDrafting ? text.drafting : text.start}
-            </Button>
-          )}
-        </>
-      }
-    >
-      {total === 0 && !progress ? (
-        <EmptyState message={text.noPhotos}>{add}</EmptyState>
-      ) : (
-        <>
-          <div className="draft-photos">
-            <Select
-              label={text.photos}
-              value={source}
-              options={[
-                ['all', text.allPhotos],
-                ...(chosen.length ? [['selection', text.selection(chosen.length)] as const] : []),
-                ['favorites', text.favorites],
-                ...albums.map(({ id, name }) => [`album ${id}`, text.album(name)] as const),
-              ]}
-              onChange={(next) => {
-                setSource(next)
-                onChange({ photoIds: photosFrom(book, next, chosen) })
-              }}
-            />
-            {add}
-          </div>
-          {hasPages(book) && (
-            <fieldset className="draft-places">
-              <legend>{text.into}</legend>
-              {pairs(text.places).map(([key, name]) => (
-                <label key={key}>
-                  <input
-                    type="radio"
-                    name="draft-place"
-                    checked={place === key}
-                    onChange={() => onPlace(key)}
-                  />
-                  {name}
-                </label>
+    <>
+      <Dialog
+        key="choices"
+        wide
+        title={text.title}
+        message={text.help}
+        onClose={close}
+        actions={
+          <>
+            {total > 0 && <PlanLine plan={plan} place={place} />}
+            <Button onClick={close}>{text.cancel}</Button>
+            {total > 0 &&
+              (best === 'all' ? (
+                sort
+              ) : (
+                <Button kind="primary" disabled={!canSort || !pick.canStart} onClick={pick.start}>
+                  {text.pick}
+                </Button>
               ))}
-              {place === 'replace' && <p className="hint">{text.replaceHelp}</p>}
-              {isFull && <p className="hint">{text.tooShort}</p>}
-            </fieldset>
-          )}
-          <h3>{text.theme}</h3>
-          <div className="draft-themes">
-            <ThemeCards
-              label={text.theme}
-              spec={spec}
-              photos={photos}
-              sessionId={sessionId}
-              themes={[
-                ...(book.theme && !themes.some(({ id }) => id === book.theme?.id)
-                  ? [book.theme]
-                  : []),
-                ...themes,
-                ...saved.filter(({ id }) => id !== book.theme?.id),
-              ]}
-              chosen={choices.theme?.id ?? null}
-              onChoose={(theme) => onChange({ theme })}
+          </>
+        }
+      >
+        {total === 0 && !progress ? (
+          <EmptyState message={text.noPhotos}>{add}</EmptyState>
+        ) : (
+          <>
+            {working && (
+              <div className="draft-working" role="status">
+                <span>{working.label}</span>
+                <Progress label={working.label} done={working.done} total={working.total} />
+              </div>
+            )}
+            <h3>{text.perPage}</h3>
+            <PerPage
+              value={choices.perPage}
+              trim={spec.trim}
+              onChange={(perPage) => onChange({ perPage })}
             />
-          </div>
-          <div className="draft-choices">
-            <Select
-              label={text.density}
-              value={choices.density}
-              options={pairs(text.densities)}
-              onChange={(density) => onChange({ density })}
+            <h3>{text.best}</h3>
+            <BestPhotos
+              pick={pick}
+              skipPoor={choices.skipPoor}
+              onSetUp={() => setSettingUp(true)}
             />
-            <Select
-              label={text.order}
-              value={choices.order}
-              options={pairs(text.orders)}
-              onChange={(order) => onChange({ order })}
-            />
-            <Select
-              label={text.chapters}
-              value={choices.chapters}
-              options={pairs(text.chapterChoices)}
-              onChange={(next) => onChange({ chapters: next })}
-            />
-            <Select
-              label={text.captions}
-              value={choices.captions}
-              options={pairs(text.captionChoices)}
-              onChange={(captions) => onChange({ captions })}
-            />
-          </div>
-          <div className="draft-choices">
-            <Switch
-              label={text.fit}
-              checked={choices.pages === null}
-              onChange={(isFitted) => onChange({ pages: isFitted ? null : plan.pages })}
-            />
-            <Switch
-              label={text.skipPoor}
-              checked={choices.skipPoor}
-              onChange={(skipPoor) => onChange({ skipPoor })}
-            />
-          </div>
-          {choices.pages !== null && (
-            <Slider
-              label={text.pages}
-              min={least}
-              max={most}
-              step={2}
-              value={choices.pages}
-              show={String}
-              onChange={(next) => onChange({ pages: next })}
-            />
-          )}
-          {working && (
-            <div className="draft-working" role="status">
-              <span>{working.label}</span>
-              <Progress label={working.label} done={working.done} total={working.total} />
+            <h3>{text.theme}</h3>
+            <div className="draft-themes">
+              <ThemeCards
+                label={text.theme}
+                spec={spec}
+                photos={photos}
+                sessionId={sessionId}
+                themes={[
+                  ...(book.theme && !themes.some(({ id }) => id === book.theme?.id)
+                    ? [book.theme]
+                    : []),
+                  ...themes,
+                  ...saved.filter(({ id }) => id !== book.theme?.id),
+                ]}
+                chosen={choices.theme?.id ?? null}
+                onChoose={(theme) => onChange({ theme })}
+              />
             </div>
-          )}
-          <PlanLine plan={plan} place={place} />
-          {problem && <p role="alert">{problem}</p>}
-        </>
-      )}
-    </Dialog>
+            {hasPages(book) && (
+              <fieldset className="draft-places">
+                <legend>{text.into}</legend>
+                {places.map(([key, name]) => (
+                  <label key={key}>
+                    <input
+                      type="radio"
+                      name="draft-place"
+                      checked={place === key}
+                      onChange={() => onPlace(key)}
+                    />
+                    {key === 'after' && page !== null ? text.againFrom(page) : name}
+                  </label>
+                ))}
+                {(place === 'replace' || place === 'after') && (
+                  <p className="hint">{text.replaceHelp}</p>
+                )}
+                {isFull && <p className="hint">{text.tooShort}</p>}
+              </fieldset>
+            )}
+            <details className="sort-more">
+              <summary>{text.moreChoices}</summary>
+              <div className="sort-group">
+                <div className="draft-photos">
+                  <Select
+                    label={text.photos}
+                    value={source}
+                    options={[
+                      ['all', text.allPhotos],
+                      ...(chosen.length
+                        ? [['selection', text.selection(chosen.length)] as const]
+                        : []),
+                      ['favorites', text.favorites],
+                      ...albums.map(({ id, name }) => [`album ${id}`, text.album(name)] as const),
+                    ]}
+                    onChange={(next) => {
+                      setSource(next)
+                      onChange({ photoIds: photosFrom(book, next, chosen) })
+                    }}
+                  />
+                  {add}
+                </div>
+                <div className="draft-choices">
+                  <Select
+                    label={text.order}
+                    value={choices.order}
+                    options={pairs(text.orders)}
+                    onChange={(order) => onChange({ order })}
+                  />
+                  <Select
+                    label={text.chapters}
+                    value={choices.chapters}
+                    options={pairs(text.chapterChoices)}
+                    onChange={(next) => onChange({ chapters: next })}
+                  />
+                  <Select
+                    label={text.captions}
+                    value={choices.captions}
+                    options={pairs(text.captionChoices)}
+                    onChange={(captions) => onChange({ captions })}
+                  />
+                </div>
+                <div className="draft-choices">
+                  <Switch
+                    label={text.fit}
+                    checked={choices.pages === null}
+                    onChange={(isFitted) => onChange({ pages: isFitted ? null : plan.pages })}
+                  />
+                  {best === 'all' && (
+                    <Switch
+                      label={text.skipPoor}
+                      checked={choices.skipPoor}
+                      onChange={(skipPoor) => onChange({ skipPoor })}
+                    />
+                  )}
+                </div>
+                {choices.pages !== null && (
+                  <Slider
+                    label={text.pages}
+                    min={least}
+                    max={most}
+                    step={2}
+                    value={choices.pages}
+                    show={String}
+                    onChange={(next) => onChange({ pages: next })}
+                  />
+                )}
+              </div>
+            </details>
+            {problem && <p role="alert">{problem}</p>}
+          </>
+        )}
+      </Dialog>
+      {setUp}
+      {pick.dialog}
+    </>
   )
 }

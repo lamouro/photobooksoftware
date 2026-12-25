@@ -51,7 +51,7 @@ export const text = {
   start: 'Start',
   theme: 'Theme',
   starts: {
-    draft: ['Draft it from my photos', 'Add photos and get a first version to change.'],
+    draft: ['Sort my photos into pages', 'Add photos and get a first version to change.'],
     theme: ['Pick a theme', 'Begin with colors, fonts and layouts that go together.'],
     blank: ['Blank pages'],
   } as const,

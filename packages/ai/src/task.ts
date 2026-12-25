@@ -32,6 +32,7 @@ export type Task =
       characters: number
     }
   | { kind: 'choose'; photoIds: Id[]; amount: number }
+  | { kind: 'pick'; photoIds: Id[] }
 export type TaskKind = Task['kind']
 
 export type Option = { text: string; check: boolean }
@@ -87,6 +88,7 @@ const guards: { [K in TaskKind]: Guard<Extract<Task, { kind: K }>> } = {
     photoIds: isListOf(isId, mostPhotosToChoose),
     amount: isWhole(1, mostPhotosToChoose),
   }),
+  pick: isShape({ kind: isOneOf('pick'), photoIds: isListOf(isId) }),
 }
 
 export const isTask: Guard<Task> = (value): value is Task =>

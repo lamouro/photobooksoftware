@@ -55,19 +55,33 @@ function exposure(brightness: number): number {
   return Math.max(0, 1 - Math.max(0, Math.abs(brightness - 0.48) - 0.12) / 0.36)
 }
 
+const share = { stars: 10, ai: 0.35, own: 0.15 }
+const usualAiScore = 50
 const stars = ({ favorite, rating }: Photo) => (favorite ? 5 : rating)
 
+const worth = { sharp: 20, faces: 15, light: 15, large: 10 }
+
+export function measures({ analysis, width, height }: Photo): Record<keyof typeof worth, number> {
+  return {
+    sharp: Math.min(1, analysis?.sharpness ?? 0.5),
+    faces: analysis?.faces.length ? 1 : 0,
+    light: analysis ? exposure(analysis.brightness) : 0.5,
+    large: Math.min(1, (width * height) / 12_000_000),
+  }
+}
+
 export function scorePhotos(photos: Photo[]): Map<Id, number> {
-  const rated = photos.some((photo) => stars(photo) > 0)
+  const isRated = photos.some((photo) => stars(photo) > 0)
+  const isLookedAt = photos.some(({ aiScore }) => aiScore)
   return new Map(
     photos.map((photo) => {
-      const { analysis, width, height } = photo
+      const { sharp, faces, light, large } = measures(photo)
       const rest =
-        20 * Math.min(1, analysis?.sharpness ?? 0.5) +
-        15 * (analysis?.faces.length ? 1 : 0) +
-        15 * (analysis ? exposure(analysis.brightness) : 0.5) +
-        10 * Math.min(1, (width * height) / 12_000_000)
-      return [photo.id, rated ? 8 * stars(photo) + rest : (rest * 100) / 60]
+        sharp * worth.sharp + faces * worth.faces + light * worth.light + large * worth.large
+      const own = (rest * 100) / 60
+      if (!isLookedAt) return [photo.id, isRated ? 8 * stars(photo) + rest : own]
+      const looked = share.ai * (photo.aiScore?.score ?? (own + usualAiScore) / 2) + share.own * own
+      return [photo.id, isRated ? share.stars * stars(photo) + looked : 2 * looked]
     }),
   )
 }
@@ -93,7 +107,7 @@ export function photoStacks(photos: Photo[]): PhotoStack[] {
       for (const { id } of theirs) stackOf.set(id, own)
     }
   }
-  const scores = scorePhotos(photos)
+  const scores = scorePhotos(photos.map(({ aiScore: _aiScore, ...photo }) => photo))
   const scoreOf = (id: Id) => scores.get(id) ?? 0
   return [...new Set(stackOf.values())]
     .filter((stack) => stack.length > 1)
@@ -101,6 +115,13 @@ export function photoStacks(photos: Photo[]): PhotoStack[] {
       const photoIds = stack.map(({ id }) => id)
       return { photoIds, best: photoIds.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)) }
     })
+}
+
+export function poorPhotos(photos: Photo[]): { blurry: Set<Id>; spare: Set<Id> } {
+  const blurry = blurryPhotos(photos)
+  const stacks = photoStacks(photos.filter(({ id }) => !blurry.has(id)))
+  const spare = stacks.flatMap(({ photoIds, best }) => photoIds.filter((id) => id !== best))
+  return { blurry, spare: new Set(spare) }
 }
 
 export function similarPhotos(book: Book, photoId: Id): Id[] {
