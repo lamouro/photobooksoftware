@@ -1,16 +1,21 @@
-import { once } from 'node:events'
+import { type EventEmitter, once } from 'node:events'
 import { Worker } from 'node:worker_threads'
 import type { Answer, Request, Shrink, ShrinkAnswer } from './messages.ts'
 
+export type Thread = EventEmitter & {
+  postMessage: (request: Request | Shrink) => void
+  terminate: () => Promise<number>
+}
+export type StartThread = string | URL | (() => Thread)
 type Cancelled = { kind: 'cancelled' }
 
 export class Helper {
-  #file: string | URL
+  #from: StartThread
   #stop: AbortSignal
-  #thread: Worker | undefined
+  #thread: Thread | undefined
 
-  constructor(file: string | URL, stop: AbortSignal) {
-    this.#file = file
+  constructor(from: StartThread, stop: AbortSignal) {
+    this.#from = from
     this.#stop = stop
   }
 
@@ -43,11 +48,14 @@ export class Helper {
     this.#thread = undefined
   }
 
-  #start(): Worker {
-    const thread = new Worker(this.#file)
+  #start(): Thread {
+    const from = this.#from
+    const thread = typeof from === 'function' ? from() : new Worker(from)
     const forget = () => {
       if (this.#thread === thread) this.#thread = undefined
     }
-    return thread.on('error', forget).on('exit', forget)
+    thread.on('error', forget)
+    thread.on('exit', forget)
+    return thread
   }
 }

@@ -15,7 +15,7 @@ import { BookSession, createBookFile } from '../src/main/books/session.ts'
 import { analyseBook } from '../src/main/photos/analysing.ts'
 import { importInto } from '../src/main/photos/importing.ts'
 
-type Size = { pages: number; photos: number; long: number }
+type Size = { pages: number; photos: number; long: number; analysed?: boolean }
 
 async function shootMany(folder: string, count: number, long: number): Promise<string[]> {
   mkdirSync(folder, { recursive: true })
@@ -46,7 +46,7 @@ async function shootMany(folder: string, count: number, long: number): Promise<s
 
 export async function writeLargeBook(
   folder: string,
-  { pages, photos, long }: Size,
+  { pages, photos, long, analysed = true }: Size,
 ): Promise<string> {
   const paths = await shootMany(join(folder, 'shots'), photos, long)
   const session = await createBookFile(createBook(spec, { title: 'A long year' }), {
@@ -72,15 +72,19 @@ export async function writeLargeBook(
     onAdded: putPhotos,
   })
   putPhotos(lastPhotos)
-  await analyseBook(session, {
-    worker: resolve('dist/app/photos/worker.js'),
-    signal: new AbortController().signal,
-    ready: () => undefined,
-    onAnalysed: (changes) =>
-      putPhotos(
-        Object.entries(changes).map(([id, values]) => ({ ...session.book.photos[id]!, ...values })),
-      ),
-  })
+  if (analysed)
+    await analyseBook(session, {
+      worker: resolve('dist/app/photos/worker.js'),
+      signal: new AbortController().signal,
+      ready: () => undefined,
+      onAnalysed: (changes) =>
+        putPhotos(
+          Object.entries(changes).map(([id, values]) => ({
+            ...session.book.photos[id]!,
+            ...values,
+          })),
+        ),
+    })
   const { book } = session
   const { commands } = draftBook(book, { ...usualChoices, pages, into: 'replace' })
   const drafted: Book = applyCommands(book, commands)

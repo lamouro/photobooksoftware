@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { answerDialogs, newWindow, type Started, test } from './app.ts'
 import { writeLargeBook } from './large-book.ts'
@@ -108,4 +108,56 @@ test('a book of 440 pages and 1,000 photos opens, turns and changes quickly', as
   expect(middle(turns)).toBeLessThan(150)
   expect(middle(changes)).toBeLessThan(150)
   expect(memory).toBeLessThan(1536)
+})
+
+const inUse = async (started: Started) => {
+  const parts = await started.app.evaluate(({ app: running }) =>
+    running.getAppMetrics().map(({ pid, type, memory }) => ({ pid, type, ...memory })),
+  )
+  const sizes = parts.map(({ pid, type, workingSetSize, privateBytes = workingSetSize }) => {
+    const file = `/proc/${pid}/smaps_rollup`
+    const mapped = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    const own = Number(/^Pss: +(\d+)/m.exec(mapped)?.[1] ?? privateBytes)
+    return { type, own: Math.round(own / 1024), whole: Math.round(workingSetSize / 1024) }
+  })
+  const sum = (key: 'own' | 'whole') => sizes.reduce((all, part) => all + part[key], 0)
+  const words = sizes.map(({ type, own, whole }) => `${type} ${own} (${whole})`).join(', ')
+  return { own: sum('own'), whole: sum('whole'), words }
+}
+
+test('the first analysis of 1,000 photos stays within the memory limit', async ({
+  started,
+}, info) => {
+  test.setTimeout(900_000)
+  const { app, home } = started
+  const size = { pages: 440, photos: 1000, long: 1600, analysed: false }
+  const path = await writeLargeBook(info.outputPath('made'), size)
+  await answerDialogs(app, [path])
+  const page = await newWindow(app, () => home.getByRole('button', { name: 'Open book' }).click())
+  await page.getByRole('button', { name: 'End the tour' }).click()
+  await page.getByRole('application').focus()
+  const left = () =>
+    page.evaluate(async () => {
+      const { book } = (await window.books.current())!
+      return Object.values(book.photos).filter(({ analysis }) => !analysis).length
+    })
+  expect(await left()).toBeGreaterThan(900)
+  const start = Date.now()
+  const seen = [await inUse(started)]
+  while ((await left()) > 0) {
+    for (let step = 0; step < 6; step += 1) {
+      await page.keyboard.press('PageDown')
+      await page.waitForTimeout(150)
+    }
+    seen.push(await inUse(started))
+  }
+  const most = seen.toSorted((a, b) => b.own - a.own)[0]!
+  const words = [
+    `first analysis ${Math.round((Date.now() - start) / 1000)} s`,
+    `at most ${most.own} MB in use: ${most.words}`,
+    `shared parts counted for every process ${Math.max(...seen.map(({ whole }) => whole))} MB`,
+  ].join('; ')
+  writeFileSync('dist/first-analysis.txt', `${words}\n`)
+  info.annotations.push({ type: 'first analysis', description: words })
+  expect(most.own).toBeLessThan(1536)
 })

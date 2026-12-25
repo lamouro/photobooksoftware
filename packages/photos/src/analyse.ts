@@ -1,16 +1,17 @@
 import { availableParallelism } from 'node:os'
 import { type Id, isAnalysed, type Photo, type PhotoAnalysis } from '@photobook/core'
-import { Helper } from './helper.ts'
+import { Helper, type StartThread } from './helper.ts'
 
 export type AnalyseOptions = {
-  worker: string | URL
+  worker: StartThread
   read: (photo: Photo) => Promise<Uint8Array | null> | Uint8Array | null
   save: (photoId: Id, analysis: PhotoAnalysis) => unknown
   ready?: () => Promise<void> | undefined
   signal?: AbortSignal
 }
 
-const mostWorkers = 4
+const mostWorkers = 2
+const photosPerHelper = 50
 const timeLimit = 30_000
 
 export async function analysePhotos(
@@ -23,9 +24,11 @@ export async function analysePhotos(
   let analysed = 0
 
   async function lane(helper: Helper): Promise<void> {
+    let asked = 0
     for (const photo of queue) {
       await ready?.()
       if (signal.aborted) return
+      if (asked++ % photosPerHelper === 0) await helper.close()
       const preview = await read(photo)
       const answer = preview && (await helper.ask({ preview }, timeLimit))
       if (answer?.kind === 'cancelled') return

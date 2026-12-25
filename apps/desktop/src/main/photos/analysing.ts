@@ -1,10 +1,10 @@
 import { type Id, isAnalysed, type PhotoAnalysis } from '@photobook/core'
-import { analysePhotos } from '@photobook/photos'
+import { type AnalyseOptions, analysePhotos } from '@photobook/photos'
 import type { AnalysisProgress, PhotoChanges } from '../../shared/photos.ts'
 import type { BookSession } from '../books/session.ts'
 
 type Options = {
-  worker: string
+  worker: AnalyseOptions['worker']
   signal: AbortSignal
   ready: () => Promise<void> | undefined
   onAnalysed: (changes: PhotoChanges, progress: AnalysisProgress) => void

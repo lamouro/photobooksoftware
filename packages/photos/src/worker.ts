@@ -28,7 +28,15 @@ const headSize = 4096
 
 type Held = { job: Job; bytes: Buffer; source: Source | undefined }
 
-const port = parentPort
+type Port = {
+  on: (
+    name: 'message',
+    work: (message: Request | Shrink | { data: Request | Shrink }) => void,
+  ) => void
+  postMessage: (reply: Answer | ShrinkAnswer, moved?: ArrayBuffer[]) => void
+}
+
+const port = parentPort ?? (process as { parentPort?: Port }).parentPort
 let held: Held | undefined
 let finder: Finder | null | undefined
 
@@ -171,7 +179,8 @@ async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer>
 
 sharp.concurrency(1)
 sharp.cache(false)
-port?.on('message', async (request: Request | Shrink) => {
+port?.on('message', async (message) => {
+  const request = typeof message === 'object' && 'data' in message ? message.data : message
   const reply = await answer(request)
   const moved = reply.kind === 'done' ? [reply.original.buffer as ArrayBuffer] : []
   port.postMessage(reply, moved)

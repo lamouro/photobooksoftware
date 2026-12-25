@@ -27,7 +27,7 @@ export type Scene = { book: Book; spread: Spread; part?: Part }
 type Placed = { left: number; drawing: PageDrawing }
 
 const pictures = new Map<string, Promise<ImageBitmap | null>>()
-const mostKept = 600
+const mostKept = 200
 export const nearby = '200px'
 const small = 160
 const large = 320
@@ -46,7 +46,10 @@ async function readPicture(
       photo.width >= photo.height ? width : Math.round((width * photo.width) / photo.height),
     resizeQuality: 'medium',
   })
-  return changesPixels(item.look) ? withLook(picture, item.look) : picture
+  if (!changesPixels(item.look)) return picture
+  const looked = await withLook(picture, item.look)
+  picture.close()
+  return looked
 }
 
 function pictureFor(sessionId: Id, photo: Photo, item: PhotoItem, scale: number) {

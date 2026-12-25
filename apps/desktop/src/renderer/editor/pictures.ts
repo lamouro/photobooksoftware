@@ -8,9 +8,9 @@ type Sized = { bitmap: ImageBitmap; width: number }
 type Kept = Sized & { base: string }
 
 const smallest = 64
-const roomInBytes = 256 * 1024 * 1024
+const roomInBytes = 128 * 1024 * 1024
 const fewestKept = 48
-const mostFiles = 200
+const mostFiles = 48
 
 const isAskedFor = (size: number) => 2 ** Math.ceil(Math.log2(Math.max(size, smallest)))
 
@@ -134,7 +134,11 @@ class Pictures {
         resizeHeight: Math.max(1, Math.round((size * source.height) / source.width)),
         resizeQuality: 'high',
       })
-      return { bitmap: changesPixels(look) ? await withLook(bitmap, look) : bitmap, width: size }
+      if (source !== small) source.close()
+      if (!changesPixels(look)) return { bitmap, width: size }
+      const looked = await withLook(bitmap, look)
+      bitmap.close()
+      return { bitmap: looked, width: size }
     } catch {
       return null
     }

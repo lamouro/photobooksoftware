@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BrowserWindow, dialog, type WebContents } from 'electron'
+import { BrowserWindow, dialog, utilityProcess, type WebContents } from 'electron'
 import { type Guard, type Id, isFlag, isId, isOneOf, isText, type Photo } from '@photobook/core'
+import type { Thread } from '@photobook/photos'
 import {
   type ImportProgress,
   type ImportSummary,
@@ -22,6 +23,12 @@ const endings =
 const isPath = isText(40_000)
 const isPaths: Guard<string[]> = (value): value is string[] =>
   Array.isArray(value) && value.length > 0 && value.length <= 100_000 && value.every(isPath)
+
+function startAnalyst(): Thread {
+  const child = utilityProcess.fork(worker, [], { serviceName: 'Photo analysis', stdio: 'ignore' })
+  const terminate = () => Promise.resolve(Number(child.kill()))
+  return Object.assign(child, { terminate })
+}
 
 export type PhotoAdder = {
   add: (
@@ -139,7 +146,7 @@ export function answerPhotos(
     analysing.add(id)
     try {
       return await analyseBook(session, {
-        worker,
+        worker: startAnalyst,
         signal: controller.signal,
         ready: () => held.get(id)?.waiting,
         onAnalysed: (changes, progress) => {
