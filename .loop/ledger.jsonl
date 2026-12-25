@@ -10,3 +10,11 @@
 {"at": "2026-12-25T07:12:05+00:00", "milestone": "M4", "step": "check", "changed": 147, "problems": 3, "size": 860917}
 {"at": "2026-12-25T06:43:37+00:00", "milestone": "M6", "step": "start", "base": "6005a54e54bc48c886fa788fceca1bfa3b4fe476"}
 {"at": "2026-12-25T07:09:17+00:00", "milestone": "M6", "step": "check", "changed": 60, "problems": 7, "size": 48519}
+{"at": "2026-12-25T06:43:20+00:00", "milestone": "M1", "step": "shorten", "before": "27961", "after": "27961"}
+{"at": "2026-12-25T06:44:25+00:00", "milestone": "M1", "step": "shorten", "before": "27961", "after": "27961", "note": "no shortening pass was run, skipped to save time"}
+{"at": "2026-12-25T06:46:56+00:00", "milestone": "M1", "step": "redteam", "file": ".loop/audits/M1-redteam-1.json", "confirmed": 5, "unproven": 0, "dropped": 0, "blocker": 0, "major": 0, "minor": 5}
+{"at": "2026-12-25T06:48:04+00:00", "milestone": "M1", "step": "audit", "file": ".loop/audits/M1-audit-1.json", "confirmed": 6, "unproven": 0, "dropped": 0, "blocker": 0, "major": 1, "minor": 5}
+{"at": "2026-12-25T07:20:14+00:00", "milestone": "M1", "step": "fixed", "file": ".loop/audits/M1-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T07:20:22+00:00", "milestone": "M1", "step": "fixed", "file": ".loop/audits/M1-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T07:21:10+00:00", "milestone": "M1", "step": "check", "changed": 96, "problems": 0, "size": 28031}
+{"at": "2026-12-25T08:31:54+00:00", "milestone": "M1", "step": "ship", "pr": "2"}

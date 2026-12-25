@@ -1,5 +1,5 @@
 const rules: [string, RegExp][] = [
-  ['a home folder', /(?:\/home\/|\/Users\/|\b[A-Z]:\\+Users\\+)(?!runner\b)[a-z0-9]/i],
+  ['a home folder', /(?:\/home\/|\/Users\/|\b[A-Z]:\\+Users\\+)(?!runner\b)[a-z0-9\u0080-\uffff]/i],
   [
     'an email address',
     /\b(?!noreply@)[\w.+-]+@(?!(?:users\.)?noreply\.|example\.)(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i,
@@ -10,6 +10,11 @@ const rules: [string, RegExp][] = [
     /sk-ant-[\w-]{16,}|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{40,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[\w-]{35}|\bxox[abprs]-[\w-]{20,}|\bGOCSPX-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   ],
 ]
+
+const quoted = new Set(['THIRD-PARTY-NOTICES.md', 'apps/desktop/installer/nsis-license.txt'])
+
+export const quotesOthers = (path: string): boolean =>
+  quoted.has(path) || path.startsWith('packages/text/fonts/')
 
 export function privateDetails(path: string, text: string): string[] {
   return text

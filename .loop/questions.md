@@ -10,3 +10,6 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Compact clears photos that undo might need, so undo history ends there. T-03. Nothing waits.
 - A backup of an unchanged book replaces the last identical one instead of using up one of the 10. T-05. Nothing waits.
 - A complete copy holds everything in the book file. Photos never placed keep only their preview in it, as in the book itself. T-05. Nothing waits.
+- Two commits already in history carry a personal author address. History was not rewritten, so the owner decides whether to leave them or have them rewritten. The check skips exactly those two and fails on any other commit whose author or committer is not a no-reply address. T-01. Nothing waits.
+- Before merging on GitHub, turn on "Keep my email addresses private" in the GitHub email settings. Otherwise the merge commit carries the personal address again and the check on main fails. T-01, every merge.
+- "Every push is scanned" is read as: the secrets job in `ci.yml` runs on every push to every branch and scans the whole history. The Linux and Windows jobs, which also check for private details, run for ready pull requests, main and version tags, and skip drafts. `security.yml` is unchanged. T-01. Nothing waits.

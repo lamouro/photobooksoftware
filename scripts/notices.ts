@@ -20,7 +20,7 @@ export type LockEntry = {
 }
 type Part = { name: string; version: string; license: string; text: string }
 
-export const fontsFolder = 'packages/text/fonts'
+const fontsFolder = 'packages/text/fonts'
 
 const allowed = new Set([
   '0BSD',
@@ -51,11 +51,18 @@ const replaceable: Record<string, { license: string; notices: string[]; source: 
   },
 }
 
+const allowedChoice = (choices: string) =>
+  choices.split(' OR ').some((choice) => choice.split(' AND ').every((id) => allowed.has(id)))
+
 export function isAllowed(license: string): boolean {
-  return license
-    .replace(/^\((.*)\)$/, '$1')
-    .split(' OR ')
-    .some((choice) => choice.split(' AND ').every((id) => allowed.has(id)))
+  const group = /\(([^()]*)\)/
+  let rest = license
+  while (group.test(rest)) {
+    rest = rest.replace(group, (_group, choices: string) =>
+      allowedChoice(choices) ? 'MIT' : 'unfit',
+    )
+  }
+  return allowedChoice(rest)
 }
 
 const fontLicenses = {

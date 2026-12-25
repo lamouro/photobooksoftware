@@ -1,5 +1,6 @@
+import { createSocket } from 'node:dgram'
 import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { type AddressInfo, createServer as createTcpServer } from 'node:net'
 import {
   _electron,
   type ElectronApplication,
@@ -108,6 +109,44 @@ test('the page cannot leave the app or load anything from outside', async ({ app
   )
   expect(fromMain).toBe('net::ERR_BLOCKED_BY_CLIENT')
 })
+
+for (const from of ['page', 'frame'] as const) {
+  test(`a ${from} cannot reach outside through WebRTC`, async ({ home }) => {
+    let reached = 0
+    const udp = createSocket('udp4').on('message', () => reached++)
+    await new Promise<void>((ready) => udp.bind(0, '127.0.0.1', ready))
+    const tcp = createTcpServer((socket) => {
+      reached++
+      socket.on('error', () => {}).destroy()
+    })
+    await new Promise<void>((ready) => tcp.listen(0, '127.0.0.1', ready))
+    const servers = [
+      { urls: `stun:127.0.0.1:${udp.address().port}` },
+      {
+        urls: `turn:127.0.0.1:${(tcp.address() as AddressInfo).port}?transport=tcp`,
+        username: 'name',
+        credential: 'word',
+      },
+    ]
+    await expect(home.getByRole('heading')).toBeVisible()
+    const attempt = home.evaluate(
+      async ({ iceServers, inFrame }) => {
+        const frame = document.body.appendChild(document.createElement('iframe'))
+        const scope = inFrame ? (frame.contentWindow as Window & typeof globalThis) : globalThis
+        const peer = new scope.RTCPeerConnection({ iceServers })
+        peer.createDataChannel('data')
+        await peer.setLocalDescription(await peer.createOffer())
+      },
+      { iceServers: servers, inFrame: from === 'frame' },
+    )
+    if (from === 'frame') await attempt.catch(() => {})
+    else await attempt
+    await new Promise((done) => setTimeout(done, 3000))
+    udp.close()
+    tcp.close()
+    expect(reached).toBe(0)
+  })
+}
 
 test('pages carry the content policy and unknown files are refused', async ({ app, home }) => {
   await expect(home).toHaveTitle(product.name)

@@ -5,6 +5,9 @@ const cases: [string[], string][] = [
   [['/home', '/someone/book'], 'a home folder'],
   [['C:', '\\Users\\someone'], 'a home folder'],
   [['C:', '\\\\Users\\\\someone'], 'a home folder'],
+  [['C:', '\\Users\\Émile'], 'a home folder'],
+  [['/home', '/Łukasz/book'], 'a home folder'],
+  [['/Users', '/李雷'], 'a home folder'],
   [['someone', '@mail.test'], 'an email address'],
   [['https://claude.', 'ai/code/session_1'], 'a private session link'],
   [['sk-', 'ant-', 'a'.repeat(20)], 'a key'],
@@ -13,9 +16,10 @@ const cases: [string[], string][] = [
 ]
 
 test.each(cases)('case %# is found with its line, without its value', (parts, kind) => {
-  expect(privateDetails('notes.txt', `first\n${parts.join('')}`)).toEqual([
-    `notes.txt:2 contains ${kind}`,
-  ])
+  const text = `first\n${parts.join('')}`
+  for (const read of [text, Buffer.from(text).toString('latin1')]) {
+    expect(privateDetails('notes.txt', read)).toEqual([`notes.txt:2 contains ${kind}`])
+  }
 })
 
 test.each([

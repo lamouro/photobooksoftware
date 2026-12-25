@@ -7,12 +7,14 @@ import { product } from '../packages/core/src/index.ts'
 import { appFolder, bundleApp } from './bundle-app.ts'
 import { checkContents } from './contents.ts'
 import { copyParts } from './copy-parts.ts'
-import { notices } from './notices.ts'
+import { licenseProblems, lockedPackages, notices } from './notices.ts'
 
 export const unpackedFolder = `dist/${product.name}-win32-x64`
 const extras = 'dist/extras'
 
 export async function packageApp(version: string): Promise<void> {
+  const problems = licenseProblems(lockedPackages())
+  if (problems.length) throw new Error(problems.join('\n'))
   await bundleApp(version)
   copyParts(appFolder)
   mkdirSync(extras, { recursive: true })

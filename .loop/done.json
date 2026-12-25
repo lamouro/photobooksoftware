@@ -173,7 +173,7 @@
    "depends_on": [],
    "strict": false,
    "replaces_tests": [],
-   "status": "todo"
+   "status": "done"
   },
   {
    "id": "T-02",
@@ -202,7 +202,7 @@
    ],
    "strict": false,
    "replaces_tests": [],
-   "status": "todo"
+   "status": "done"
   },
   {
    "id": "T-03",
