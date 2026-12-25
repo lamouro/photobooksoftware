@@ -54,6 +54,6 @@ export const shortcuts: Record<string, Shortcut[]> = {
     { keys: 'Space+drag', does: 'Move the view' },
     { keys: 'W', does: 'Trimmed view' },
     { keys: 'Ctrl+;', does: 'Guides on or off' },
-    { keys: 'Ctrl+\\', does: 'Left panel on or off' },
+    { keys: 'Ctrl+\\', does: 'Photos and layouts on or off' },
   ],
 }

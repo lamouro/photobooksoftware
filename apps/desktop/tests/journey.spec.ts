@@ -24,6 +24,7 @@ import {
   test,
 } from './app.ts'
 import { shootHoliday } from './holiday.ts'
+import { openPageSettings, togglePrecise } from './reach.ts'
 
 const canvas = (page: Page) => page.getByRole('application')
 const placed = (page: Page) => page.getByRole('list', { name: 'On this page' })
@@ -47,7 +48,7 @@ async function saved(
 async function finishBook(page: Page, info: TestInfo): Promise<void> {
   const button = (name: string) => page.getByRole('dialog').getByRole('button', { name })
   const check = page.getByRole('complementary', { name: 'Book check' })
-  await page.getByRole('button', { name: /^\d+ to check$/ }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(check.getByRole('status')).toContainText('to fix before printing')
   await capture(page, 'journey-8-check')
   await check.getByRole('button', { name: 'Show, Page 4' }).click()
@@ -226,8 +227,14 @@ test('a book is made, filled, changed, closed and found again', async ({ started
   expect(used).toHaveLength(5)
   for (const { photoId } of used) expect(again.stored).toContain(photoId)
 
+  await togglePrecise(page)
+  const guides = (checked: boolean) =>
+    page.getByRole('menuitemcheckbox', { name: /^Guides/, checked })
+  await page.getByRole('button', { name: 'View', exact: true }).click()
+  await expect(guides(true)).toBeVisible()
   await home.evaluate(() => window.settings.change({ nudge: 7, showGuides: false }))
-  await expect(page.getByRole('button', { name: /guides/i, pressed: false })).toBeVisible()
+  await expect(guides(false)).toBeVisible()
+  await page.keyboard.press('Escape')
   await placed(page).getByRole('button', { name: /IMG_3/ }).focus()
   await page.keyboard.press('ArrowDown')
   await expect.poll(async () => (await onPage2())?.y).toBeCloseTo((cropped?.y ?? 0) + 7)
@@ -297,6 +304,7 @@ test('a book is drafted from 40 photos, designed, written and exported', async (
   expect(written).toContain('The long way home')
 
   await page.getByRole('button', { name: 'Cover', exact: true }).click()
+  await openPageSettings(page)
   await page.getByRole('complementary').getByLabel('Title', { exact: true }).fill('Summer up north')
   await page.waitForTimeout(500)
   await capture(page, 'made-6-cover')
@@ -326,7 +334,7 @@ test('a book is drafted from 40 photos, designed, written and exported', async (
 
   const button = (name: string) => page.getByRole('dialog').getByRole('button', { name })
   const check = page.getByRole('complementary', { name: 'Book check' })
-  await page.getByRole('button', { name: /^\d+ to check$/ }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(check.getByRole('status')).toContainText('to fix before printing')
   await page.waitForTimeout(1000)
   await capture(page, 'made-9-check')

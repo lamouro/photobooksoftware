@@ -1,8 +1,3 @@
-.warning-count {
-  gap: var(--space-1);
-  font-weight: 400;
-}
-
 .check-warn {
   color: var(--warn);
 }

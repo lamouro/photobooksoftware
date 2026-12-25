@@ -1,4 +1,5 @@
 import { allPages, type Book, type Id, type Photo, type PhotoSource } from '@photobook/core'
+import { scorePhotos } from '@photobook/layouts'
 
 export type Sort = { by: 'taken' | 'name' | 'added' | 'rating'; descending: boolean }
 export type Filters = {
@@ -10,6 +11,7 @@ export type Filters = {
   rating: number
   from: string
   to: string
+  best: boolean
   favorites: boolean
   small: boolean
   blurry: boolean
@@ -27,6 +29,7 @@ export const everything: Filters = {
   rating: 0,
   from: '',
   to: '',
+  best: false,
   favorites: false,
   small: false,
   blurry: false,
@@ -36,6 +39,7 @@ export const everything: Filters = {
 }
 
 const blurryBelow = 0.3
+const bestShare = 1 / 3
 const shortestPrintSide = 200
 const byName = new Intl.Collator('en', { numeric: true }).compare
 
@@ -67,6 +71,14 @@ const sortValue = ({ takenAt, addedAt, rating }: Photo, by: Sort['by']): number 
   if (by === 'rating') return rating
   const date = by === 'taken' ? takenAt : addedAt
   return date ? Date.parse(date) : null
+}
+
+function bestOf(photos: Photo[]): Photo[] {
+  const scores = scorePhotos(photos)
+  const scoreOf = ({ id }: Photo) => scores.get(id) ?? 0
+  return photos
+    .toSorted((a, b) => scoreOf(b) - scoreOf(a))
+    .slice(0, Math.ceil(photos.length * bestShare))
 }
 
 export function selectPhotos(
@@ -110,8 +122,8 @@ export function selectPhotos(
   }
 
   const direction = descending ? -1 : 1
-  return photos
-    .filter(fits)
+  const found = photos.filter(fits)
+  return (filters.best ? bestOf(found) : found)
     .map((photo) => ({ photo, value: sortValue(photo, by) }))
     .toSorted((a, b) => {
       if (by === 'name') return direction * byName(a.photo.name, b.photo.name)

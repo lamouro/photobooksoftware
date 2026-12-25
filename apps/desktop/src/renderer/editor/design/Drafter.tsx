@@ -134,10 +134,10 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
   }
 
   return {
-    button: (pageIds: Id[]) => (
+    button: (pageIds: Id[], words: string = text.button) => (
       <Button disabled={readOnly || Boolean(book.wall)} onClick={() => open(lastPage(pageIds))}>
         <WandSparkles aria-hidden className="icon" />
-        {text.button}
+        {words}
       </Button>
     ),
     screens: (

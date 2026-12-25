@@ -1,0 +1,25 @@
+.page-tools {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--page-tools);
+  gap: var(--space-1);
+  align-items: center;
+  padding-inline: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  container-type: inline-size;
+}
+
+.page-tools hr {
+  align-self: stretch;
+  margin: var(--space-2) var(--space-1);
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+}
+
+@container (width < 56rem) {
+  .page-tools .words {
+    display: none;
+  }
+}

@@ -38,6 +38,7 @@
 - Check a finished PDF against the book’s printer, and place its pages in a book as pictures.
 - An ISBN barcode for the back cover.
 - A finished sample book with 31 free photos, a first-run tour of four tips, a Help window that works offline, and a list of keyboard shortcuts on F1.
+- The editor gives most of the window to the page: photos, layouts, themes, backgrounds and text styles in one row across the top, every page in a column on the left, a few tools above the page, and settings only for what is selected. Click a photo or a layout to use it, or drag it onto a page.
 - Everything works from the keyboard and with Windows contrast themes.
 - A book of 440 pages and 1,000 photos turns pages without waiting and uses less memory.
 - A book moved while it is open can be found again and keeps saving.

@@ -1,0 +1,21 @@
+.flyout {
+  box-sizing: border-box;
+  width: var(--flyout-width);
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline;
+}
+
+.flyout:popover-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}

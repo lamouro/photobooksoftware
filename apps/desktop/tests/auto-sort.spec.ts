@@ -138,8 +138,7 @@ test('the number chosen is kept, pages change with one click, and later pages so
   expect(countsIn(first).slice(1, full + 1)).toEqual(Array.from({ length: full }, () => 2))
 
   await page.getByRole('button', { name: 'Pages 6 and 7', exact: true }).click()
-  await page.getByRole('tab', { name: 'Layouts' }).click()
-  const count = page.getByRole('group', { name: 'Photos on this page' })
+  const count = page.getByRole('group', { name: 'Photos on page 7' })
   await expect(count.getByRole('button', { name: '2 photos', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

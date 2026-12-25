@@ -1,12 +1,16 @@
-import type { LucideIcon } from 'lucide-react'
+import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { type KeyboardEvent, type RefObject, type ToggleEvent, useId } from 'react'
 import { IconButton } from './IconButton.tsx'
 import './Menu.css'
 
-type MenuItem = { name: string; disabled?: boolean; onChoose: () => void }
+export type MenuItem = { name: string; disabled?: boolean; startsGroup?: boolean } & (
+  { onChoose: () => void; checked?: boolean } | { items: MenuItem[] }
+)
 type Props = {
   icon: LucideIcon
   label: string
+  words?: string
+  disabled?: boolean
   items: MenuItem[]
   button?: RefObject<HTMLButtonElement | null>
 }
@@ -26,11 +30,10 @@ const focusFirst = ({ newState, currentTarget }: ToggleEvent<HTMLElement>) => {
   if (newState === 'open') currentTarget.querySelector<HTMLElement>('button:enabled')?.focus()
 }
 
-export function Menu({ icon, label, items, button }: Props) {
-  const id = useId()
+function MenuList({ id, top, items }: { id: string; top: string; items: MenuItem[] }) {
+  const hasChecks = items.some((item) => 'checked' in item)
   return (
     <>
-      <IconButton icon={icon} label={label} popoverTarget={id} aria-haspopup="menu" ref={button} />
       <div
         id={id}
         popover="auto"
@@ -40,20 +43,55 @@ export function Menu({ icon, label, items, button }: Props) {
         onKeyDown={move}
         onToggle={focusFirst}
       >
-        {items.map(({ name, disabled, onChoose }, index) => (
-          <button
-            key={index}
-            type="button"
-            role="menuitem"
-            disabled={disabled}
-            popoverTarget={id}
-            popoverTargetAction="hide"
-            onClick={onChoose}
-          >
-            {name}
-          </button>
-        ))}
+        {items.map((item, index) => {
+          const isParent = 'items' in item
+          const isCheck = 'checked' in item
+          return (
+            <button
+              key={index}
+              type="button"
+              role={isCheck ? 'menuitemcheckbox' : 'menuitem'}
+              aria-checked={isCheck ? item.checked : undefined}
+              aria-haspopup={isParent ? 'menu' : undefined}
+              className={item.startsGroup ? 'starts-group' : undefined}
+              disabled={item.disabled}
+              popoverTarget={isParent ? `${id}-${index}` : top}
+              popoverTargetAction={isParent ? 'show' : 'hide'}
+              onClick={isParent ? undefined : item.onChoose}
+            >
+              {hasChecks && (
+                <Check aria-hidden className={isCheck && item.checked ? 'icon' : 'icon unmarked'} />
+              )}
+              {item.name}
+              {isParent && <ChevronRight aria-hidden className="icon" />}
+            </button>
+          )
+        })}
       </div>
+      {items.map(
+        (item, index) =>
+          'items' in item && (
+            <MenuList key={index} id={`${id}-${index}`} top={top} items={item.items} />
+          ),
+      )}
+    </>
+  )
+}
+
+export function Menu({ icon, label, words, disabled, items, button }: Props) {
+  const id = useId()
+  return (
+    <>
+      <IconButton
+        icon={icon}
+        label={label}
+        words={words}
+        disabled={disabled}
+        popoverTarget={id}
+        aria-haspopup="menu"
+        ref={button}
+      />
+      <MenuList id={id} top={id} items={items} />
     </>
   )
 }

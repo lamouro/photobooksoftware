@@ -14,10 +14,10 @@ type Props = {
   make: () => Scene | null
   sessionId: Id
   shape: number
-  size?: 'strip' | 'card' | 'large'
+  size?: keyof typeof heights
 }
 
-const heights = { strip: 64, card: 120, large: 360 }
+const heights = { strip: 80, page: 80, card: 120, large: 360 }
 
 export function ScenePicture({ make, sessionId, shape, size = 'card' }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)

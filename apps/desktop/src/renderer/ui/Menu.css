@@ -1,4 +1,6 @@
 .menu {
+  max-height: 70vh;
+  overflow-y: auto;
   margin: 0;
   padding: var(--space-1);
   border: 1px solid var(--line);
@@ -13,11 +15,20 @@
     flip-block flip-inline;
 }
 
+.menu + .menu {
+  position-area: right span-bottom;
+  position-try-fallbacks: flip-inline, flip-block;
+}
+
 .menu:popover-open {
   display: grid;
 }
 
 .menu button {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
   height: var(--control-height);
   padding: 0 var(--space-3);
   border: 0;
@@ -27,6 +38,29 @@
   font: inherit;
   text-align: start;
   white-space: nowrap;
+}
+
+.menu .icon {
+  margin-inline-end: calc(var(--space-1) * -1);
+}
+
+.menu .icon:last-child {
+  margin-inline-start: auto;
+}
+
+.menu .unmarked {
+  visibility: hidden;
+}
+
+.menu .starts-group {
+  margin-top: calc(var(--space-2) + 1px);
+}
+
+.menu .starts-group::before {
+  position: absolute;
+  inset: calc(var(--space-1) * -1 - 1px) 0 auto;
+  border-top: 1px solid var(--line);
+  content: '';
 }
 
 .menu button:hover:enabled {

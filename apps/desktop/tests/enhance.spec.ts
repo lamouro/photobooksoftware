@@ -25,10 +25,11 @@ test('FRM-9 and SMA-3: Enhance shows before and after, changes the page and undo
   desk,
 }) => {
   const { page } = await desk.open(placed(true))
+  await click(page, -500, 150)
+  await expect(page.getByRole('button', { name: 'Enhance photo' })).toBeVisible()
   const spot = await at(page, -500, 110)
   const shade = async () =>
     (await page.screenshot({ clip: { ...spot, width: 8, height: 8 } })).toString('base64')
-  await click(page, -500, 150)
   const before = await shade()
   await page.screenshot({ path: 'dist/screens/editor-enhance-off-light.png' })
   await page.getByRole('button', { name: 'Enhance photo' }).click()

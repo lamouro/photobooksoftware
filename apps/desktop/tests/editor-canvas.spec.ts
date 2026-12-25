@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
 import { at, drag, frameOn, objects, test } from './editor/desk.ts'
+import { choose } from './reach.ts'
 
 const black = { space: 'rgb' as const, r: 0, g: 0, b: 0 }
 
@@ -30,6 +31,7 @@ test('guides stay within half a pixel of the page from 10 to 800%', async ({ des
       ],
     })),
   )
+  await choose(page, 'View', /^Guides/)
   const canvas = page.getByRole('application')
   const box = (await canvas.boundingBox())!
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }

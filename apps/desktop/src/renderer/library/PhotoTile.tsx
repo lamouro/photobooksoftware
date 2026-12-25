@@ -2,8 +2,10 @@ import { FileQuestion, Heart, Star } from 'lucide-react'
 import { type DragEvent, memo, type MouseEvent } from 'react'
 import type { Id, Photo } from '@photobook/core'
 import { photoAddress } from '../book/address.ts'
+import { placed } from '../editor/text/elements.ts'
 import { text } from '../text.ts'
 import { isTooSmall } from './select.ts'
+import type { Place } from './place-photos.ts'
 
 export type TileActions = {
   onPick: (id: Id, event: MouseEvent) => void
@@ -11,17 +13,18 @@ export type TileActions = {
   onDrag: (id: Id, event: DragEvent) => void
   onShowUse: (id: Id) => void
 }
-type Props = TileActions & {
-  photo: Photo
-  position: number
-  total: number
-  sessionId: Id
-  uses: number
-  selected: boolean
-  active: boolean
-  missing: boolean
-  changed: boolean
-}
+type Props = TileActions &
+  Place & {
+    photo: Photo
+    position: number
+    total: number
+    sessionId: Id
+    uses: number
+    selected: boolean
+    active: boolean
+    missing: boolean
+    changed: boolean
+  }
 
 export const tileId = (id: Id) => `photo-${id}`
 
@@ -39,6 +42,7 @@ export const PhotoTile = memo(function PhotoTile(props: Props) {
   const { photo, sessionId, uses, selected, active, missing, onPick, onOpen, onDrag, onShowUse } =
     props
   const { id, name, favorite, rating } = photo
+  const { x, y, width, height } = props
   const [mark] = marksOf(props)
   const label = [
     name,
@@ -49,6 +53,7 @@ export const PhotoTile = memo(function PhotoTile(props: Props) {
   ].join(', ')
   return (
     <div
+      ref={placed({ left: x, top: y, width, height })}
       id={tileId(id)}
       role="option"
       tabIndex={-1}
@@ -88,9 +93,9 @@ export const PhotoTile = memo(function PhotoTile(props: Props) {
         </span>
       )}
       {mark && (
-        <span className="photo-mark">
+        <span className="photo-mark" title={mark}>
           {missing && <FileQuestion aria-hidden className="photo-icon" />}
-          {mark}
+          <span>{mark}</span>
         </span>
       )}
     </div>

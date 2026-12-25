@@ -1,0 +1,23 @@
+.start-card {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-3);
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.start-card > * {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.start-card > div {
+  display: flex;
+  gap: var(--space-2);
+  pointer-events: auto;
+}

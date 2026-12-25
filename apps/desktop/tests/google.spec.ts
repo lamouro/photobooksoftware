@@ -15,6 +15,7 @@ import {
   test as base,
 } from './app.ts'
 import { client, type Picked, startStandIn } from './google/stand-in.ts'
+import { toggleFlyout } from './reach.ts'
 
 declare global {
   interface Window {
@@ -328,6 +329,7 @@ test('a Google download in two zip files keeps albums and dates', async ({ start
   ]
   await dropFiles(book, book.getByRole('region', { name: 'Photos' }), zips)
   await expect(book.getByText('3 added, 1 already here, 1 couldn’t be read')).toBeVisible()
+  await toggleFlyout(book, 'Albums')
   await expect(book.getByRole('button', { name: /^Summer\s*2$/ })).toBeVisible()
   await expect(book.getByRole('button', { name: /^Winter\s*1$/ })).toBeVisible()
   await capture(book, 'google-download-added')
@@ -339,7 +341,7 @@ test('a Google download in two zip files keeps albums and dates', async ({ start
     sourceKind: 'google',
   })
   await answerDialogs(app, [zips[0] ?? ''])
-  await book.getByRole('button', { name: 'Add photos' }).click()
+  await book.getByRole('button', { name: 'Add photos', exact: true }).click()
   await expect(book.getByText('3 already here')).toBeVisible()
   expect(readdirSync(info.outputPath('data', 'Unpacked'))).toEqual([])
 })

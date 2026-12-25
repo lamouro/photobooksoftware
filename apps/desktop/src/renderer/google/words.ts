@@ -115,6 +115,7 @@ export const words = {
   pasted,
   stages,
   add: 'Add from Google Photos',
+  short: 'Google Photos',
   title: 'Set up Google Photos',
   about:
     'Google lets an app receive photos only with a key, which is free and made once. It then gives the app only the photos you pick, never your whole library.',

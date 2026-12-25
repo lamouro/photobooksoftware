@@ -1,49 +1,43 @@
 import {
-  type Book,
   changeGuides,
   clearGuides,
   type Command,
   type Grid,
-  type Spread,
   startingGuides,
   writeMeasure,
 } from '@photobook/core'
-import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { CoverPanel } from './design/CoverPanel.tsx'
+import { type Desk, sliding } from './design/desk.ts'
 import { MeasureField } from './MeasureField.tsx'
 import { Section } from './Section.tsx'
-import type { EditorSettings } from './settings.ts'
+import { PageSettings } from './pages/PageSettings.tsx'
 import { text } from './text.ts'
+import { BookPanel } from './text/BookPanel.tsx'
+import { words } from './text/words.ts'
 import { Button } from '../ui/Button.tsx'
+import { IconButton } from '../ui/IconButton.tsx'
 import { Field } from '../ui/Field.tsx'
 import { Switch } from '../ui/Switch.tsx'
 
 type Props = {
-  book: Book
-  spread: Spread
-  settings: EditorSettings
+  desk: Desk
   precise: boolean
   guidesForAll: boolean
   onGuidesForAll: (forAll: boolean) => void
-  onChange: (commands: Command[], slide?: string) => void
   onMeasurements: () => void
-  children: ReactNode
+  onClose: () => void
 }
 
-export function PagePanel({
-  book,
-  spread,
-  settings: { units },
-  precise,
-  guidesForAll,
-  onGuidesForAll,
-  onChange,
-  onMeasurements,
-  children,
-}: Props) {
+export function PagePanel(props: Props) {
+  const { desk, precise, guidesForAll, onGuidesForAll, onMeasurements, onClose } = props
+  const { book, spread, units, commit } = desk
   const { locked, grid } = book.guides ?? startingGuides
   const { width, height } = book.spec.trim
+  const change = (commands: Command[], slide?: string) =>
+    commit(commands, text.steps.guide, slide ? sliding(slide) : {})
   const setGrid = (values: Partial<Grid>) =>
-    onChange([changeGuides(book, { grid: { ...grid, ...values } })], 'grid')
+    change([changeGuides(book, { grid: { ...grid, ...values } })], 'grid')
   const count = (key: 'columns' | 'rows') => (
     <Field
       type="number"
@@ -58,14 +52,29 @@ export function PagePanel({
   )
   return (
     <>
-      <Section title={text.page}>
-        <p className="hint">{text.pageHint}</p>
-        <p>
-          {text.trimSize}: {writeMeasure(width, units)} × {writeMeasure(height, units)}
-        </p>
-        <Button onClick={onMeasurements}>{text.measurements}</Button>
-      </Section>
-      {children}
+      <header className="panel-head">
+        <h2>{text.pageSettings}</h2>
+        <IconButton icon={X} label={text.close} onClick={onClose} />
+      </header>
+      {desk.spreadIndex < 0 ? (
+        <CoverPanel desk={desk} onMeasure={onMeasurements} />
+      ) : (
+        <>
+          <Section title={text.page}>
+            <p>
+              {text.trimSize}: {writeMeasure(width, units)} × {writeMeasure(height, units)}
+            </p>
+            <Button onClick={onMeasurements}>{text.measurements}</Button>
+          </Section>
+          <PageSettings desk={desk} />
+          <BookPanel
+            book={book}
+            onChange={(values, slide) =>
+              commit([{ type: 'changeBook', values }], words.steps.book, sliding(`book ${slide}`))
+            }
+          />
+        </>
+      )}
       {precise && (
         <>
           <Section title={text.guideSettings}>
@@ -74,9 +83,9 @@ export function PagePanel({
             <Switch
               label={text.lockGuides}
               checked={locked}
-              onChange={(isLocked) => onChange([changeGuides(book, { locked: isLocked })])}
+              onChange={(isLocked) => change([changeGuides(book, { locked: isLocked })])}
             />
-            <Button disabled={locked} onClick={() => onChange(clearGuides(book, spread))}>
+            <Button disabled={locked} onClick={() => change(clearGuides(book, spread))}>
               {text.clearGuides}
             </Button>
           </Section>

@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { bookOf, test } from './editor/desk.ts'
+import { openPageSettings } from './reach.ts'
 
 test('a new book takes three choices and opens within two seconds', async ({ desk }) => {
   const { page } = desk
@@ -70,6 +71,7 @@ test('printer measurements are entered, kept in a profile and copied into the bo
     enteredFor: { pages: 20, paper: 'standard' },
   })
   expect(profile.spineWidth).toBeCloseTo((6 * 72) / 25.4)
+  await openPageSettings(page)
   await page.getByRole('button', { name: 'Printer measurements' }).click()
   await expect(page.getByText('Entered for 20 pages on Standard paper.')).toBeVisible()
 })

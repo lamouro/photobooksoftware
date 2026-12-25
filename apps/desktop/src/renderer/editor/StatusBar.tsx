@@ -16,15 +16,10 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  Maximize,
-  RectangleVertical,
-  Ruler,
-  Scissors,
   TriangleAlert,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import type { Cropping } from './Canvas.tsx'
 import { type Live, usePreview } from './preview.ts'
 import { text } from './text.ts'
@@ -38,14 +33,8 @@ type Props = {
   view: View
   live: Live
   cropping: Cropping | null
-  guidesShown: boolean
-  trimmed: boolean
-  more: ReactNode
   onTurn: (by: 1 | -1) => void
   onScale: (scale: number) => void
-  onFit: (what: 'spread' | 'page') => void
-  onGuides: () => void
-  onTrimmed: () => void
 }
 
 function worstQuality(book: Book, spread: Spread, cropping: Cropping | null) {
@@ -89,26 +78,7 @@ export function StatusBar(props: Props) {
         <QualityIcon aria-hidden className="icon" />
         {low ? text.lowQuality(low) : text.noWarnings}
       </output>
-      {props.more}
       <span className="space" />
-      <IconButton
-        icon={Ruler}
-        label={text.guides}
-        aria-pressed={props.guidesShown}
-        onClick={props.onGuides}
-      />
-      <IconButton
-        icon={Scissors}
-        label={text.trimmed}
-        aria-pressed={props.trimmed}
-        onClick={props.onTrimmed}
-      />
-      <IconButton
-        icon={RectangleVertical}
-        label={text.fitPage}
-        onClick={() => props.onFit('page')}
-      />
-      <IconButton icon={Maximize} label={text.fitSpread} onClick={() => props.onFit('spread')} />
       <IconButton
         icon={ZoomOut}
         label={text.zoomOut}

@@ -1,6 +1,5 @@
 export const helpText = {
   title: 'Help',
-  menu: 'Help (F1)',
   open: 'Open help',
   shortcuts: 'Keyboard shortcuts',
   shortcutsKey: 'Keyboard shortcuts (F1)',
@@ -12,12 +11,15 @@ export const helpText = {
   end: 'End the tour',
   finish: 'Finish the tour',
   tips: [
-    { button: 'Add photos', words: 'Start here. Add your photos, then drag one onto the page.' },
+    {
+      button: 'Add photos',
+      words: 'Start here. Add your photos, then click one to put it on the page.',
+    },
     {
       button: 'Auto-sort',
       words: 'Or let the app sort all of them into pages. One undo takes it back.',
     },
-    { button: 'Layouts', words: 'Pick another arrangement for the open page here.' },
+    { button: 'Layouts', words: 'Click an arrangement here to use it on the open page.' },
     { button: 'Export', words: 'When the book is finished, make the files for a printer here.' },
   ],
 }

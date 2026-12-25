@@ -32,7 +32,7 @@ test('a strip of 200 pages scrolls smoothly and shows finished pictures', async 
     let last = performance.now()
     const steps = 180
     for (let step = 1; step <= steps; step += 1) {
-      element.scrollLeft = ((element.scrollWidth - element.clientWidth) * step) / steps
+      element.scrollTop = ((element.scrollHeight - element.clientHeight) * step) / steps
       await new Promise(requestAnimationFrame)
       const now = performance.now()
       times.push(now - last)

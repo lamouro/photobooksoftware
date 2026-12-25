@@ -4,7 +4,12 @@
 }
 
 .scene-strip {
-  height: var(--strip-height);
+  height: var(--picture-height);
+}
+
+.scene-page {
+  width: 100%;
+  height: auto;
 }
 
 .scene-card,

@@ -4,6 +4,7 @@ import type { Book } from '@photobook/core'
 import { BookFile } from '../src/main/books/book-file.ts'
 import { answerDialogs, bookPath, capture, newWindow, test } from './app.ts'
 import { shootHoliday } from './holiday.ts'
+import { toggleFlyout, openPageSettings } from './reach.ts'
 
 const readBook = (path: string): Book => {
   const file = BookFile.open(path, true)
@@ -63,10 +64,11 @@ test('the panels change a drafted book', async ({ started }, info) => {
     await page.getByLabel('Layouts for').selectOption('Both pages')
     await picture('spread-layouts')
     await page.getByLabel('Layouts for').selectOption('Page 6')
+    await toggleFlyout(page, 'Spacing')
     const spaced = await change((window) => window.getByLabel('Margin', { exact: true }).fill('72'))
+    await page.keyboard.press('Escape')
     expect(spaced.pages[5]?.spacing?.margin).toBe(72)
-    await page.getByRole('button', { name: 'More layout actions' }).click()
-    await page.getByRole('menuitem', { name: 'Save this page as a layout' }).click()
+    await page.getByRole('button', { name: 'Save this page as a layout' }).click()
     await page.getByRole('dialog').getByLabel('Name').fill('Wide edges')
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     const own = page.getByRole('region', { name: 'My layouts' })
@@ -89,6 +91,7 @@ test('the panels change a drafted book', async ({ started }, info) => {
     )
     expect(dark.theme?.name).toBe('Night Drive')
     await picture('night-drive')
+    await toggleFlyout(page, 'Colors')
     const recolored = await change((window) =>
       window.getByRole('button', { name: 'Colors of Coastline' }).click(),
     )
@@ -112,6 +115,7 @@ test('the panels change a drafted book', async ({ started }, info) => {
         .click(),
     )
     expect(photo.pages[6]?.background?.kind).toBe('photo')
+    await toggleFlyout(page, 'Photo options')
     await change((window) => window.getByLabel('Fade').fill('0.6'))
     await picture('photo-background')
   })
@@ -122,6 +126,7 @@ test('the panels change a drafted book', async ({ started }, info) => {
       await page.getByRole('button', { name: 'Change pages' }).click()
       await page.getByRole('menuitem', { name, exact: true }).click()
     }
+    await openPageSettings(page)
     await page.getByRole('switch', { name: 'Show page numbers' }).check()
     await page.getByLabel('Shows').selectOption('Chapter name')
     await page.getByRole('switch', { name: 'Lock page 6' }).check()
@@ -134,7 +139,7 @@ test('the panels change a drafted book', async ({ started }, info) => {
     await strip
       .getByRole('button', { name: 'Pages 6 and 7' })
       .dragTo(strip.getByRole('button', { name: 'Pages 2 and 3' }), {
-        targetPosition: { x: 4, y: 30 },
+        targetPosition: { x: 4, y: 4 },
       })
     const moved = await change(() => Promise.resolve())
     expect(moved.pages[1]?.id).toBe(before.pages[5]?.id)

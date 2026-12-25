@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { shortcuts } from '../src/renderer/help/shortcuts.ts'
 import { helpText } from '../src/renderer/help/text.ts'
 import { capture, newWindow, test } from './app.ts'
+import { choose } from './reach.ts'
 
 test('every shortcut in the list works', async ({ started: { app, home } }) => {
   test.setTimeout(180_000)
@@ -26,16 +27,23 @@ test('every shortcut in the list works', async ({ started: { app, home } }) => {
     await expect.poll(() => at(index)).toBe('true')
   }
   const lastStep = async () => {
-    await page.getByRole('button', { name: 'History' }).click()
-    const name = await page.getByRole('menuitem').first().textContent()
+    await choose(page, 'More', 'History')
+    const name = await page.getByRole('menu').last().getByRole('menuitem').first().textContent()
     await keyboard.press('Escape')
+    await keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
     return name ?? ''
   }
   const does = async (step: string, keys: string) => {
     await keyboard.press(keys)
     expect(await lastStep()).toContain(step)
   }
-  const pressed = (name: string) => page.getByRole('button', { name }).getAttribute('aria-pressed')
+  const pressed = async (name: string) => {
+    await page.getByRole('button', { name: 'View', exact: true }).click()
+    const isOn = await page.getByRole('menuitemcheckbox', { name }).getAttribute('aria-checked')
+    await keyboard.press('Escape')
+    return isOn
+  }
   const turns = async (name: string, keys: string) => {
     const before = await pressed(name)
     await keyboard.press(keys)
@@ -56,7 +64,11 @@ test('every shortcut in the list works', async ({ started: { app, home } }) => {
     await keyboard.press('Escape')
     await undo(3)
   }
-  const firstPhoto = () => page.getByRole('option', { name: /jpg/ }).first().click()
+  const firstPhoto = () =>
+    page
+      .getByRole('option', { name: /jpg/ })
+      .first()
+      .click({ modifiers: ['Control'] })
 
   const works: Record<string, () => Promise<unknown>> = {
     'Ctrl+N': async () => {
@@ -283,7 +295,7 @@ test('every shortcut in the list works', async ({ started: { app, home } }) => {
     W: () => turns('Trimmed view (W)', 'w'),
     'Ctrl+;': () => turns('Guides (Ctrl+;)', 'Control+;'),
     'Ctrl+\\': async () => {
-      const panel = page.getByRole('complementary', { name: 'Photos and layouts' })
+      const panel = page.getByRole('tabpanel', { name: 'Photos' })
       await keyboard.press('Control+\\')
       await expect(panel).toHaveCount(0)
       await keyboard.press('Control+\\')

@@ -208,11 +208,7 @@ export function AiTools(props: Props) {
         <Switch label={words.startOver} checked={startOver} onChange={setStartOver} />
       )}
       <div className="ai-row">
-        <Button
-          kind="primary"
-          disabled={!plan || Boolean(blocked) || isRunning}
-          onClick={sending.ask}
-        >
+        <Button disabled={!plan || Boolean(blocked) || isRunning} onClick={sending.ask}>
           {words.suggest}
         </Button>
         <Button kind="quiet" onClick={() => setSettingUp(true)}>

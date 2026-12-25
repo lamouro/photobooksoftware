@@ -1,44 +1,33 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef } from 'react'
+import { type PointerEvent, type ReactNode, useEffect, useRef } from 'react'
 import './Panel.css'
 
-type Props = { label: string; resizeLabel: string; children: ReactNode }
+type Props = { isTall: boolean; children: ReactNode }
 
-const widest = 0.6
-const steps: Record<string, number> = { ArrowLeft: -16, ArrowRight: 16 }
+const tallest = 0.6
 
-export function Panel({ label, resizeLabel, children }: Props) {
-  const panel = useRef<HTMLElement>(null)
+export function Panel({ isTall, children }: Props) {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const height = isTall ? 'min(var(--tall-strip), 40vh)' : 'var(--strip-height)'
+    panel.current?.style.setProperty('height', height)
+  }, [isTall])
 
-  function resize(width: number) {
-    panel.current?.style.setProperty(
-      'width',
-      `${Math.min(width, document.documentElement.clientWidth * widest)}px`,
-    )
-  }
-
-  function drag(event: PointerEvent) {
-    if (!panel.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-    resize(event.clientX - panel.current.getBoundingClientRect().left)
-  }
-
-  function press(event: KeyboardEvent) {
-    const step = steps[event.key]
-    if (step && panel.current) resize(panel.current.getBoundingClientRect().width + step)
+  function drag({ clientY, currentTarget, pointerId }: PointerEvent) {
+    if (!panel.current || !currentTarget.hasPointerCapture(pointerId)) return
+    const height = clientY - panel.current.getBoundingClientRect().top
+    const most = document.documentElement.clientHeight * tallest
+    panel.current.style.setProperty('height', `${Math.min(height, most)}px`)
   }
 
   return (
-    <>
-      <aside ref={panel} className="panel" aria-label={label}>
-        {children}
-      </aside>
-      <button
-        type="button"
+    <div ref={panel} className="panel">
+      {children}
+      <div
+        aria-hidden
         className="panel-edge"
-        aria-label={resizeLabel}
         onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
         onPointerMove={drag}
-        onKeyDown={press}
       />
-    </>
+    </div>
   )
 }

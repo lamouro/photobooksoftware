@@ -42,7 +42,7 @@ await expect(page.getByRole('list', { name: 'On this page' }).getByRole('button'
 await expect(page).toHaveTitle('Installed – Saved', slow)
 await capture(page, 'installed-1-photo')
 
-await page.getByRole('button', { name: /^\d+ to check$/ }).click()
+await page.getByRole('button', { name: 'Check', exact: true }).click()
 await page
   .getByRole('complementary', { name: 'Book check' })
   .getByRole('button', { name: /^Enter new size/ })
