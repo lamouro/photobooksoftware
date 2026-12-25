@@ -1,10 +1,11 @@
+import { writeFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { type Book, isBook } from '@photobook/core'
 import photos from '../sample/photos.json' with { type: 'json' }
 import { BookFile } from '../src/main/books/book-file.ts'
 import { pages } from '../src/renderer/help/pages.ts'
 import { helpText } from '../src/renderer/help/text.ts'
-import { bookPath, capture, makeInWindow, newWindow, start, test } from './app.ts'
+import { bookPath, capture, dropFiles, makeInWindow, newWindow, start, test } from './app.ts'
 
 const slow = { timeout: 30_000 }
 const title = 'A year outside'
@@ -66,18 +67,41 @@ const namesOn = (page: Page) =>
       .map((name) => name.replace(/ \([^)]*\)$/, '').trim()),
   )
 
-test('every button and menu named in Help is in the app', async ({ started }) => {
-  test.setTimeout(120_000)
-  const { home } = started
+test('every button and menu named in Help is in the app', async ({ started }, info) => {
+  test.setTimeout(180_000)
+  const { app, home } = started
   const found = new Set<string>()
   const read = async (page: Page) => {
     for (const name of await namesOn(page)) found.add(name)
+  }
+  const readLinking = async (book: Page) => {
+    await book.getByRole('button', { name: /^Next pages/ }).click()
+    await book.keyboard.press('t')
+    await book.keyboard.insertText('A long day by the water. '.repeat(200))
+    await expect(book.getByText('This text is longer than its box.')).toBeVisible()
+    await read(book)
+    await book.getByRole('button', { name: 'Continue on the next page' }).click()
+    await book.keyboard.press('Escape')
+    await book
+      .getByRole('list', { name: 'On this page' })
+      .getByRole('button', { name: /^Text/ })
+      .last()
+      .focus()
+    await read(book)
+    await book.getByRole('button', { name: 'Start separate text here' }).click()
+    await book.keyboard.press('t')
+    await book.keyboard.insertText('Another day.')
+    await book.keyboard.press('Escape')
+    await book.keyboard.press('Control+a')
+    await expect(book.getByRole('button', { name: 'Link boxes' })).toBeVisible()
+    await read(book)
   }
   await expect(home.getByRole('button', { name: 'Try the sample book' })).toBeVisible()
   await read(home)
   await home.getByRole('link', { name: 'Settings' }).click()
   await read(home)
   await home.getByRole('button', { name: 'AI', exact: true }).click()
+  await expect(home.getByRole('button', { name: 'Paste key' })).toBeVisible()
   await read(home)
   await home.getByRole('link', { name: 'Home' }).click()
   await home.getByRole('button', { name: 'New book' }).first().click()
@@ -119,6 +143,36 @@ test('every button and menu named in Help is in the app', async ({ started }) =>
   await page.getByRole('dialog').getByRole('button', { name: 'Export' }).click()
   await expect(page.getByRole('button', { name: 'What next' })).toBeVisible(slow)
   await read(page)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await read(page)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Add from a phone' }).first().click()
+  await read(page)
+  await page.getByRole('button', { name: 'Show the code' }).click()
+  await read(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  const story = info.outputPath('story.txt')
+  writeFileSync(story, 'Once upon a time.')
+  await dropFiles(page, page.getByRole('application'), [story])
+  await expect(page.getByRole('button', { name: 'Add to book' })).toBeVisible()
+  await read(page)
+  for (const kind of [/^Medium notebook/, /^Wall art/]) {
+    await home.getByRole('button', { name: 'New book' }).first().click()
+    await home.getByRole('radio', { name: kind }).check()
+    await read(home)
+    const other = await newWindow(app, () =>
+      home.getByRole('button', { name: 'Create book' }).click(),
+    )
+    await expect(other.getByRole('application')).toBeVisible()
+    await other.keyboard.press('Escape')
+    await read(other)
+    if (await other.getByRole('button', { name: /^Next pages/ }).isEnabled()) {
+      await readLinking(other)
+    }
+    await other.keyboard.press('Control+e')
+    await read(other)
+  }
   const quoted = JSON.stringify(pages).matchAll(/\*([^*]+)\*/g)
   const names = [...new Set([...quoted].map(([, name]) => name))]
   expect(names.length).toBeGreaterThan(40)

@@ -44,6 +44,20 @@ test('every shortcut in the list works', async ({ started: { app, home } }) => {
     await expect.poll(() => pressed(name)).toBe(before)
   }
 
+  const styled = async (name: string, keys: string) => {
+    const look = button(new RegExp(`^${name} \\(`))
+    await canvas.focus()
+    await keyboard.press('t')
+    await keyboard.insertText('Words')
+    await keyboard.press('Control+a')
+    await expect(look).toHaveAttribute('aria-pressed', 'false')
+    await keyboard.press(keys)
+    await expect(look).toHaveAttribute('aria-pressed', 'true')
+    await keyboard.press('Escape')
+    await undo(3)
+  }
+  const firstPhoto = () => page.getByRole('option', { name: /jpg/ }).first().click()
+
   const works: Record<string, () => Promise<unknown>> = {
     'Ctrl+N': async () => {
       await keyboard.press('Control+n')
@@ -147,6 +161,45 @@ test('every shortcut in the list works', async ({ started: { app, home } }) => {
       await expect(button('Accept crop')).toBeVisible()
       await keyboard.press('Escape')
       await expect(button('Accept crop')).toHaveCount(0)
+    },
+    'Ctrl+B': () => styled('Bold', 'Control+b'),
+    'Ctrl+I': () => styled('Italic', 'Control+i'),
+    'Ctrl+U': () => styled('Underline', 'Control+u'),
+    'Shift+Enter': async () => {
+      await canvas.focus()
+      await keyboard.press('t')
+      await keyboard.insertText('One')
+      await keyboard.press('Shift+Enter')
+      await keyboard.insertText('two')
+      await keyboard.press('Escape')
+      const story = await page.evaluate(async () => {
+        const { book } = (await window.books.current())!
+        return Object.values(book.stories).at(-1)
+      })
+      expect(story?.paragraphs).toHaveLength(1)
+      await undo(2)
+    },
+    Space: async () => {
+      await firstPhoto()
+      await keyboard.press('Space')
+      await expect(dialog.getByRole('button', { name: 'Next photo' })).toBeVisible()
+      await keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+    },
+    F: async () => {
+      await firstPhoto()
+      await does('Favorite', 'f')
+      await undo()
+    },
+    X: async () => {
+      await firstPhoto()
+      await does('Hide', 'x')
+      await undo()
+    },
+    '0 to 5': async () => {
+      await firstPhoto()
+      await does('Rating', '4')
+      await undo()
     },
     Arrows: async () => {
       await select()

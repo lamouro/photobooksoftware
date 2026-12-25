@@ -41,6 +41,22 @@ export const pages: HelpPage[] = [
     ],
   },
   {
+    id: 'phone',
+    title: 'Photos from a phone',
+    about:
+      'Photos go straight from the phone to this PC over your home Wi-Fi, not over the internet.',
+    steps: [
+      'Put the phone on the same Wi-Fi as this PC.',
+      'In the *Photos* tab, press *Add from a phone*, then *Show the code*.',
+      'Point the phone’s camera at the code, tap the link and choose photos.',
+      'Keep the page open on the phone until they are copied, then close the window here.',
+    ],
+    notes: [
+      'Windows may ask whether the app may use the network. Tick private networks only and allow it.',
+      'Each code works for one phone. For another phone, press *New code*.',
+    ],
+  },
+  {
     id: 'google',
     title: 'Google Photos',
     about: google.about,
@@ -108,6 +124,32 @@ export const pages: HelpPage[] = [
     ],
   },
   {
+    id: 'long-text',
+    title: 'Long text',
+    about: 'A long text runs through as many boxes and pages as it needs.',
+    steps: [
+      'Choose *Import text…* in the *File* menu and pick a Word, RTF or text file. You can also drop the file on the window.',
+      'Read what will stay behind, then press *Add to book*. The text starts on the next blank page.',
+      'Change words anywhere. The pages after them follow.',
+    ],
+    notes: [
+      'When a text is longer than its box, press *Continue on the next page* or *Add pages until the text fits*.',
+      'To make one text run through two boxes, select both and press *Link boxes*. *Start separate text here* takes them apart.',
+      'For a novel or a family history, choose one of the trade books when you start.',
+    ],
+  },
+  {
+    id: 'kinds',
+    title: 'Other formats',
+    about: 'Magazines, notebooks and wall art are at the end of the sizes when you press *New book*.',
+    steps: [
+      'For a magazine, choose *Magazine, 8.5 × 11 in*. Its title, issue number and date go on the cover, and the covers are printed inside too.',
+      'For a notebook or planner, choose one of the notebooks. In the book, choose lines, dots, a grid, weeks or days under *Every page is*. A planner can start on any day.',
+      'For a canvas or a poster, choose *Wall art* and type a size. In the book, choose what the sides show under *Edge style*.',
+    ],
+    notes: ['A book keeps its kind, so choose it before you start.'],
+  },
+  {
     id: 'look',
     title: 'Look and cover',
     about: 'A theme sets the colors, fonts and frames of the whole book.',
@@ -118,6 +160,7 @@ export const pages: HelpPage[] = [
     ],
     notes: [
       'The width of the spine follows the number of pages. Books under 0.25 in thick have no room for words there.',
+      'If you own an ISBN, type it in the panel on the right and press *Add barcode*. It goes on the back.',
     ],
   },
   {
@@ -130,7 +173,10 @@ export const pages: HelpPage[] = [
       'Press *Show* beside a line to see the place.',
       'Fix it, or press *Keep it* when you want it that way.',
     ],
-    notes: ['*Preview* shows the book as it will be cut, without guides.'],
+    notes: [
+      '*Preview* shows the book as it will be cut, without guides.',
+      'To check a PDF from another app against this book, choose *Check a PDF* in the *File* menu. You can also place its pages in the book as pictures.',
+    ],
   },
   {
     id: 'measurements',
@@ -183,6 +229,17 @@ export const pages: HelpPage[] = [
     ],
   },
   {
+    id: 'share',
+    title: 'Share it on a screen',
+    about: 'The same book can also be an e-book, a small PDF or a set of pictures.',
+    steps: [
+      'Press *Export*.',
+      'Choose *E-book* for an EPUB file whose pages look like the book, *Share or proof* for one smaller PDF, or *Pictures* for a JPG or PNG of each page.',
+      'Press *Export* again, then *Show files*.',
+    ],
+    notes: ['Wall art has *Print as wall art* there instead of a book printer.'],
+  },
+  {
     id: 'illustrator',
     title: 'Go on in Illustrator',
     about: 'You get a folder with a PDF, the photos and a script that builds the pages.',
@@ -199,7 +256,7 @@ export const pages: HelpPage[] = [
     id: 'writing',
     title: 'Get help with writing',
     about:
-      'Claude can suggest captions, titles and an intro. It needs a key of your own, and Anthropic bills you for what you use.',
+      'Claude can suggest captions, titles and an intro. It needs a key of your own, and Anthropic bills you for what you use. A model on your own PC can do it too.',
     pictured: [
       {
         title: 'Open the key page',
@@ -224,6 +281,7 @@ export const pages: HelpPage[] = [
     ],
     notes: [
       'Then open the *Writing help* tab in a book. It tells you what is sent and what it costs before anything leaves your PC.',
+      'To use no key and send nothing, install the free app Ollama. Then choose “A model on this PC, with Ollama” under *Suggestions come from*, and pick a model.',
     ],
   },
   {

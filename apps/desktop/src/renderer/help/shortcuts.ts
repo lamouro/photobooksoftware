@@ -21,6 +21,18 @@ export const shortcuts: Record<string, Shortcut[]> = {
     { keys: 'Ctrl+F', does: 'Find and replace' },
     { keys: 'Esc', does: 'Leave a crop, words or a group' },
   ],
+  Words: [
+    { keys: 'Ctrl+B', does: 'Bold' },
+    { keys: 'Ctrl+I', does: 'Italic' },
+    { keys: 'Ctrl+U', does: 'Underline' },
+    { keys: 'Shift+Enter', does: 'New line in the same paragraph' },
+  ],
+  Photos: [
+    { keys: 'Space', does: 'Look at a photo up close' },
+    { keys: 'F', does: 'Favorite' },
+    { keys: 'X', does: 'Hide or show' },
+    { keys: '0 to 5', does: 'Give stars' },
+  ],
   Arranging: [
     { keys: 'Arrows', does: 'Move one step' },
     { keys: 'Shift+Arrows', does: 'Move ten steps' },
