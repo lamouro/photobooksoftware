@@ -1,0 +1,60 @@
+{
+ "findings": [
+  {
+   "title": "Saving the printer dialog without new numbers, for example after switching crop marks, marks an out-of-date spine and cover as measured for the new paper or page count, so the wrong cover can be exported",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/PrinterDialog.tsx",
+   "line": 104,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "the cover export is blocked until the new numbers are entered or “use estimate” is chosen on purpose",
+   "repro_path": ".loop/repros/M9-audit-1/stale-spine.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M9-audit-1/stale-spine.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Page and cover sizes entered for one book are used for the next new book of another size, with no warning: a 7 × 7 in book gets 8.125 × 10.25 in pages",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/NewBook.tsx",
+   "line": 94,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Trim plus bleed, marked “estimate” until entered",
+   "repro_path": ".loop/repros/M9-audit-1/other-size.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M9-audit-1/other-size.spec.ts",
+   "same_mistake": [
+    "packages/core/src/setup.ts:160",
+    "packages/render/src/check/check.ts:172"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Saving the printer dialog without new numbers, for example after switching crop marks, marks an out-of-date spine and cover as measured for the new paper or page count, so the wrong cover can be exported",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/PrinterDialog.tsx",
+   "line": 104,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "the cover export is blocked until the new numbers are entered or “use estimate” is chosen on purpose",
+   "repro_path": ".loop/repros/M9-audit-1/stale-spine.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M9-audit-1/stale-spine.spec.ts",
+   "same_mistake": [],
+   "output": "f date until new ones are typed \n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: getByRole('dialog').getByText('The page count or paper has changed since these numbers were entered.')\n    Expected: visible\n    Timeout: 5000ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" getByRole('dialog').getByText('The page count or paper has changed since these numbers were entered.') with timeout 5000ms\n      - waiting for getByRole('dialog').getByText('The page count or paper has changed since these numbers were entered.')\n\n\n      18 |   await dialog.getByRole('button', { name: 'Save measurements' }).click()\n      19 |   await page.getByRole('button', { name: 'Printer measurements' }).click()\n    > 20 |   await expect(old).toBeVisible()\n         |                     ^\n      21 | })\n      22 |\n        at /tmp/pb-repro-lnFIng/apps/desktop/tests/stale-spine.spec.ts:20:21\n\n    Error Context: test-results/stale-spine-numbers-entere-5d1bf-te-until-new-ones-are-typed/error-context.md\n\n  1 failed\n    apps/desktop/tests/stale-spine.spec.ts:4:1 › numbers entered for other paper stay out of date until new ones are typed \n(node:25681) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:25701) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Page and cover sizes entered for one book are used for the next new book of another size, with no warning: a 7 × 7 in book gets 8.125 × 10.25 in pages",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/NewBook.tsx",
+   "line": 94,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "Trim plus bleed, marked “estimate” until entered",
+   "repro_path": ".loop/repros/M9-audit-1/other-size.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M9-audit-1/other-size.spec.ts",
+   "same_mistake": [
+    "packages/core/src/setup.ts:160",
+    "packages/render/src/check/check.ts:172"
+   ],
+   "output": "ers entered for one size are not used for a book of another size (3.2s)\n\n\n  1) apps/desktop/tests/other-size.spec.ts:4:1 › numbers entered for one size are not used for a book of another size \n\n    Error: measurements used without a warning in a 7 x 7 in book\n\n    expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 2\n    + Received  + 2\n\n      Array [\n    -   null,\n    -   null,\n    +   \"8.125 x 10.25 in\",\n    +   \"16.5 x 10.25 in\",\n      ]\n\n      28 |   const isFlagged = await dialog.getByText(/changed since these numbers were entered/).isVisible()\n      29 |   if (!isFlagged) {\n    > 30 |     expect(inches, 'measurements used without a warning in a 7 x 7 in book').toEqual([null, null])\n         |                                                                              ^\n      31 |   }\n      32 | })\n      33 |\n        at /tmp/pb-repro-L3Csfv/apps/desktop/tests/other-size.spec.ts:30:78\n\n    Error Context: test-results/other-size-numbers-entered-7c346--for-a-book-of-another-size/error-context.md\n\n  1 failed\n    apps/desktop/tests/other-size.spec.ts:4:1 › numbers entered for one size are not used for a book of another size \n(node:26291) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:26381) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

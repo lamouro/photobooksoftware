@@ -9,6 +9,7 @@ import {
   photoChannels as channels,
 } from '../../shared/photos.ts'
 import type { Library } from '../books/library.ts'
+import type { Places } from '../places.ts'
 import { handle } from '../requests.ts'
 import type { SettingsStore } from '../settings.ts'
 import { analyseBook } from './analysing.ts'
@@ -54,6 +55,7 @@ async function ask(sender: WebContents, kind: 'files' | 'folder'): Promise<strin
 export function answerPhotos(
   library: Library,
   settings: SettingsStore,
+  places: Places,
   unpackIn: string,
 ): PhotoAdder {
   const runs = new Map<Id, Run>()
@@ -62,6 +64,7 @@ export function answerPhotos(
 
   const add: PhotoAdder['add'] = async (sender, id, paths, options) => {
     const session = library.own(sender, id)
+    places.remember(paths)
     const send = (channel: string, value: ImportProgress | Photo[]) => {
       if (!sender.isDestroyed()) sender.send(channel, value)
     }
@@ -153,7 +156,9 @@ export function answerPhotos(
   handle(channels.find, [isId], async (sender, id) => {
     const session = library.own(sender, id)
     const paths = await ask(sender, 'folder')
-    return paths ? findSources(session, paths) : null
+    if (!paths) return null
+    places.remember(paths)
+    return findSources(session, paths)
   })
   handle(channels.update, [isId, isId], (sender, id, photoId) => {
     const session = library.own(sender, id)

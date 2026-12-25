@@ -16,6 +16,7 @@ import {
   handles,
   holds,
   type Id,
+  type Page,
   type PageObject,
   panCrop,
   type PhotoFrame,
@@ -25,6 +26,7 @@ import {
   type Spread,
   spreadAt,
   spreadIndexOf,
+  spreadPages,
   straightenCrop,
   swapPhotos,
   toScreen,
@@ -42,7 +44,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
 import { Layer, Rect, Stage } from 'react-konva'
 import {
@@ -74,7 +75,7 @@ import {
 } from './Overlay.tsx'
 import { PageShape } from './PageShape.tsx'
 import { type PhotoAddress, usePictures } from './pictures.ts'
-import type { Live, Preview } from './preview.ts'
+import { type Live, type Preview, previewOn, usePreview } from './preview.ts'
 import { useColors, usePixelRatio } from './resources.ts'
 import { type EditorSettings, snapSettings } from './settings.ts'
 import { text } from './text.ts'
@@ -103,7 +104,7 @@ type Props = {
   precise: boolean
   trimmed: boolean
   guidesForAll: boolean
-  live: Live<Preview | null>
+  live: Live
   address: PhotoAddress
   children: ReactNode
   onSize: (size: Size) => void
@@ -117,6 +118,7 @@ type Props = {
 }
 
 type Active = {
+  madeOn: Page[]
   name: StepName | (string & {}) | null
   from: Point
   gesture: Gesture | null
@@ -151,7 +153,7 @@ export function Canvas(props: Props) {
   const active = useRef<Active | null>(null)
   const [isSpaceHeld, setSpaceHeld] = useState(false)
   const [dropTarget, setDropTarget] = useState<Id | null>(null)
-  const preview = useSyncExternalStore(live.subscribe, live.get)
+  const preview = usePreview(live, spread)
   const colors = useColors()
   const ratio = usePixelRatio()
   const findPicture = usePictures(props.address)
@@ -366,6 +368,7 @@ export function Canvas(props: Props) {
     const from = screenPoint(event)
     const isPan = event.button === 1 || (isSpaceHeld && !typing.isOn)
     active.current = {
+      madeOn: spreadPages(spread),
       name: null,
       from,
       gesture: null,
@@ -406,12 +409,14 @@ export function Canvas(props: Props) {
         y: now.pan.y + point.y - now.from.y,
       })
     } else if (now.isInText) typing.press(toSpread(view, point), true)
-    else if (now.gesture) live.set(now.gesture(toSpread(view, point), keysOf(event)))
+    else if (now.gesture) {
+      live.set({ ...now.gesture(toSpread(view, point), keysOf(event)), madeOn: now.madeOn })
+    }
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
     const now = active.current
-    const result = live.get()
+    const result = previewOn(live, spread)
     active.current = null
     live.set(null)
     if (!now || event.type === 'pointercancel') return

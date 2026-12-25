@@ -57,6 +57,8 @@ const notSaved: Record<SaveFailure, string> = {
 }
 
 const notChanged: Record<Exclude<ChangedBook, 'done'>, string> = {
+  incomplete:
+    'The copy was made, but some photos couldn’t be copied into it. Keep the first book, and find its missing photos there.',
   open: 'This book is open. Close its window, then try again.',
   missing: 'This book was moved or deleted.',
   full: 'There’s no space left on this drive, so nothing was changed.',
@@ -121,7 +123,8 @@ export const text = {
   renameTitle: 'Rename book',
   bookTitle: 'Title',
   bookNotOpened: 'The book didn’t open',
-  bookNotChanged: 'Nothing was changed',
+  bookNotChanged: (problem: Exclude<ChangedBook, 'done'>) =>
+    problem === 'incomplete' ? 'The copy is not complete' : 'Nothing was changed',
   whyNotOpened: (problem: NotOpened) => {
     if (problem.reason === 'newer') {
       return `This book was made with a newer version of the app (${problem.version}).`
@@ -269,6 +272,9 @@ export const text = {
   guessedDate: 'Date is a guess',
   missingSources: (amount: number) =>
     `${count(amount, 'photo')} can’t be found at full size. Choose the folder they are in now.`,
+  uncheckedSources: (amount: number) =>
+    `${count(amount, 'photo')} on a strange network drive ${amount === 1 ? 'was' : 'were'} not checked.`,
+  lookForPhotos: 'Look for photos',
   findPhotos: 'Find photos',
   foundPhotos: (found: number, wanted: number) =>
     found === wanted

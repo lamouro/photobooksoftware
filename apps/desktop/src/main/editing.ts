@@ -16,8 +16,12 @@ export function answerEditing(library: Library, fonts: InstalledFonts): void {
   handle(channels.fonts, [], () => fonts.faces())
   handle(channels.copyPhotos, [isId, isId, isList], (sender, from, to, prints) => {
     const target = library.own(sender, to)
-    return target.viewing
-      ? prints
-      : copyPhotos(library.session(from)?.photos, target.photos, prints)
+    if (target.viewing) return prints
+    const source = library.session(from)
+    const wanted = new Set(prints)
+    target.allowPaths(
+      Object.values(source?.book.photos ?? {}).filter(({ fingerprint }) => wanted.has(fingerprint)),
+    )
+    return copyPhotos(source?.photos, target.photos, prints)
   })
 }

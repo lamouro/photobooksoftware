@@ -3,12 +3,14 @@ import {
   align,
   applyCommands,
   bounds,
+  carryCaptions,
   boxOf,
   changeOnSpread,
   type Command,
   corners,
   createEditor,
   distribute,
+  fillWith,
   handlePoint,
   handles,
   matchSize,
@@ -202,4 +204,40 @@ test('grouping, moving and turning are undone and redone exactly', () => {
     editor.redo()
     expect(editor.state().history.book).toEqual(book)
   }
+})
+
+test('a photo that fills the spread stays behind the others when it is nudged', () => {
+  const wide = frame(10, 10, 50, 50)
+  const [left, right] = [frame(20, 300, 100, 100), frame(20, 300, 100, 100)]
+  const start = bookWith([left, wide], [right])
+  let book = applyCommands(start, fillWith(start, middle(start), wide.id, 'spread'))
+  for (const by of [1, 1, -1, -1, -1]) {
+    const now = spreadObjects(book, middle(book)).find(({ object }) => object.id === wide.id)!
+    const moves = moveObjects([now.object], { x: by, y: 0 })
+    book = applyCommands(book, changeOnSpread(book, middle(book), moves))
+    expect(book.pages[1]!.objects.map(({ id }) => id)).toEqual([wide.id, left.id])
+    expect(book.pages[2]!.objects.map(({ id }) => id)).toEqual([right.id])
+  }
+  const gone = moveObjects(
+    spreadObjects(book, middle(book))
+      .map(({ object }) => object)
+      .filter(({ id }) => id === wide.id),
+    { x: 700, y: 0 },
+  )
+  book = applyCommands(book, changeOnSpread(book, middle(book), gone))
+  expect(book.pages[2]!.objects.map(({ id }) => id)).toEqual([wide.id, right.id])
+})
+
+test('a linked caption goes along when its photo is moved, and stays when it is resized', () => {
+  const words = { ...textBox('words'), x: 10, y: 120 }
+  const photo = frame(10, 10, 100, 100, { captionId: words.id })
+  expect(
+    carryCaptions([photo, words], align([photo], 'left', boxOf([frame(60, 0, 9, 9)]))),
+  ).toEqual({ [photo.id]: { x: 60, y: 10 }, [words.id]: { x: 60, y: 120 } })
+  const resized = { [photo.id]: { x: 0, y: 0, width: 50, height: 50 } }
+  expect(carryCaptions([photo, words], resized)).toEqual(resized)
+  const locked = { ...words, locked: true }
+  expect(Object.keys(carryCaptions([photo, locked], moveObjects([photo], { x: 1, y: 1 })))).toEqual(
+    [photo.id],
+  )
 })

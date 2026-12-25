@@ -99,7 +99,7 @@ test.each(['google', 'phone'] as const)('a photo from %s is stored whole', async
   const { photos } = await add(session, [await shoot(at, 1)], { sourceKind })
   expect(photos[0]).toMatchObject({ sourceKind, sourcePath: null })
   expect(session.photos.has(photos[0]!.fingerprint, 'original')).toBe(true)
-  expect(await checkSources(session)).toEqual({ missing: [], changed: [] })
+  expect(await checkSources(session)).toEqual({ missing: [], changed: [], unchecked: [] })
 })
 
 test('photos already here are counted, or added again when that is chosen', async () => {
@@ -167,7 +167,7 @@ test('a photo edited outside the app is noticed, and its new version is read on 
   utimesSync(touched, new Date(1e12), new Date(1e12))
   const edited = photos.find(({ name }) => name === 'IMG_1.jpg')!
   writeFileSync(edited.sourcePath!, await picture(250, 80, 80))
-  expect(await checkSources(session)).toEqual({ missing: [], changed: [edited.id] })
+  expect(await checkSources(session)).toEqual({ missing: [], changed: [edited.id], unchecked: [] })
   const changes = await readNewVersion(session, edited, worker)
   expect(changes).toMatchObject({
     fingerprint: fingerprintOf(readFileSync(edited.sourcePath!)),
@@ -175,7 +175,7 @@ test('a photo edited outside the app is noticed, and its new version is read on 
     height: 80,
   })
   run(session, [{ type: 'putPhotos', photos: [{ ...edited, ...changes }] }])
-  expect(await checkSources(session)).toEqual({ missing: [], changed: [] })
+  expect(await checkSources(session)).toEqual({ missing: [], changed: [], unchecked: [] })
   expect(session.photos.has(changes!.fingerprint!, 'thumbnail')).toBe(true)
   writeFileSync(edited.sourcePath!, 'broken')
   expect(await readNewVersion(session, session.book.photos[edited.id], worker)).toBeNull()

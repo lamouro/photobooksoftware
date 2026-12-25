@@ -1,9 +1,11 @@
-import { renameSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, type TestInfo } from '@playwright/test'
-import { newId, type Photo } from '@photobook/core'
+import { createBook, difference, newId, type Photo } from '@photobook/core'
 import sharp from 'sharp'
-import { photoFrame, photoRecord } from '../../../packages/core/tests/sample-book.ts'
+import { photoFrame, photoRecord, spec } from '../../../packages/core/tests/sample-book.ts'
+import { fingerprintOf } from '../src/main/books/photo-store.ts'
+import { BookSession, createBookFile } from '../src/main/books/session.ts'
 import {
   answerDialogs,
   bookPath,
@@ -359,3 +361,100 @@ for (const scale of [1, 2]) {
     })
   })
 }
+
+const named = (name: string, index: number) =>
+  photoRecord(String(index).repeat(64), { name, sourceKind: 'phone' })
+
+test('selected photos that a search hides are left out of a drag and an album', async ({
+  started,
+}, info) => {
+  const photos = ['beach-1.jpg', 'city-1.jpg', 'city-2.jpg', 'city-3.jpg'].map(named)
+  await makeBook(started.home, 'Trip', () => [
+    { type: 'putPhotos', photos },
+    { type: 'changeBook', values: { albums: [{ id: 'sea', name: 'Sea', photoIds: [] }] } },
+  ])
+  const page = await openSaved(started, info, 'Trip')
+  const beach = page.getByRole('option', { name: /beach-1/ })
+  const sea = page.getByRole('button', { name: /^Sea/ })
+  await beach.click()
+  await page.keyboard.press('Control+a')
+  await expect(page.getByText('4 selected')).toBeVisible()
+  await page.getByLabel('Search photos').fill('beach')
+  await expect(page.getByText('1 selected')).toBeVisible()
+  await beach.dragTo(sea)
+  await expect(sea).toHaveText(/Sea\s*1$/)
+  await page.getByLabel('Search photos').fill('')
+  await beach.click()
+  await page.keyboard.press('Control+a')
+  await page.getByRole('button', { name: 'Add to album' }).click()
+  await page.getByRole('menuitem', { name: 'Sea' }).click()
+  await sea.click()
+  await expectPhotos(page, 4)
+  await page.getByLabel('Search photos').fill('beach')
+  await expect(page.getByText('1 selected')).toBeVisible()
+  await page.getByRole('button', { name: 'Add to album' }).click()
+  await page.getByRole('menuitem', { name: 'Remove from album' }).click()
+  await expect(sea).toHaveText(/Sea\s*3$/)
+})
+
+test('hiding a photo in the large preview goes on to the next one', async ({ started }, info) => {
+  await makeBook(started.home, 'Trip', () => [
+    { type: 'putPhotos', photos: ['a.jpg', 'b.jpg', 'c.jpg'].map(named) },
+  ])
+  const page = await openSaved(started, info, 'Trip')
+  await page.getByRole('option', { name: /^b\.jpg/ }).click()
+  await page.keyboard.press('Space')
+  const dialog = page.getByRole('dialog')
+  for (const name of ['b.jpg', 'c.jpg', 'a.jpg']) {
+    await expect(dialog.getByRole('heading', { name })).toBeVisible()
+    await page.keyboard.press('x')
+  }
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('option', { name: /^a\.jpg/ }).click()
+  await page.waitForTimeout(500)
+  await expect(dialog).toHaveCount(0)
+})
+
+test('script in the page cannot read a file that nobody chose', async ({ started }, info) => {
+  const [path] = (await shoot(info.outputPath('private'), 1)) as [string]
+  const page = await makeInWindow(started, 'Trip')
+  const { book, sessionId } = (await page.evaluate(() => window.books.current()))!
+  const photo = photoRecord('0'.repeat(64), { sourcePath: path })
+  const change = difference(book, { ...book, photos: { [photo.id]: photo } })
+  const read = await page.evaluate(
+    async ([id, photoId, sent]) => {
+      const { saved } = await window.books.save(id, sent)
+      return [saved, await window.photos.update(id, photoId)]
+    },
+    [sessionId, photo.id, change] as const,
+  )
+  expect(read).toEqual([true, null])
+})
+
+test('a photo on a strange network drive is not looked for until a folder is chosen', async ({
+  started,
+}, info) => {
+  const folder = info.outputPath('camera')
+  const [path] = (await shoot(folder, 1)) as [string]
+  const fingerprint = fingerprintOf(readFileSync(path))
+  const made = await createBookFile(createBook(spec, { title: 'Trip' }), {
+    booksFolder: info.outputPath('documents', 'Photo Books'),
+    backupsFolder: info.outputPath('backups'),
+    version: '1.0.0',
+  })
+  if (!(made instanceof BookSession)) throw new Error('No book')
+  const photo = photoRecord(fingerprint, {
+    name: 'IMG_1.jpg',
+    sourcePath: '\\\\server.example\\share\\IMG_1.jpg',
+  })
+  made.save(difference(made.book, { ...made.book, photos: { [photo.id]: photo } }))
+  made.close()
+  const page = await openSaved(started, info, 'Trip')
+  await expect(page.getByText('1 photo on a strange network drive was not checked.')).toBeVisible()
+  await capture(page, 'photos-unchecked')
+  await answerDialogs(started.app, [folder])
+  await page.getByRole('button', { name: 'Look for photos' }).click()
+  await expect(page.getByText('1 photo found.')).toBeVisible()
+  await expect(page.getByText(/network drive/)).toHaveCount(0)
+})

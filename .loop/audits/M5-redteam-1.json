@@ -1,0 +1,37 @@
+{
+ "findings": [
+  {
+   "title": "A photo name cut in the middle of a rare character stops that photo in the Illustrator script (URI malformed); the same cut in the book title stops the .ai from being saved",
+   "severity": "minor",
+   "file": "packages/export/src/illustrator.ts",
+   "line": 140,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Accents, quotes and unusual file names are escaped safely.",
+   "repro_path": ".loop/repros/M5-redteam-1/astral.ts",
+   "repro_cmd": "node .loop/repros/M5-redteam-1/astral.ts",
+   "same_mistake": [
+    "packages/export/src/export.ts:60",
+    "apps/desktop/src/main/books/paths.ts:11"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A photo name cut in the middle of a rare character stops that photo in the Illustrator script (URI malformed); the same cut in the book title stops the .ai from being saved",
+   "severity": "minor",
+   "file": "packages/export/src/illustrator.ts",
+   "line": 140,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Accents, quotes and unusual file names are escaped safely.",
+   "repro_path": ".loop/repros/M5-redteam-1/astral.ts",
+   "repro_cmd": "node .loop/repros/M5-redteam-1/astral.ts",
+   "same_mistake": [
+    "packages/export/src/export.ts:60",
+    "apps/desktop/src/main/books/paths.ts:11"
+   ],
+   "output": "null [\n  'Pages built: 1\\n' +\n    'Saved: A week by the sea.ai\\n' +\n    '\\n' +\n    'Fonts replaced:\\n' +\n    'Lato 400\\n' +\n    '\\n' +\n    'To check: 1\\n' +\n    'Page 1: URI malformed'\n]"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

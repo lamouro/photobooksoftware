@@ -244,3 +244,13 @@ test.each(covers)('an entered %s cover keeps its exact size without a spine widt
     spineEstimate(open.spec, open.pages.length),
   )
 })
+
+test('a new cover type asks for its own cover numbers', () => {
+  const book = entered('softcover')
+  expect(coverGeometry(book).measurements).toBe('entered')
+  const hard = run(book, changeSpec(book, { cover: 'hardcover' }))
+  expect(coverGeometry(hard).measurements).toBe('estimate')
+  expect(hard.spec.profile).toMatchObject({ exportedCover: null, enteredFor: null })
+  const premium = run(book, changeSpec(book, { paper: 'premium' }))
+  expect(coverGeometry(premium).measurements).toBe('outOfDate')
+})

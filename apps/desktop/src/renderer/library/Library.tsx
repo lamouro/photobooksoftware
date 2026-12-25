@@ -86,13 +86,21 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const total = Object.keys(photos).length
   const filtersOn = filterCount(filters)
   const chosen = useMemo(() => shown.filter(({ id }) => selected.has(id)), [shown, selected])
+  const chosenIds = useMemo(() => new Set(chosen.map(({ id }) => id)), [chosen])
   const at = shown.findIndex(({ id }) => id === active)
+  const lastAt = useRef(0)
+  if (at >= 0) lastAt.current = at
+  else if (previewing) {
+    const next = shown[Math.min(lastAt.current, shown.length - 1)]
+    if (next) setActive(next.id)
+    else setPreviewing(false)
+  }
   const current = shown[at]
   const [changedId] = sources.changed
   const changedPhoto = changedId && photos[changedId]
-  const latest = useRef({ shown, selected, active, uses })
-  latest.current = { shown, selected, active, uses }
-  selection.current = selected
+  const latest = useRef({ shown, selected: chosenIds, active, uses })
+  latest.current = { shown, selected: chosenIds, active, uses }
+  selection.current = chosenIds
 
   const pageName = (pageId: Id) => {
     const index = pages.findIndex(({ id }) => id === pageId)
@@ -219,7 +227,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const inAlbum = albums.find(({ id }) => id === filters.albumId)
   const removeFromAlbum = () => {
     if (!inAlbum) return
-    const photoIds = inAlbum.photoIds.filter((id) => !selected.has(id))
+    const photoIds = inAlbum.photoIds.filter((id) => !chosenIds.has(id))
     editor.edit([
       {
         type: 'changeBook',
@@ -377,6 +385,11 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
       {sources.missing.size > 0 && (
         <Banner kind="warn" message={text.missingSources(sources.missing.size)}>
           {!readOnly && <Button onClick={() => void find()}>{text.findPhotos}</Button>}
+        </Banner>
+      )}
+      {sources.unchecked.size > 0 && (
+        <Banner kind="info" message={text.uncheckedSources(sources.unchecked.size)}>
+          {!readOnly && <Button onClick={() => void find()}>{text.lookForPhotos}</Button>}
         </Banner>
       )}
       {note && (

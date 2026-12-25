@@ -1,0 +1,58 @@
+{
+ "findings": [
+  {
+   "title": "Dragging a selected photo also takes selected photos that a search or filter hides: 1 selected puts 4 in the album or on the page, and Remove from album takes out hidden ones too",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/library/Library.tsx",
+   "line": 121,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Albums inside the book: create, rename, reorder, drag photos in.",
+   "repro_path": ".loop/repros/M7-audit-1/hidden-selection.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M7-audit-1/hidden-selection.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/library/Library.tsx:219"
+   ]
+  },
+  {
+   "title": "Hiding a photo with X in the large preview shuts the preview, and the next single click on any photo opens it again",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/library/Library.tsx",
+   "line": 381,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Space opens a large preview with date, size, camera and largest good print size. Arrow keys move through.",
+   "repro_path": ".loop/repros/M7-audit-1/preview-comes-back.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M7-audit-1/preview-comes-back.spec.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Dragging a selected photo also takes selected photos that a search or filter hides: 1 selected puts 4 in the album or on the page, and Remove from album takes out hidden ones too",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/library/Library.tsx",
+   "line": 121,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Albums inside the book: create, rename, reorder, drag photos in.",
+   "repro_path": ".loop/repros/M7-audit-1/hidden-selection.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M7-audit-1/hidden-selection.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/library/Library.tsx:219"
+   ],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/hidden-selection.spec.ts:7:1 › only the photos shown as selected are dragged into an album (8.4s)\n\n\n  1) apps/desktop/tests/hidden-selection.spec.ts:7:1 › only the photos shown as selected are dragged into an album \n\n    Error: expect(locator).toHaveText(expected) failed\n\n    Locator: getByRole('button', { name: /^Sea/ })\n    Expected pattern: /Sea\\s*1$/\n    Received string:  \"Sea4\"\n    Timeout: 5000ms\n\n    Call log:\n      - Expect \"toHaveText\" getByRole('button', { name: /^Sea/ }) with timeout 5000ms\n      - waiting for getByRole('button', { name: /^Sea/ })\n        14 × locator resolved to <button type=\"button\" class=\"album-choice\">…</button>\n           - unexpected value \"Sea4\"\n\n\n      20 |   await expect(page.locator('.photo-tile')).toHaveCount(1)\n      21 |   await page.getByRole('option', { name: /beach-1/ }).dragTo(page.getByRole('button', { name: /^Sea/ }))\n    > 22 |   await expect(page.getByRole('button', { name: /^Sea/ })).toHaveText(/Sea\\s*1$/)\n         |                                                            ^\n      23 | })\n      24 |\n        at /tmp/pb-repro-PViYKM/apps/desktop/tests/hidden-selection.spec.ts:22:60\n\n    Error Context: test-results/hidden-selection-only-the--f7a07-d-are-dragged-into-an-album/error-context.md\n\n  1 failed\n    apps/desktop/tests/hidden-selection.spec.ts:7:1 › only the photos shown as selected are dragged into an album"
+  },
+  {
+   "title": "Hiding a photo with X in the large preview shuts the preview, and the next single click on any photo opens it again",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/library/Library.tsx",
+   "line": 381,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "Space opens a large preview with date, size, camera and largest good print size. Arrow keys move through.",
+   "repro_path": ".loop/repros/M7-audit-1/preview-comes-back.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M7-audit-1/preview-comes-back.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/preview-comes-back.spec.ts:7:1 › hiding a photo in the large preview moves to the next one (3.9s)\n\n\n  1) apps/desktop/tests/preview-comes-back.spec.ts:7:1 › hiding a photo in the large preview moves to the next one \n\n    Error: one click opened the large preview\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: 0\n    Received: 1\n\n      20 |   await page.getByRole('option', { name: /^c\\.jpg/ }).click()\n      21 |   await page.waitForTimeout(500)\n    > 22 |   expect(await page.getByRole('dialog').count(), 'one click opened the large preview').toBe(0)\n         |                                                                                        ^\n      23 | })\n      24 |\n        at /tmp/pb-repro-qya1RC/apps/desktop/tests/preview-comes-back.spec.ts:22:88\n\n    Error Context: test-results/preview-comes-back-hiding--c7d4e-eview-moves-to-the-next-one/error-context.md\n\n  1 failed\n    apps/desktop/tests/preview-comes-back.spec.ts:7:1 › hiding a photo in the large preview moves to the next one"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

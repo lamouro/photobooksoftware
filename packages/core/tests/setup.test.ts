@@ -133,3 +133,24 @@ test('the included profiles match the plan', () => {
     ['Custom', 9, 0],
   ])
 })
+
+test('numbers measured for one size or cover are not used for another', () => {
+  const measured = {
+    ...profile,
+    exportedPage: { width: 585, height: 738 },
+    exportedCover: { width: 1188, height: 738 },
+    spineWidth: 7,
+    enteredFor: { pages: 20, paper: 'standard' as const },
+    measuredFor: { size: '8x10' as const, cover: 'softcover' as const },
+  }
+  const { size, cover } = measured.measuredFor
+  const make = (values: object) =>
+    makeSpec({ size, cover, paper: 'standard', profile: measured, ...values }).profile
+  const none = { exportedCover: null, spineWidth: null, enteredFor: null }
+  expect(readProfile(writeProfile(measured))).toEqual(measured)
+  expect(make({ paper: 'premium' })).toEqual(measured)
+  expect(make({ size: '7x7' })).toMatchObject({ ...none, exportedPage: null })
+  const hard = make({ cover: 'hardcover' })
+  expect(hard).toMatchObject({ ...none, exportedPage: measured.exportedPage })
+  expect(make({ size: '7x7', profile: hard })).toMatchObject({ ...none, exportedPage: null })
+})

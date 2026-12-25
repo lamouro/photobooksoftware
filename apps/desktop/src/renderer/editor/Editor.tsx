@@ -2,6 +2,7 @@ import {
   addObject,
   align,
   boxOf,
+  carryCaptions,
   center,
   changeOnSpread,
   type Clip,
@@ -81,7 +82,7 @@ import { ThemesPanel } from './design/ThemesPanel.tsx'
 import { Tray } from './design/Tray.tsx'
 import { PageSettings } from './pages/PageSettings.tsx'
 import { PageStrip } from './pages/PageStrip.tsx'
-import { type Preview, useLive } from './preview.ts'
+import { useLive } from './preview.ts'
 import { useFonts } from './resources.ts'
 import { type EditorSettings, tidySettings } from './settings.ts'
 import { StatusBar } from './StatusBar.tsx'
@@ -177,7 +178,7 @@ export function Editor({
   const [isPastingInPlace, setPastingInPlace] = useState(false)
   const [isFinding, setFinding] = useState(false)
   const drawable = useFonts(book)
-  const live = useLive<Preview | null>(null)
+  const live = useLive()
   const guidesShown = settings.showGuides !== guidesToggled
 
   const scene = { book, spread }
@@ -225,6 +226,8 @@ export function Editor({
     commit(changeOnSpread(book, spread, changes), name, {
       ...(merge && { merge: { key: `${merge} ${selection.join()}`, pause: 1000 } }),
     })
+  const moveAll = (changes: ObjectChanges, name: StepName) =>
+    change(carryCaptions(objectsOn(scene), changes), name)
   const changeAll = (values: ObjectChanges[string], name: StepName, objects = chosen) =>
     change(Object.fromEntries(objects.map(({ id }) => [id, values])), name)
   const changeFree = (values: ObjectChanges[string], name: string, slide?: string) =>
@@ -349,10 +352,10 @@ export function Editor({
     const { commands, ids } = pasteObjects(book, spread, clip, { x: pasteStep, y: pasteStep })
     if (ids.length) commit(commands, 'duplicate', { ids })
   }
-  const deletion = () =>
+  const deletion = (ids = selection) =>
     pages.flatMap((page): Command[] => {
       const objectIds = page.objects
-        .filter(({ id, locked }) => selection.includes(id) && !locked)
+        .filter(({ id, locked }) => ids.includes(id) && !locked)
         .map(({ id }) => id)
       return objectIds.length ? [{ type: 'deleteObjects', pageId: page.id, objectIds }] : []
     })
@@ -371,11 +374,11 @@ export function Editor({
         page: trimBox(book, page),
         safe: safeBox(book, page),
       }[to]
-      change(align(free, edge, within), 'align')
+      moveAll(align(free, edge, within), 'align')
     },
-    distribute: (axis, gap) => change(distribute(free, axis, gap), 'distribute'),
+    distribute: (axis, gap) => moveAll(distribute(free, axis, gap), 'distribute'),
     matchSize: (what) => change(matchSize(free, what), 'size'),
-    place: change,
+    place: moveAll,
     group: () => {
       if (selection.length > 1) commit(groupAll(newId()), 'group')
     },
@@ -535,10 +538,15 @@ export function Editor({
       return
     }
     if (!selection.length) return
-    const clip = copyObjects(book, spread, withCaptions(book, selection))
+    const isCut = event.type === 'cut'
+    const taken = objectsOn(scene, withCaptions(book, selection))
+      .filter(({ locked }) => !isCut || !locked)
+      .map(({ id }) => id)
+    if (!taken.length) return
+    const clip = copyObjects(book, spread, taken)
     event.preventDefault()
     event.clipboardData.setData(clipType, JSON.stringify({ sessionId, clip }))
-    if (event.type === 'cut') commit(deletion(), 'cut', { ids: [] })
+    if (isCut) commit(deletion(taken), 'cut', { ids: [] })
   })
 
   useEffect(() => {
@@ -682,6 +690,7 @@ export function Editor({
               typing={typing}
               view={view}
               live={live}
+              spread={spread}
               size={size}
               onShrink={() =>
                 fitText(

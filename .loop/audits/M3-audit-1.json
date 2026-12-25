@@ -1,0 +1,62 @@
+{
+ "findings": [
+  {
+   "title": "Opening a book from Home while it is being duplicated gives a window whose book is closed when the copy ends: nothing done there can be saved, not even elsewhere",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/home.ts",
+   "line": 38,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Every change is saved within 1 second.",
+   "repro_path": ".loop/repros/M3-audit-1/duplicate-then-open.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M3-audit-1/duplicate-then-open.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/home.ts:47"
+   ]
+  },
+  {
+   "title": "Closing a book while Home duplicates it leaves a copy that lacks most photos, and Home reports success: the list of lost photos is thrown away",
+   "severity": "major",
+   "file": "apps/desktop/src/main/home.ts",
+   "line": 67,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "It holds the full-size original of every photo **placed on a page**, so moving or deleting the source folder never breaks a finished page.",
+   "repro_path": ".loop/repros/M3-audit-1/duplicate-then-close.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M3-audit-1/duplicate-then-close.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/copy.ts:36"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Opening a book from Home while it is being duplicated gives a window whose book is closed when the copy ends: nothing done there can be saved, not even elsewhere",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/home.ts",
+   "line": 38,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Every change is saved within 1 second.",
+   "repro_path": ".loop/repros/M3-audit-1/duplicate-then-open.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M3-audit-1/duplicate-then-open.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/home.ts:47"
+   ],
+   "output": ":10:1 › a book opened while it is being duplicated stays open and saves \n\n    Error: expect(locator).toHaveText(expected) failed\n\n    Locator:  locator('.save-status')\n    Expected: \"Saved\"\n    Received: \"Not saved\"\n    Timeout:  5000ms\n\n    Call log:\n      - Expect \"toHaveText\" locator('.save-status') with timeout 5000ms\n      - waiting for locator('.save-status')\n        14 × locator resolved to <output class=\"save-status\">…</output>\n           - unexpected value \"Not saved\"\n\n\n      41 |   await page.keyboard.press('p')\n      42 |   await page.waitForTimeout(1500)\n    > 43 |   await expect(page.locator('.save-status')).toHaveText('Saved')\n         |                                              ^\n      44 |   await expect(page.getByRole('button', { name: 'Save somewhere else' })).toHaveCount(0)\n      45 | })\n      46 |\n        at /tmp/pb-repro-3kTKhr/apps/desktop/tests/duplicate-then-open.spec.ts:43:46\n\n    Error Context: test-results/duplicate-then-open-a-book-b2816-icated-stays-open-and-saves/error-context.md\n\n  1 failed\n    apps/desktop/tests/duplicate-then-open.spec.ts:10:1 › a book opened while it is being duplicated stays open and saves \n(node:22151) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:22233) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Closing a book while Home duplicates it leaves a copy that lacks most photos, and Home reports success: the list of lost photos is thrown away",
+   "severity": "major",
+   "file": "apps/desktop/src/main/home.ts",
+   "line": 67,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "It holds the full-size original of every photo **placed on a page**, so moving or deleting the source folder never breaks a finished page.",
+   "repro_path": ".loop/repros/M3-audit-1/duplicate-then-close.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M3-audit-1/duplicate-then-close.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/copy.ts:36"
+   ],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/duplicate-then-close.spec.ts:11:1 › a duplicate that says nothing has every photo, also when the book is closed meanwhile (6.0s)\n\n\n  1) apps/desktop/tests/duplicate-then-close.spec.ts:11:1 › a duplicate that says nothing has every photo, also when the book is closed meanwhile \n\n    Error: photos in the copy\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: 150\n    Received: 20\n\n      44 |   const kept = photos.filter(({ fingerprint }) => file.photos.has(fingerprint, 'original')).length\n      45 |   file.close()\n    > 46 |   expect(kept, 'photos in the copy').toBe(photos.length)\n         |                                      ^\n      47 | })\n      48 |\n        at /tmp/pb-repro-W7BpP6/apps/desktop/tests/duplicate-then-close.spec.ts:46:38\n\n    Error Context: test-results/duplicate-then-close-a-dup-21f8c-he-book-is-closed-meanwhile/error-context.md\n\n  1 failed\n    apps/desktop/tests/duplicate-then-close.spec.ts:11:1 › a duplicate that says nothing has every photo, also when the book is closed meanwhile \n(node:23801) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:23866) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

@@ -1,0 +1,137 @@
+{
+ "findings": [
+  {
+   "title": "Saving the printer window without new numbers marks an old cover size as current, so a cover with the wrong spine is exported with no warning",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/PrinterDialog.tsx",
+   "line": 110,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "the cover export is blocked until the new numbers are entered or “use estimate” is chosen on purpose.",
+   "repro_path": ".loop/repros/M17-audit-1/stale-save.case.tsx",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts stale-save",
+   "same_mistake": []
+  },
+  {
+   "title": "Open in Illustrator exports a cover whose size is out of date and reports success",
+   "severity": "major",
+   "file": "apps/desktop/src/main/exports.ts",
+   "line": 127,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "the cover export is blocked until the new numbers are entered or “use estimate” is chosen on purpose.",
+   "repro_path": ".loop/repros/M17-audit-1/stale-illustrator.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts stale-illustrator",
+   "same_mistake": [
+    "apps/desktop/src/renderer/export/ExportWindow.tsx:79"
+   ]
+  },
+  {
+   "title": "Crop marks can be switched on for the Blurb-style book printer, which adds marks and makes every page larger than the printer's size",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/PrinterDialog.tsx",
+   "line": 177,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "No printer marks for book printers. Crop marks are an option for the home and generic profiles.",
+   "repro_path": ".loop/repros/M17-audit-1/marks.case.tsx",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts marks",
+   "same_mistake": [
+    "packages/export/src/leaves.ts:68",
+    "packages/export/src/leaves.ts:143"
+   ]
+  },
+  {
+   "title": "The export summary promises cover.pdf when no cover size was entered, and the cover is then left out",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/export/ExportWindow.tsx",
+   "line": 79,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Pick what it is for, see one summary line, then Export.",
+   "repro_path": ".loop/repros/M17-audit-1/summary.case.tsx",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts summary",
+   "same_mistake": []
+  },
+  {
+   "title": "A title inside the safe middle of the spine always gets the warning that it runs into the fold, because the quarter inch fold distance is used on a narrow spine",
+   "severity": "minor",
+   "file": "packages/render/src/check/check.ts",
+   "line": 400,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Text or a face within the safe margin or across the fold",
+   "repro_path": ".loop/repros/M17-audit-1/spine.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts spine",
+   "same_mistake": [
+    "packages/render/src/check/check.ts:305"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Saving the printer window without new numbers marks an old cover size as current, so a cover with the wrong spine is exported with no warning",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/PrinterDialog.tsx",
+   "line": 110,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "the cover export is blocked until the new numbers are entered or “use estimate” is chosen on purpose.",
+   "repro_path": ".loop/repros/M17-audit-1/stale-save.case.tsx",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts stale-save",
+   "same_mistake": [],
+   "output": "\u001b[1m\u001b[30m\u001b[46m RUN \u001b[49m\u001b[39m\u001b[22m \u001b[36mv5.1.2 \u001b[39m\u001b[90m\u001b[39m\n\n \u001b[31m❯\u001b[39m .loop/repros/M17-audit-1/stale-save.case.tsx \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 34\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m saving the printer window without new numbers keeps the cover out of date\u001b[39m\u001b[32m 32\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M17-audit-1/stale-save.case.tsx\u001b[2m > \u001b[22msaving the printer window without new numbers keeps the cover out of date\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected [] to deeply equal [ 'CHK-3' ]\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- [\u001b[39m\n\u001b[32m-   \"CHK-3\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ []\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M17-audit-1/stale-save.case.tsx:\u001b[2m53:29\u001b[22m\u001b[39m\n    \u001b[90m 51|\u001b[39m     { type: 'changeBook', values: { spec: { ...grown.spec, profile: sa…\n    \u001b[90m 52|\u001b[39m   ])\n    \u001b[90m 53|\u001b[39m   \u001b[34mexpect\u001b[39m(\u001b[34mcoverStops\u001b[39m(after))\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m([\u001b[32m'CHK-3'\u001b[39m])\n    \u001b[90m   |\u001b[39m                             \u001b[31m^\u001b[39m\n    \u001b[90m 54|\u001b[39m })\n    \u001b[90m 55|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:03:54\n\u001b[2m   Duration \u001b[22m 979ms\u001b[2m (transform 62%, import 34%, tests 4%, worker 1%)\u001b[22m"
+  },
+  {
+   "title": "Open in Illustrator exports a cover whose size is out of date and reports success",
+   "severity": "major",
+   "file": "apps/desktop/src/main/exports.ts",
+   "line": 127,
+   "spec_path": "docs/plan/02-book-setup-and-covers.md",
+   "spec_quote": "the cover export is blocked until the new numbers are entered or “use estimate” is chosen on purpose.",
+   "repro_path": ".loop/repros/M17-audit-1/stale-illustrator.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts stale-illustrator",
+   "same_mistake": [
+    "apps/desktop/src/renderer/export/ExportWindow.tsx:79"
+   ],
+   "output": "stale-illustrator.case.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[33m 439\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m an out of date cover is not exported for Illustrator either\u001b[39m\u001b[33m 434\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M17-audit-1/stale-illustrator.case.ts\u001b[2m > \u001b[22man out of date cover is not exported for Illustrator either\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected [ Array(1) ] to deeply equal []\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- []\u001b[39m\n\u001b[31m+ [\u001b[39m\n\u001b[31m+   \"Untitled book exports/Untitled book for Illustrator/cover.pdf\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M17-audit-1/stale-illustrator.case.ts:\u001b[2m54:53\u001b[22m\u001b[39m\n    \u001b[90m 52|\u001b[39m   )\n    \u001b[90m 53|\u001b[39m   console\u001b[33m.\u001b[39m\u001b[34mlog\u001b[39m(\u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39m\u001b[34mstringify\u001b[39m(reply))\n    \u001b[90m 54|\u001b[39m   \u001b[34mexpect\u001b[39m(\u001b[34mglobSync\u001b[39m(\u001b[32m'**/cover.pdf'\u001b[39m\u001b[33m,\u001b[39m { cwd\u001b[33m:\u001b[39m folder }))\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m([])\n    \u001b[90m   |\u001b[39m                                                     \u001b[31m^\u001b[39m\n    \u001b[90m 55|\u001b[39m }\u001b[33m,\u001b[39m \u001b[34m120_000\u001b[39m)\n    \u001b[90m 56|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:03:56\n\u001b[2m   Duration \u001b[22m 1.17s\u001b[2m (tests 42%, transform 36%, import 22%)\u001b[22m"
+  },
+  {
+   "title": "Crop marks can be switched on for the Blurb-style book printer, which adds marks and makes every page larger than the printer's size",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/setup/PrinterDialog.tsx",
+   "line": 177,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "No printer marks for book printers. Crop marks are an option for the home and generic profiles.",
+   "repro_path": ".loop/repros/M17-audit-1/marks.case.tsx",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts marks",
+   "same_mistake": [
+    "packages/export/src/leaves.ts:68",
+    "packages/export/src/leaves.ts:143"
+   ],
+   "output": "ss=\"control\" type=\"number\" min=\"1\" value=\"2000\"/></div><div class=\"field\"><label for=\"_R_1hn_\">Largest cover file, in MB</label><input id=\"_R_1hn_\" class=\"control\" type=\"number\" min=\"1\" value=\"90\"/></div></div><p class=\"hint\">Bleed is the edge that gets cut off.</p><div class=\"switch\"><input id=\"_R_2n_\" type=\"checkbox\" role=\"switch\" aria-checked=\"false\"/><label for=\"_R_2n_\">Print crop marks</label></div></div><div class=\"dialog-actions\"><button type=\"button\" class=\"button button-plain\">Cancel</button><button type=\"button\" class=\"button button-primary\">Save measurements</button></div></dialog>\"\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M17-audit-1/marks.case.tsx:\u001b[2m18:36\u001b[22m\u001b[39m\n    \u001b[90m 16|\u001b[39m   \u001b[34mexpect\u001b[39m(\u001b[34mshown\u001b[39m(\u001b[32m'generic'\u001b[39m))\u001b[33m.\u001b[39m\u001b[34mtoContain\u001b[39m(text\u001b[33m.\u001b[39mcropMarks)\n    \u001b[90m 17|\u001b[39m   \u001b[34mexpect\u001b[39m(\u001b[34mshown\u001b[39m(\u001b[32m'home'\u001b[39m))\u001b[33m.\u001b[39m\u001b[34mtoContain\u001b[39m(text\u001b[33m.\u001b[39mcropMarks)\n    \u001b[90m 18|\u001b[39m   \u001b[34mexpect\u001b[39m(\u001b[34mshown\u001b[39m(\u001b[32m'blurb-style'\u001b[39m))\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39m\u001b[34mtoContain\u001b[39m(text\u001b[33m.\u001b[39mcropMarks)\n    \u001b[90m   |\u001b[39m                                    \u001b[31m^\u001b[39m\n    \u001b[90m 19|\u001b[39m })\n    \u001b[90m 20|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:03:57\n\u001b[2m   Duration \u001b[22m 572ms\u001b[2m (import 46%, transform 42%, tests 10%, worker 1%)\u001b[22m"
+  },
+  {
+   "title": "The export summary promises cover.pdf when no cover size was entered, and the cover is then left out",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/export/ExportWindow.tsx",
+   "line": 79,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Pick what it is for, see one summary line, then Export.",
+   "repro_path": ".loop/repros/M17-audit-1/summary.case.tsx",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts summary",
+   "same_mistake": [],
+   "output": "[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 22\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m the summary line does not promise a cover that cannot be made\u001b[39m\u001b[32m 20\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M17-audit-1/summary.case.tsx\u001b[2m > \u001b[22mthe summary line does not promise a cover that cannot be made\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected '<p role=\"status\">Makes pages.pdf with…' not to contain 'cover.pdf'\u001b[39m\n\nExpected: \u001b[32m\"cover.pdf\"\u001b[39m\nReceived: \u001b[31m\"<p role=\"status\">Makes pages.pdf with 20 pages, cover.pdf and order-notes.txt.\"\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M17-audit-1/summary.case.tsx:\u001b[2m28:23\u001b[22m\u001b[39m\n    \u001b[90m 26|\u001b[39m   \u001b[35mconst\u001b[39m [summary \u001b[33m=\u001b[39m \u001b[32m''\u001b[39m] \u001b[33m=\u001b[39m \u001b[36m/<p role=\"status\">[^<]*/\u001b[39m\u001b[33m.\u001b[39m\u001b[34mexec\u001b[39m(html) \u001b[33m??\u001b[39m []\n    \u001b[90m 27|\u001b[39m   \u001b[34mexpect\u001b[39m(summary)\u001b[33m.\u001b[39m\u001b[34mtoContain\u001b[39m(\u001b[32m'pages.pdf'\u001b[39m)\n    \u001b[90m 28|\u001b[39m   \u001b[34mexpect\u001b[39m(summary)\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39m\u001b[34mtoContain\u001b[39m(\u001b[32m'cover.pdf'\u001b[39m)\n    \u001b[90m   |\u001b[39m                       \u001b[31m^\u001b[39m\n    \u001b[90m 29|\u001b[39m })\n    \u001b[90m 30|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:03:59\n\u001b[2m   Duration \u001b[22m 713ms\u001b[2m (import 53%, transform 42%, tests 4%, worker 1%)\u001b[22m"
+  },
+  {
+   "title": "A title inside the safe middle of the spine always gets the warning that it runs into the fold, because the quarter inch fold distance is used on a narrow spine",
+   "severity": "minor",
+   "file": "packages/render/src/check/check.ts",
+   "line": 400,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Text or a face within the safe margin or across the fold",
+   "repro_path": ".loop/repros/M17-audit-1/spine.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-audit-1/vitest.config.ts spine",
+   "same_mistake": [
+    "packages/render/src/check/check.ts:305"
+   ],
+   "output": "[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 33\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m a title that sits in the safe middle of the spine is not said to run into the fold\u001b[39m\u001b[32m 31\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M17-audit-1/spine.case.ts\u001b[2m > \u001b[22ma title that sits in the safe middle of the spine is not said to run into the fold\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected [ 'This text runs into the fold.' ] to deeply equal []\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- []\u001b[39m\n\u001b[31m+ [\u001b[39m\n\u001b[31m+   \"This text runs into the fold.\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M17-audit-1/spine.case.ts:\u001b[2m28:47\u001b[22m\u001b[39m\n    \u001b[90m 26|\u001b[39m   \u001b[34mexpect\u001b[39m(safe\u001b[33m.\u001b[39mspine\u001b[33m.\u001b[39mwidth)\u001b[33m.\u001b[39m\u001b[34mtoBeGreaterThan\u001b[39m(\u001b[34m24\u001b[39m)\n    \u001b[90m 27|\u001b[39m   const found = checkBook({ book: titled, drawings: describeBook(title…\n    \u001b[90m 28|\u001b[39m   \u001b[34mexpect\u001b[39m(found\u001b[33m.\u001b[39m\u001b[34mmap\u001b[39m(({ message }) \u001b[33m=>\u001b[39m message))\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m([])\n    \u001b[90m   |\u001b[39m                                               \u001b[31m^\u001b[39m\n    \u001b[90m 29|\u001b[39m })\n    \u001b[90m 30|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:04:00\n\u001b[2m   Duration \u001b[22m 447ms\u001b[2m (import 48%, transform 39%, tests 12%, worker 1%)\u001b[22m"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

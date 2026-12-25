@@ -104,6 +104,7 @@ export {
   lookFor,
   usualEnhance,
   withCaptions,
+  carryCaptions,
 } from './frames.ts'
 export {
   addGuide,
@@ -164,6 +165,7 @@ export {
   fitChoices,
   includedProfiles,
   makeSpec,
+  profileFor,
   papersFor,
   readProfile,
   sizeOf,

@@ -1,0 +1,137 @@
+{
+ "findings": [
+  {
+   "title": "Pressing Delete, or Ctrl+Z after adding a frame, while dragging it empties the whole window",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Canvas.tsx",
+   "line": 170,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "| Ctrl+D | Duplicate | Delete | Remove selection |",
+   "repro_path": ".loop/repros/M10-audit-1/delete-while-dragging.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/delete-while-dragging.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/editor/StatusBar.tsx:67"
+   ]
+  },
+  {
+   "title": "Nudging a photo that fills the spread by 1 pt moves it to the right page in front of everything there, so it covers the other photos",
+   "severity": "major",
+   "file": "packages/core/src/spread.ts",
+   "line": 132,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "| Arrows | Nudge 1 pt | Shift+arrows | Nudge 10 pt |",
+   "repro_path": ".loop/repros/M10-audit-1/nudge-covers.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/nudge-covers.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Aligning, distributing or typing a position for a photo leaves its linked caption behind",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/Editor.tsx",
+   "line": 293,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Link a caption to a frame so both move together.",
+   "repro_path": ".loop/repros/M10-audit-1/caption-align.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/caption-align.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/editor/Editor.tsx:295",
+    "apps/desktop/src/renderer/editor/ArrangePanel.tsx:282"
+   ]
+  },
+  {
+   "title": "Cutting a photo copies its caption but does not take it away, so pasting gives two captions",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/Editor.tsx",
+   "line": 271,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Copy, cut, paste across pages and books.",
+   "repro_path": ".loop/repros/M10-audit-1/cut-caption.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/cut-caption.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The exact position and size fields also move and resize locked objects in a mixed selection",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/ArrangePanel.tsx",
+   "line": 282,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Layers list: rename, reorder, hide, lock.",
+   "repro_path": ".loop/repros/M10-audit-1/locked-moves.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/locked-moves.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/editor/ArrangePanel.tsx:294"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Pressing Delete, or Ctrl+Z after adding a frame, while dragging it empties the whole window",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Canvas.tsx",
+   "line": 170,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "| Ctrl+D | Duplicate | Delete | Remove selection |",
+   "repro_path": ".loop/repros/M10-audit-1/delete-while-dragging.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/delete-while-dragging.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/editor/StatusBar.tsx:67"
+   ],
+   "output": "ts/harness-D6DT42o3.js:1172:43)\n        at run$1 (app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1256:32)\n        at Array.reduce (<anonymous>)\n        at chosen (app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1152:21)\n        at changeObjects (app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1177:19)\n        at app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1256:77\n        at app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1174:11\n        at app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1169:52\n        at onPage (app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1169:21)\n        at onObjects (app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1172:43)\n        at run$1 (app://photobook/editor-tests-0/assets/harness-D6DT42o3.js:1256:32)\n        at Object.desk (/tmp/pb-repro-PE3PEM/apps/desktop/tests/editor/desk.ts:165:32)\n\n    Error Context: test-results/delete-while-dragging-Dele-c835c--frame-and-the-editor-stays/error-context.md\n\n  1 failed\n    apps/desktop/tests/delete-while-dragging.spec.ts:4:1 › Delete pressed during a drag removes the frame and the editor stays \n(node:26924) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:26952) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Nudging a photo that fills the spread by 1 pt moves it to the right page in front of everything there, so it covers the other photos",
+   "severity": "major",
+   "file": "packages/core/src/spread.ts",
+   "line": 132,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "| Arrows | Nudge 1 pt | Shift+arrows | Nudge 10 pt |",
+   "repro_path": ".loop/repros/M10-audit-1/nudge-covers.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/nudge-covers.spec.ts",
+   "same_mistake": [],
+   "output": "aves it behind the photos on the pages (2.9s)\n\n\n  1) apps/desktop/tests/nudge-covers.spec.ts:4:1 › nudging a photo that fills the spread leaves it behind the photos on the pages \n\n    Error: the photo in front on the right page\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: \"c564c6c6-cf4c-4ff6-941b-b672cb04a5e6\"\n    Received: \"94679307-99af-4180-9546-2051f0330516\"\n\n      15 |   const { pages } = await bookOf(page)\n      16 |   const order = pages[2]!.objects.map((object) => (object.kind === 'photo' ? object.photoId : null))\n    > 17 |   expect(order.at(-1), 'the photo in front on the right page').toBe(photoIds[1])\n         |                                                                ^\n      18 |   expect([...pages[1]!.objects, ...pages[2]!.objects]).toHaveLength(2)\n      19 | })\n      20 |\n        at /tmp/pb-repro-8TnsyY/apps/desktop/tests/nudge-covers.spec.ts:17:64\n\n    Error Context: test-results/nudge-covers-nudging-a-pho-814e5-ind-the-photos-on-the-pages/error-context.md\n\n  1 failed\n    apps/desktop/tests/nudge-covers.spec.ts:4:1 › nudging a photo that fills the spread leaves it behind the photos on the pages \n(node:27613) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:27729) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Aligning, distributing or typing a position for a photo leaves its linked caption behind",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/Editor.tsx",
+   "line": 293,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Link a caption to a frame so both move together.",
+   "repro_path": ".loop/repros/M10-audit-1/caption-align.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/caption-align.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/editor/Editor.tsx:295",
+    "apps/desktop/src/renderer/editor/ArrangePanel.tsx:282"
+   ],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/caption-align.spec.ts:6:1 › aligning a photo takes its linked caption along (3.2s)\n\n\n  1) apps/desktop/tests/caption-align.spec.ts:6:1 › aligning a photo takes its linked caption along \n\n    Error: expect(received).toBeCloseTo(expected)\n\n    Expected: -19\n    Received: -315\n\n    Expected precision:    2\n    Expected difference: < 0.005\n    Received difference:   296\n\n      23 |   const after = await gap()\n      24 |   expect(after.at).not.toBeCloseTo(before.at)\n    > 25 |   expect(after.x).toBeCloseTo(before.x)\n         |                   ^\n      26 | })\n      27 |\n        at /tmp/pb-repro-kj64oa/apps/desktop/tests/caption-align.spec.ts:25:19\n\n    Error Context: test-results/caption-align-aligning-a-p-4533c-es-its-linked-caption-along/error-context.md\n\n  1 failed\n    apps/desktop/tests/caption-align.spec.ts:6:1 › aligning a photo takes its linked caption along ─\n(node:28125) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:28144) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Cutting a photo copies its caption but does not take it away, so pasting gives two captions",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/Editor.tsx",
+   "line": 271,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Copy, cut, paste across pages and books.",
+   "repro_path": ".loop/repros/M10-audit-1/cut-caption.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/cut-caption.spec.ts",
+   "same_mistake": [],
+   "output": "lse, \"name\": null, \"storyId\": \"e2ba19bf-70ea-4082-a9f8-3e30c88b9902\", \"verticalAlign\": \"top\", \"width\": 270, \"x\": -535, \"y\": 255}, {\"angle\": 0, \"background\": null, \"columnGap\": 12, \"columns\": 1, \"groupId\": null, \"height\": 90, \"hidden\": false, \"id\": \"25bd33d7-da74-46d2-8155-8403bf17c252\", \"inset\": 0, \"kind\": \"text\", \"locked\": false, \"name\": null, \"storyId\": \"b33b6f2c-a1f6-4130-961b-bfc2622a86fe\", \"verticalAlign\": \"top\", \"width\": 270, \"x\": -523, \"y\": 267}]\n\n      19 |   await page.keyboard.press('Control+v')\n      20 |   await expect.poll(async () => (await objects(page)).filter(({ kind }) => kind === 'photo').length).toBe(1)\n    > 21 |   expect((await objects(page)).filter(({ kind }) => kind === 'text')).toHaveLength(1)\n         |                                                                       ^\n      22 | })\n      23 |\n        at /tmp/pb-repro-4CrEt4/apps/desktop/tests/cut-caption.spec.ts:21:71\n\n    Error Context: test-results/cut-caption-cut-and-paste--4fd78-k-one-photo-and-one-caption/error-context.md\n\n  1 failed\n    apps/desktop/tests/cut-caption.spec.ts:6:1 › cut and paste of a photo with a caption gives back one photo and one caption \n(node:28567) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:28688) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "The exact position and size fields also move and resize locked objects in a mixed selection",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/ArrangePanel.tsx",
+   "line": 282,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Layers list: rename, reorder, hide, lock.",
+   "repro_path": ".loop/repros/M10-audit-1/locked-moves.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M3-audit-1/run.ts .loop/repros/M10-audit-1/locked-moves.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/editor/ArrangePanel.tsx:294"
+   ],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/locked-moves.spec.ts:4:1 › exact position does not move a locked object (1.9s)\n\n\n  1) apps/desktop/tests/locked-moves.spec.ts:4:1 › exact position does not move a locked object ────\n\n    Error: expect(received).toBeCloseTo(expected)\n\n    Expected: -516\n    Received: -432\n\n    Expected precision:    2\n    Expected difference: < 0.005\n    Received difference:   84\n\n      17 |   const all = await objects(page)\n      18 |   expect(all.find(({ locked }) => !locked)!.x).not.toBeCloseTo(60 - 576)\n    > 19 |   expect(all.find(({ locked }) => locked)!.x).toBeCloseTo(60 - 576)\n         |                                               ^\n      20 | })\n      21 |\n        at /tmp/pb-repro-LbsxVY/apps/desktop/tests/locked-moves.spec.ts:19:47\n\n    Error Context: test-results/locked-moves-exact-position-does-not-move-a-locked-object/error-context.md\n\n  1 failed\n    apps/desktop/tests/locked-moves.spec.ts:4:1 › exact position does not move a locked object ─────\n(node:29090) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:29232) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

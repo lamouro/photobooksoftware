@@ -1,8 +1,8 @@
-import { allPages, type Book, bounds, pageLeft, type View } from '@photobook/core'
+import { allPages, type Book, bounds, pageLeft, type Spread, type View } from '@photobook/core'
 import { CircleAlert } from 'lucide-react'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { Button } from '../../ui/Button.tsx'
-import type { Live, Preview } from '../preview.ts'
+import { type Live, usePreview } from '../preview.ts'
 import { placed } from './elements.ts'
 import { keepFocus } from './LookFields.tsx'
 import { noticesFor } from './problems.ts'
@@ -14,7 +14,8 @@ type Props = {
   book: Book
   typing: Typing
   view: View
-  live: Live<Preview | null>
+  live: Live
+  spread: Spread
   size: { width: number; height: number }
   onShrink: () => boolean
   onGrow: () => void
@@ -22,9 +23,9 @@ type Props = {
 
 const [gap, tallest, width] = [8, 120, 300]
 
-export function TextBar({ book, typing, view, live, size, onShrink, onGrow }: Props) {
+export function TextBar({ book, typing, view, live, spread, size, onShrink, onGrow }: Props) {
   const { box, layout } = typing
-  const isDragging = useSyncExternalStore(live.subscribe, live.get) !== null
+  const isDragging = usePreview(live, spread) !== null
   const [failedAt, setFailedAt] = useState<unknown>(null)
   const page = allPages(book).find(({ objects }) => objects.some(({ id }) => id === box?.id))
   const notices = noticesFor(layout).filter(({ isBad }) => isBad)

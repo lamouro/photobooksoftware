@@ -11,7 +11,7 @@ export type RecentBook = {
   cover: string | null
 }
 export type HomeState = { books: RecentBook[]; problem: NotOpened | null }
-export type ChangedBook = 'done' | 'open' | 'missing' | 'full' | 'failed'
+export type ChangedBook = 'done' | 'incomplete' | 'open' | 'missing' | 'full' | 'failed'
 
 export const homeChannels = {
   state: 'home:state',

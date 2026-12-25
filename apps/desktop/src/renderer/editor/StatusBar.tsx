@@ -22,9 +22,9 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { type ReactNode, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
 import type { Cropping } from './Canvas.tsx'
-import type { Live, Preview } from './preview.ts'
+import { type Live, usePreview } from './preview.ts'
 import { text } from './text.ts'
 import { Button } from '../ui/Button.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
@@ -34,7 +34,7 @@ type Props = {
   spread: Spread
   spreadIndex: number
   view: View
-  live: Live<Preview | null>
+  live: Live
   cropping: Cropping | null
   guidesShown: boolean
   trimmed: boolean
@@ -63,7 +63,7 @@ const icons = { good: CircleCheck, fair: TriangleAlert, poor: CircleAlert }
 
 export function StatusBar(props: Props) {
   const { book, spread, spreadIndex, view } = props
-  const preview = useSyncExternalStore(props.live.subscribe, props.live.get)
+  const preview = usePreview(props.live, spread)
   const live = preview?.commands.length ? applyCommands(book, preview.commands) : book
   const { low, level } = worstQuality(live, spreadAt(live, spreadIndex) ?? spread, props.cropping)
   const QualityIcon = icons[level]

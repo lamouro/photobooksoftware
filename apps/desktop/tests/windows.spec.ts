@@ -1,10 +1,14 @@
 import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { expect } from '@playwright/test'
-import { newId } from '@photobook/core'
+import { expect, type Page, type TestInfo } from '@playwright/test'
+import { applyCommands, createBook, difference, newId } from '@photobook/core'
 import sharp from 'sharp'
-import { storyOf, textBox } from '../../../packages/core/tests/sample-book.ts'
+import { photoRecord, spec, storyOf, textBox } from '../../../packages/core/tests/sample-book.ts'
+import { BookFile } from '../src/main/books/book-file.ts'
+import { fingerprintOf } from '../src/main/books/photo-store.ts'
+import { BookSession, createBookFile } from '../src/main/books/session.ts'
 import {
   answerDialogs,
   bookPath,
@@ -331,3 +335,85 @@ for (const scale of [1, 2]) {
     })
   })
 }
+
+const phonePhotos = 150
+
+async function makeHeavyBook(info: TestInfo): Promise<string> {
+  const made = await createBookFile(createBook(spec, { title: 'Holiday' }), {
+    booksFolder: info.outputPath('documents', 'Photo Books'),
+    backupsFolder: info.outputPath('data', 'Backups'),
+    version: '1.0.0',
+  })
+  if (!(made instanceof BookSession)) throw new Error('No book')
+  const photos = Array.from({ length: phonePhotos }, () => {
+    const original = randomBytes(1_500_000)
+    const fingerprint = fingerprintOf(original)
+    const preview = original.subarray(0, 300_000)
+    made.photos.put(fingerprint, { original, preview, thumbnail: original.subarray(0, 9000) })
+    return photoRecord(fingerprint, { sourceKind: 'phone' })
+  })
+  made.save(difference(made.book, applyCommands(made.book, [{ type: 'putPhotos', photos }])))
+  made.close()
+  return made.path
+}
+
+async function duplicateHoliday(home: Page): Promise<void> {
+  await home.getByRole('button', { name: 'More for Holiday' }).click()
+  await home.getByRole('menuitem', { name: 'Duplicate' }).click()
+  await home.waitForTimeout(300)
+}
+
+test('a book opened while Home duplicates it stays open and saves', async ({ started }, info) => {
+  test.setTimeout(120_000)
+  const { app, home } = started
+  await answerDialogs(app, [await makeHeavyBook(info)])
+  const first = await newWindow(app, () => home.getByRole('button', { name: 'Open book' }).click())
+  await first.getByRole('application').waitFor()
+  await closeWindow(app, first)
+  await duplicateHoliday(home)
+  const page = await newWindow(app, () =>
+    home
+      .getByRole('button', { name: /^Holiday/ })
+      .first()
+      .click(),
+  )
+  await page.getByRole('application').waitFor()
+  await expect(home.locator('.card-title', { hasText: 'Holiday copy' })).toBeVisible({
+    timeout: 60_000,
+  })
+  await page.keyboard.press('p')
+  await expect(page.locator('.save-status')).toHaveText('Saved')
+  await page.waitForTimeout(1500)
+  await expect(page.locator('.save-status')).toHaveText('Saved')
+})
+
+test('a duplicate is whole when the book is closed meanwhile', async ({ started }, info) => {
+  test.setTimeout(120_000)
+  const { app, home } = started
+  const path = await makeHeavyBook(info)
+  await answerDialogs(app, [path])
+  const page = await newWindow(app, () => home.getByRole('button', { name: 'Open book' }).click())
+  await page.getByRole('application').waitFor()
+  await duplicateHoliday(home)
+  await closeWindow(app, page)
+  await expect(home.locator('.card-title', { hasText: 'Holiday copy' })).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(home.getByRole('dialog')).toHaveCount(0)
+  const file = BookFile.open(bookPath(info, 'Holiday copy'), true)
+  const kept = file.photos.keys().filter(({ kind }) => kind === 'original')
+  file.close()
+  expect(kept).toHaveLength(phonePhotos)
+  expect(existsSync(`${path}-lock`)).toBe(false)
+})
+
+test('a duplicate that lacks photos says so', async ({ started }, info) => {
+  const { app, home } = started
+  const photo = photoRecord('0'.repeat(64), { sourceKind: 'phone' })
+  await makeBook(home, 'Holiday', () => [{ type: 'putPhotos', photos: [photo] }])
+  await answerDialogs(app, [bookPath(info, 'Holiday')])
+  await newWindow(app, () => home.getByRole('button', { name: 'Open book' }).click())
+  await duplicateHoliday(home)
+  await expect(home.getByRole('dialog', { name: 'The copy is not complete' })).toBeVisible()
+  expect(existsSync(bookPath(info, 'Holiday copy'))).toBe(true)
+})

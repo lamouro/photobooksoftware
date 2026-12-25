@@ -94,30 +94,36 @@ const isEdges: Guard<Edges> = isShape({
 })
 const isPaper = isOneOf('standard', 'premium', 'layflat')
 
-export const isProfile: Guard<PrinterProfile> = isShape({
-  id: isId,
-  name,
-  exportedPage: orNull(size),
-  bleed: isEdges,
-  safeMargin: length,
-  hardcoverSafeMargin: length,
-  exportedCover: orNull(size),
-  spineWidth: orNull(length),
-  flapWidth: orNull(length),
-  hingeWidth: orNull(length),
-  coverWrap: orNull(length),
-  enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
-  color: isOneOf('cmyk', 'rgb'),
-  pageFileLimit: length,
-  coverFileLimit: length,
-  spreads: isFlag,
-  cropMarks: isFlag,
-})
+const isSize = isOneOf('5x5', '7x7', '8x10', '10x8', '12x12', '13x11')
+const isCover = isOneOf('softcover', 'hardcover', 'dustjacket', 'layflat')
+
+export const isProfile: Guard<PrinterProfile> = isShape(
+  {
+    id: isId,
+    name,
+    exportedPage: orNull(size),
+    bleed: isEdges,
+    safeMargin: length,
+    hardcoverSafeMargin: length,
+    exportedCover: orNull(size),
+    spineWidth: orNull(length),
+    flapWidth: orNull(length),
+    hingeWidth: orNull(length),
+    coverWrap: orNull(length),
+    enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
+    color: isOneOf('cmyk', 'rgb'),
+    pageFileLimit: length,
+    coverFileLimit: length,
+    spreads: isFlag,
+    cropMarks: isFlag,
+  },
+  { measuredFor: isShape({ size: isSize, cover: isCover }) },
+)
 
 export const isSpec: Guard<BookSpec> = isShape({
-  size: isOneOf('5x5', '7x7', '8x10', '10x8', '12x12', '13x11'),
+  size: isSize,
   trim: size,
-  cover: isOneOf('softcover', 'hardcover', 'dustjacket', 'layflat'),
+  cover: isCover,
   paper: isPaper,
   profile: isProfile,
 })

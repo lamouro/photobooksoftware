@@ -4,6 +4,7 @@ import type { SourceState } from '../../shared/photos.ts'
 
 export type Sources = {
   missing: Set<Id>
+  unchecked: Set<Id>
   changed: Set<Id>
   find: () => Promise<{ found: number; wanted: number } | null>
   update: (photoId: Id) => Promise<boolean>
@@ -13,11 +14,17 @@ export type Sources = {
 const settled = 500
 
 export function useSources(editor: Editor, sessionId: Id, photoCount: number): Sources {
-  const [state, setState] = useState<SourceState>({ missing: [], changed: [] })
+  const [state, setState] = useState<SourceState>({
+    missing: [],
+    changed: [],
+    unchecked: [],
+  })
 
   const check = useCallback(async () => {
     await editor.flush()
-    setState(await window.photos.check(sessionId))
+    const next = await window.photos.check(sessionId)
+    setState(next)
+    return next
   }, [editor, sessionId])
 
   useEffect(() => {
@@ -32,18 +39,21 @@ export function useSources(editor: Editor, sessionId: Id, photoCount: number): S
   }, [check, photoCount])
 
   const missing = useMemo(() => new Set(state.missing), [state])
+  const unchecked = useMemo(() => new Set(state.unchecked), [state])
   const changed = useMemo(() => new Set(state.changed), [state])
 
   return {
     missing,
+    unchecked,
     changed,
     find: async () => {
-      const wanted = missing.size
+      const wanted = [...missing, ...unchecked]
       const changes = await window.photos.find(sessionId)
       if (!changes) return null
       editor.changePhotosQuietly(changes)
-      await check()
-      return { found: Object.keys(changes).length, wanted }
+      const left = await check()
+      const lost = new Set([...left.missing, ...left.unchecked])
+      return { found: wanted.filter((id) => !lost.has(id)).length, wanted: wanted.length }
     },
     update: async (photoId) => {
       const changes = await window.photos.update(sessionId, photoId)

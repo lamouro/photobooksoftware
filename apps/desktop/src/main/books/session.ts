@@ -12,10 +12,18 @@ import {
   type Photo,
   type SaveReply,
 } from '@photobook/core'
+import { isLocal } from '../places.ts'
 import type { Backup, MovedReply, NotOpened, OpenedBook, Viewing } from '../../shared/books.ts'
 import { BackupFolder, newestFirst, outdated, pack, timeAfter, unpack } from './backups.ts'
 import { BookFile, NewerBook, NotABook, photosNeeded } from './book-file.ts'
-import { copyStored, hasSource, storeOriginal, type Watched, writeCopy } from './copy.ts'
+import {
+  copyStored,
+  hasSource,
+  readSource,
+  storeOriginal,
+  type Watched,
+  writeCopy,
+} from './copy.ts'
 import { type Lock, takeLock } from './lock.ts'
 import { fileNameFor, freePath, nameOf } from './paths.ts'
 import type { PhotoKey, PhotoStore } from './photo-store.ts'
@@ -28,6 +36,7 @@ export type Settings = {
   version: string
   now?: () => number
   upgrades?: Upgrade[]
+  knowsPlace?: (path: string) => boolean
 }
 
 type Shelf = Required<Settings> & { format: number; backups: BackupFolder }
@@ -46,9 +55,9 @@ const unusedKeptFor = 30 * 24 * 60 * 60 * 1000
 const lowSpace = 500 * 1000 * 1000
 
 const shelfOf = (settings: Settings): Shelf => {
-  const { now = Date.now, upgrades = currentUpgrades } = settings
+  const { now = Date.now, upgrades = currentUpgrades, knowsPlace = () => false } = settings
   const backups = new BackupFolder(settings.backupsFolder)
-  return { ...settings, now, upgrades, format: upgrades.length + 1, backups }
+  return { ...settings, now, upgrades, knowsPlace, format: upgrades.length + 1, backups }
 }
 
 function attach(given: string, shelf: Shelf): Attached {
@@ -93,10 +102,12 @@ export class BookSession {
   private backedUpAt = 0
   private storing: Promise<void> = Promise.resolve()
   private notFound = new Set<string>()
+  private readonly paths = new Set<string>()
 
   constructor(attached: Attached, shelf: Shelf) {
     this.attached = attached
     this.shelf = shelf
+    this.allowPaths(Object.values(attached.book.photos))
     this.crashedAt = attached.lock?.leftBehind ? attached.book.changedAt : null
     this.prepare()
     if (!this.viewing) this.checking = this.checkOriginals()
@@ -125,6 +136,28 @@ export class BookSession {
   get hasLowSpace(): boolean {
     const { bavail, bsize } = attempt(() => statfsSync(dirname(this.path))) ?? {}
     return bavail !== undefined && bsize !== undefined && bavail * bsize < lowSpace
+  }
+
+  allowPaths(photos: Partial<Photo>[]): void {
+    for (const { sourcePath } of photos) if (sourcePath) this.paths.add(sourcePath)
+  }
+
+  withoutStrangePaths(change: Change): Change {
+    const photos = Object.entries(change.photos).map(([id, photo]) => [
+      id,
+      photo?.sourcePath && !this.paths.has(photo.sourcePath)
+        ? { ...photo, sourcePath: null }
+        : photo,
+    ])
+    return { ...change, photos: Object.fromEntries(photos) as Change['photos'] }
+  }
+
+  mayReach(path: string): boolean {
+    return isLocal(path) || this.shelf.knowsPlace(path)
+  }
+
+  async readSource(photo: Photo): Promise<Uint8Array | undefined> {
+    return photo.sourcePath && this.mayReach(photo.sourcePath) ? readSource(photo) : undefined
   }
 
   private prepare(): void {
@@ -319,7 +352,12 @@ export class BookSession {
 
   async storeOriginal(photoId: Id): Promise<boolean> {
     const photo = this.book.photos[photoId]
-    return photo ? storeOriginal(() => this.photos, photo) : false
+    if (!photo) return false
+    return storeOriginal(
+      () => this.photos,
+      photo,
+      () => this.readSource(photo),
+    )
   }
 
   storeOriginals(tryAgain = false): Promise<void> {

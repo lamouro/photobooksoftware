@@ -34,7 +34,7 @@ async function eachAtOnce<T>(items: T[], work: (item: T) => Promise<void>): Prom
 }
 
 export async function checkSources(session: BookSession): Promise<SourceState> {
-  const state: SourceState = { missing: [], changed: [] }
+  const state: SourceState = { missing: [], changed: [], unchecked: [] }
   const photos = Object.values(session.book.photos).filter(
     ({ sourceKind }) => sourceKind === 'file',
   )
@@ -44,6 +44,10 @@ export async function checkSources(session: BookSession): Promise<SourceState> {
       .flatMap(({ fingerprint, kind }) => (kind === 'original' ? [fingerprint] : [])),
   )
   await eachAtOnce(photos, async ({ id, fingerprint, sourcePath, sourceFile }) => {
+    if (sourcePath && !session.mayReach(sourcePath)) {
+      if (!stored.has(fingerprint)) state.unchecked.push(id)
+      return
+    }
     const stamp = sourcePath ? await stampOf(sourcePath) : undefined
     if (!sourcePath || !stamp) {
       if (!stored.has(fingerprint)) state.missing.push(id)
@@ -59,7 +63,7 @@ export async function checkSources(session: BookSession): Promise<SourceState> {
 }
 
 export async function findSources(session: BookSession, folders: string[]): Promise<PhotoChanges> {
-  const { missing } = await checkSources(session)
+  const { missing, unchecked } = await checkSources(session)
   const entries = await Promise.all(
     folders.map((folder) =>
       readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []),
@@ -76,12 +80,15 @@ export async function findSources(session: BookSession, folders: string[]): Prom
     for (const path of paths) {
       if ((await fingerprintAt(path)) !== photo.fingerprint) continue
       const sourceFile = await stampOf(path)
-      if (sourceFile) found[photo.id] = { sourcePath: path, sourceFile }
+      if (sourceFile) {
+        session.allowPaths([{ sourcePath: path }])
+        found[photo.id] = { sourcePath: path, sourceFile }
+      }
       return
     }
   }
 
-  const photos = missing.flatMap((id) => session.book.photos[id] ?? [])
+  const photos = [...missing, ...unchecked].flatMap((id) => session.book.photos[id] ?? [])
   await eachAtOnce(photos, (photo) => tryPaths(photo, byName.get(photo.name.toLowerCase()) ?? []))
   const renamed = photos.filter(({ id, sourceFile }) => !found[id] && sourceFile)
   if (!renamed.length) return found
@@ -99,7 +106,7 @@ export async function readNewVersion(
   photo: Photo | undefined,
   worker: string,
 ): Promise<Partial<Photo> | null> {
-  if (!photo?.sourcePath) return null
+  if (!photo?.sourcePath || !session.mayReach(photo.sourcePath)) return null
   let changes: Partial<Photo> | null = null
   const sourceFile = await stampOf(photo.sourcePath)
   await importPhotos([photo.sourcePath], {

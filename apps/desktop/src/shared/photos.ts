@@ -13,7 +13,7 @@ export type ImportSummary = {
   sentIds: Id[]
   lastPhotos: Photo[]
 }
-export type SourceState = { missing: Id[]; changed: Id[] }
+export type SourceState = { missing: Id[]; changed: Id[]; unchecked: Id[] }
 export type PhotoChanges = Record<Id, Partial<Photo>>
 export type AnalysisProgress = { done: number; total: number }
 

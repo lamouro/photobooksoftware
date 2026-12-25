@@ -80,6 +80,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 ### Cover
 
 - `coverGeometry(book)` gives the sheet, the panels, their safe areas, the hinge, the barcode and `measurements`: `entered`, `estimate`, `outOfDate` or `impossible`. `coverSheet(book)` is its sheet, for the last argument of `describePage`. `printedCoverSheet(book)` is for export: nothing without an entered cover size, and it throws when the sizes cannot be right.
+- `profileFor` in core empties the numbers entered for another size or cover type. `PrinterProfile.measuredFor` says what a saved profile was measured for.
 - An entered cover size always keeps its exact total. Without a spine width, the estimate is used for the spine and the panels take the rest.
 - Board, flap, hinge and wrap sizes are estimates when the profile has no value.
 
@@ -104,6 +105,9 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - After opening, `session.checking` reads every needed original once in the background. A damaged one then counts as missing in `originalsMissing()` and `has`, and `put` or `storeOriginal` replaces it.
 - The fingerprint is the SHA-256 of the original file, in lowercase hex. `session.photos` has `put`, `read(fingerprint, kind)`, `parts`, `has` and `keys` for `thumbnail`, `preview` and `original`. Store bytes first, then the record.
 - Saving stores the original of every placed photo. `originalsMissing()` lists what could not be found. An original that is no longer placed goes after 30 days, only if its source file is still there.
+- Work that takes time on an open book goes through `library.using(id, work)`. A window that closes meanwhile lets go of the book, and it is closed when the work ends. A person who opens it meanwhile takes it over.
+- Photo paths enter a book only through the main process. An import, a relink and a paste call `session.allowPaths`, and `withoutStrangePaths` empties any other path in a change from a page.
+- `main/places.ts` keeps the network folders this person has added or chosen photos from, in `network-places.json` in the data folder. Read a source file only through `session.readSource`, or after `session.mayReach(path)`: any other network or device path in a book is never contacted and is listed as `unchecked`.
 - After `window.books.compact`, `BookWindow` starts a new editor, because undo could ask for photos that are gone.
 
 ## Photos (packages/photos)
@@ -134,6 +138,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - `BookWindow` makes the editor with `createEditor`, shows the bars for importing, saving and damage, and gives `sessionId`, `readOnly`, `importer` and `sources` through `useBook()`.
 - `Editor` takes `editor`, `sessionId`, `settings`, `renderLibrary(tools)` and `onFiles(files)`, and optionally `readOnly`, `renderTabs(tools)` for more tabs in the left panel, `renderActions(tools)` for the top bar, `renderSide(tools)` for a panel that covers the right panel, `status` for the status bar, `tabsKey` and `onHome`. `tools` is `{ pageIds, place, showPage, enterSize }`. The layout, theme, background and style tabs are in `Editor` itself; `BookWindow` adds the writing help through `renderTabs`.
 - Messages at the bottom go through `Message` in `ui/Messages.tsx`, never a bare `Banner`. Only the newest shows. A good message with nothing to choose leaves after 6 seconds, unless the pointer or the focus is on it, and lies over the status bar so the page does not move.
+- `Preview.madeOn` holds the pages a drag began on. `previewOn` and `usePreview` drop it when those pages have changed.
 - New printer measurements go through `changeSpec`, so the cover follows its new spine.
 - `BookTools` holds the Preview (F5), Check, File menu and Export (Ctrl+E) buttons and every window they open. The editor's own keys stay quiet while a dialog or a menu is open.
 - `settings` drives units, guides, the three kinds of snapping and the arrow step. Ctrl+; turns the guides over for this window only.
@@ -141,7 +146,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - `<Library editor onPlace onShowPage>` is the Photos tab. `library/dragging.ts` is the only code that knows how photos travel in a drag. A file drop on the canvas places what `importer.drop(files)` returns, which includes photos the book already had, and stops there so the window does not add the files again.
 - An import's summary can reach the page before its last photo records. `useImport` waits for `sentIds` before it gives IDs out. Keep that.
 - The library draws only the rows in view (`useRows`). Do not subscribe `PhotoGrid` to anything that changes while scrolling.
-- The canvas works in spread coordinates: points with the fold at 0, so the left page has negative x. Core `spread.ts` turns them into page coordinates, and `changeOnSpread` moves an object to the page that holds its center, with its group and caption.
+- The canvas works in spread coordinates: points with the fold at 0, so the left page has negative x. Core `spread.ts` turns them into page coordinates, and `changeOnSpread` moves an object to the page that holds its center, with its group and caption. One that reached over the fold before and after stays on its page, so the order holds. `carryCaptions` adds linked captions to a move.
 - CSS is shared by all screens, so a class name belongs to one file.
 - A gesture returns a `Preview` with commands for every pointer move. The canvas draws the book with them applied and commits once, on release.
 - The list for screen readers over the canvas selects on focus, and the editor's keys work from it.

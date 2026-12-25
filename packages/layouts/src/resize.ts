@@ -8,6 +8,7 @@ import {
   type Id,
   type Layout,
   makeSpec,
+  profileFor,
   type ObjectValues,
   type Page,
   pageLimits,
@@ -222,13 +223,7 @@ export function resizeBook(
       review: [],
     }
   }
-  const profile = {
-    ...book.spec.profile,
-    exportedPage: null,
-    exportedCover: null,
-    spineWidth: null,
-    enteredFor: null,
-  }
+  const profile = profileFor(book.spec.profile, choices, book.spec)
   const spec = makeSpec({ ...choices, profile })
   const isSame = isSameShape(book.spec, spec)
   const scale = smallSide(spec) / smallSide(book.spec)

@@ -1,0 +1,77 @@
+{
+ "findings": [
+  {
+   "title": "A spending limit lowered during a run is ignored, and the run goes on past it",
+   "severity": "major",
+   "file": "apps/desktop/src/main/ai/requests.ts",
+   "line": 120,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "At the spending limit, runs stop. Results already received are kept.",
+   "repro_path": ".loop/repros/M18-audit-1/limit.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M18-audit-1/vitest.config.ts limit",
+   "same_mistake": []
+  },
+  {
+   "title": "A key removed during a run is still used for every batch that is left",
+   "severity": "major",
+   "file": "apps/desktop/src/main/ai/requests.ts",
+   "line": 124,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Remove key deletes it at once. Other AI settings stay.",
+   "repro_path": ".loop/repros/M18-audit-1/removed-key.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M18-audit-1/vitest.config.ts removed-key",
+   "same_mistake": []
+  },
+  {
+   "title": "A place that is not in the notes is not marked when its words appear apart in them, such as New York with “new boat” and “York”",
+   "severity": "minor",
+   "file": "packages/ai/src/known.ts",
+   "line": 21,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Captions that mention a place not in the notes are marked “check this”.",
+   "repro_path": ".loop/repros/M18-audit-1/place.ts",
+   "repro_cmd": "node .loop/repros/M18-audit-1/place.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A spending limit lowered during a run is ignored, and the run goes on past it",
+   "severity": "major",
+   "file": "apps/desktop/src/main/ai/requests.ts",
+   "line": 120,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "At the spending limit, runs stop. Results already received are kept.",
+   "repro_path": ".loop/repros/M18-audit-1/limit.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M18-audit-1/vitest.config.ts limit",
+   "same_mistake": [],
+   "output": "a run after the current batch\u001b[39m\u001b[32m 56\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M18-audit-1/limit.case.ts\u001b[2m > \u001b[22ma limit lowered below what is already spent stops a run after the current batch\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected { sent: 2, ending: 'finished', …(1) } to deeply equal { sent: 1, ending: 'limit', kept: 8 }\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[2m  {\u001b[22m\n\u001b[32m-   \"ending\": \"limit\",\u001b[39m\n\u001b[32m-   \"kept\": 8,\u001b[39m\n\u001b[32m-   \"sent\": 1,\u001b[39m\n\u001b[31m+   \"ending\": \"finished\",\u001b[39m\n\u001b[31m+   \"kept\": 16,\u001b[39m\n\u001b[31m+   \"sent\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M18-audit-1/limit.case.ts:\u001b[2m8:18\u001b[22m\u001b[39m\n    \u001b[90m  6|\u001b[39m test('a limit lowered below what is already spent stops a run after th…\n    \u001b[90m  7|\u001b[39m   const result = await runTwoBatches(() => ask('change', { limit: 0.1 …\n    \u001b[90m  8|\u001b[39m   \u001b[34mexpect\u001b[39m(result)\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m({ sent\u001b[33m:\u001b[39m \u001b[34m1\u001b[39m\u001b[33m,\u001b[39m ending\u001b[33m:\u001b[39m \u001b[32m'limit'\u001b[39m\u001b[33m,\u001b[39m kept\u001b[33m:\u001b[39m \u001b[34m8\u001b[39m })\n    \u001b[90m   |\u001b[39m                  \u001b[31m^\u001b[39m\n    \u001b[90m  9|\u001b[39m })\n    \u001b[90m 10|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:04:25\n\u001b[2m   Duration \u001b[22m 1.07s\u001b[2m (transform 59%, import 34%, tests 6%, worker 1%)\u001b[22m"
+  },
+  {
+   "title": "A key removed during a run is still used for every batch that is left",
+   "severity": "major",
+   "file": "apps/desktop/src/main/ai/requests.ts",
+   "line": 124,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Remove key deletes it at once. Other AI settings stay.",
+   "repro_path": ".loop/repros/M18-audit-1/removed-key.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M18-audit-1/vitest.config.ts removed-key",
+   "same_mistake": [],
+   "output": "\u001b[1m\u001b[30m\u001b[46m RUN \u001b[49m\u001b[39m\u001b[22m \u001b[36mv5.1.2 \u001b[39m\u001b[90m\u001b[39m\n\n \u001b[31m❯\u001b[39m .loop/repros/M18-audit-1/removed-key.case.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 68\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m a key removed during a run is not used for the next batch\u001b[39m\u001b[32m 66\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M18-audit-1/removed-key.case.ts\u001b[2m > \u001b[22ma key removed during a run is not used for the next batch\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected 2 to be 1 // Object.is equality\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- 1\u001b[39m\n\u001b[31m+ 2\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M18-audit-1/removed-key.case.ts:\u001b[2m8:16\u001b[22m\u001b[39m\n    \u001b[90m  6|\u001b[39m test('a key removed during a run is not used for the next batch', asyn…\n    \u001b[90m  7|\u001b[39m   \u001b[35mconst\u001b[39m { sent } \u001b[33m=\u001b[39m \u001b[35mawait\u001b[39m \u001b[34mrunTwoBatches\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[34mask\u001b[39m(\u001b[32m'removeKey'\u001b[39m))\n    \u001b[90m  8|\u001b[39m   \u001b[34mexpect\u001b[39m(sent)\u001b[33m.\u001b[39m\u001b[34mtoBe\u001b[39m(\u001b[34m1\u001b[39m)\n    \u001b[90m   |\u001b[39m                \u001b[31m^\u001b[39m\n    \u001b[90m  9|\u001b[39m })\n    \u001b[90m 10|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:04:26\n\u001b[2m   Duration \u001b[22m 633ms\u001b[2m (import 58%, transform 28%, tests 13%, worker 1%)\u001b[22m"
+  },
+  {
+   "title": "A place that is not in the notes is not marked when its words appear apart in them, such as New York with “new boat” and “York”",
+   "severity": "minor",
+   "file": "packages/ai/src/known.ts",
+   "line": 21,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Captions that mention a place not in the notes are marked “check this”.",
+   "repro_path": ".loop/repros/M18-audit-1/place.ts",
+   "repro_cmd": "node .loop/repros/M18-audit-1/place.ts",
+   "same_mistake": [],
+   "output": "{ York: true, Paris: false, 'New York': true }"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

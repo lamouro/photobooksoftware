@@ -111,11 +111,29 @@ export function readProfile(text: string): PrinterProfile | null {
 
 export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile'>
 
+type Measured = NonNullable<PrinterProfile['measuredFor']>
+
+export function profileFor(
+  chosen: PrinterProfile,
+  { size, cover }: Measured,
+  from: Measured | undefined = chosen.measuredFor,
+): PrinterProfile {
+  if (!from || (from.size === size && from.cover === cover)) return chosen
+  return {
+    ...chosen,
+    ...(from.size !== size && { exportedPage: null }),
+    exportedCover: null,
+    spineWidth: null,
+    enteredFor: null,
+    measuredFor: { size, cover },
+  }
+}
+
 export function makeSpec({ size, cover, paper, profile: chosen }: SpecChoices): BookSpec {
   const { trim, covers, name } = sizeOf(size)
   if (!covers.includes(cover)) throw new Error(`A ${name} book has no ${cover} cover`)
   if (!papersFor(cover).includes(paper)) throw new Error(`A ${cover} book has no ${paper} paper`)
-  return { size, trim, cover, paper, profile: chosen }
+  return { size, trim, cover, paper, profile: profileFor(chosen, { size, cover }) }
 }
 
 export function fitChoices<T extends Omit<SpecChoices, 'profile'>>(choices: T): T {

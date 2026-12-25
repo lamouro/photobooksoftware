@@ -1,5 +1,15 @@
-import type { Axis, Box, Command, Id, Point, SnapMark } from '@photobook/core'
-import { useState } from 'react'
+import {
+  type Axis,
+  type Box,
+  type Command,
+  type Id,
+  type Page,
+  type Point,
+  type SnapMark,
+  type Spread,
+  spreadPages,
+} from '@photobook/core'
+import { useState, useSyncExternalStore } from 'react'
 
 export type Preview = {
   commands: Command[]
@@ -11,14 +21,16 @@ export type Preview = {
   carried?: Point
 }
 
-export type Live<T> = {
-  get: () => T
-  set: (value: T) => void
+type Shown = Preview & { madeOn: Page[] }
+
+export type Live = {
+  get: () => Shown | null
+  set: (value: Shown | null) => void
   subscribe: (work: () => void) => () => void
 }
 
-function createLive<T>(start: T): Live<T> {
-  let value = start
+function createLive(): Live {
+  let value: Shown | null = null
   const listeners = new Set<() => void>()
   return {
     get: () => value,
@@ -36,4 +48,16 @@ function createLive<T>(start: T): Live<T> {
   }
 }
 
-export const useLive = <T>(start: T): Live<T> => useState(() => createLive(start))[0]
+export const useLive = (): Live => useState(createLive)[0]
+
+export function previewOn(live: Live, spread: Spread): Preview | null {
+  const shown = live.get()
+  const pages = spreadPages(spread)
+  const isCurrent =
+    shown?.madeOn.length === pages.length &&
+    shown.madeOn.every((page, index) => page === pages[index])
+  return isCurrent ? shown : null
+}
+
+export const usePreview = (live: Live, spread: Spread): Preview | null =>
+  useSyncExternalStore(live.subscribe, () => previewOn(live, spread))

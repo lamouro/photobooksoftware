@@ -28,12 +28,7 @@ export function answerHome(library: Library, recent: RecentBooks, windows: Windo
         ? ({ alreadyOpen: 'open', missing: 'missing' } as const)[reply.reason]
         : 'failed'
     }
-    const session = library.session(reply.sessionId)
-    try {
-      return session && !session.viewing ? await work(session) : 'failed'
-    } finally {
-      library.close(reply.sessionId)
-    }
+    return library.using(reply.sessionId, (session) => (session.viewing ? 'failed' : work(session)))
   }
 
   const retitle = (path: string, title: string, isNew = false) =>
@@ -49,9 +44,11 @@ export function answerHome(library: Library, recent: RecentBooks, windows: Windo
     const result = await retitle(path, title)
     if (result !== 'done' || fileNameFor(title) === nameOf(path)) return result
     try {
-      const target = freePath(dirname(path), fileNameFor(title))
-      renameSync(path, target)
-      recent.move(path, target)
+      await library.whenClosed(path, () => {
+        const target = freePath(dirname(path), fileNameFor(title))
+        renameSync(path, target)
+        recent.move(path, target)
+      })
     } catch {
       return 'failed'
     }
@@ -62,18 +59,20 @@ export function answerHome(library: Library, recent: RecentBooks, windows: Windo
     const path = pathOf(id)
     const target = freePath(dirname(path), `${nameOf(path)} copy`)
     let title = ''
+    let isWhole = true
     const copy = async (session: BookSession): Promise<ChangedBook> => {
       title = `${session.book.title} copy`
       const reply = await session.saveCompleteCopy(target)
+      isWhole = !reply.lostPhotos?.length
       if (reply.saved) return 'done'
       return reply.reason === 'full' ? 'full' : 'failed'
     }
     const open = library.sessionAt(path)
-    const result = await (open ? copy(open) : withBook(path, copy))
+    const result = await (open ? library.using(open.id, copy) : withBook(path, copy))
     if (result !== 'done') return result
     const named = await retitle(target, title, true)
     recent.copyCover(path, target)
-    return named
+    return named === 'done' && !isWhole ? 'incomplete' : named
   }
 
   const changing =

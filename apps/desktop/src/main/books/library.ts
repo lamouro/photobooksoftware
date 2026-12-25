@@ -77,7 +77,7 @@ function describe(session: BookSession): OpenedBook {
 export class Library {
   onClosed: (session: BookSession) => void = () => {}
   onMoved: (session: BookSession) => void = () => {}
-  private readonly sessions = new Map<Id, { session: BookSession; owner: number }>()
+  private readonly sessions = new Map<Id, { session: BookSession; owner: number; uses: number }>()
   private readonly settings: () => Settings
   private opening: Promise<unknown> = Promise.resolve()
 
@@ -105,6 +105,26 @@ export class Library {
     return found ? describe(found.session) : null
   }
 
+  async using<T>(id: Id, work: (session: BookSession) => Promise<T> | T): Promise<T> {
+    const found = this.sessions.get(id)
+    if (!found) throw new Error('This book is not open')
+    found.uses += 1
+    try {
+      return await work(found.session)
+    } finally {
+      found.uses -= 1
+      if (!found.owner && !found.uses) this.close(id)
+    }
+  }
+
+  whenClosed(path: string, work: () => void): Promise<void> {
+    const done = this.opening.then(() => {
+      if (!this.sessionAt(path)) work()
+    })
+    this.opening = done.catch(() => {})
+    return done
+  }
+
   move(id: Id, { id: owner }: WebContents): void {
     const found = this.sessions.get(id)
     if (found) found.owner = owner
@@ -113,6 +133,11 @@ export class Library {
   open(path: string, owner?: WebContents): Promise<OpenReply> {
     const work = async (): Promise<OpenReply> => {
       const session = this.sessionAt(path)
+      const found = session && this.sessions.get(session.id)
+      if (found && owner && !found.owner) {
+        found.owner = owner.id
+        return describe(session)
+      }
       if (session) return { opened: false, reason: 'alreadyOpen', sessionId: session.id }
       return this.keep(await openBook(path, this.settings()), owner)
     }
@@ -138,17 +163,27 @@ export class Library {
         ]),
     )
     window.webContents.on('destroyed', () => {
-      for (const [id] of own()) this.close(id)
+      for (const [id] of own()) this.release(id)
     })
   }
 
   private keep(session: BookSession | NotOpened, owner?: WebContents): OpenReply {
     if (!(session instanceof BookSession)) return session
-    this.sessions.set(session.id, { session, owner: owner?.id ?? 0 })
+    this.sessions.set(session.id, { session, owner: owner?.id ?? 0, uses: 0 })
     return describe(session)
   }
 
-  close(id: Id): void {
+  private release(id: Id): void {
+    const found = this.sessions.get(id)
+    if (found?.uses) found.owner = 0
+    else this.close(id)
+  }
+
+  closeAll(): void {
+    for (const id of this.sessions.keys()) this.close(id)
+  }
+
+  private close(id: Id): void {
     const session = this.session(id)
     this.sessions.delete(id)
     session?.close()
@@ -168,34 +203,39 @@ export class Library {
       const path = await askForBook(sender, this.settings().booksFolder)
       return path ? this.open(path, sender) : null
     })
-    handle(channels.save, [isId, isChange], (sender, id, change) =>
-      this.own(sender, id).save(change),
-    )
+    handle(channels.save, [isId, isChange], (sender, id, change) => {
+      const session = this.own(sender, id)
+      return session.save(session.withoutStrangePaths(change))
+    })
     handle(channels.saveElsewhere, [isId, isChange], async (sender, id, change) => {
       const session = this.own(sender, id)
       const path = await askWhere(sender, session)
       if (!path) return null
-      const reply = await session.saveElsewhere(change, path)
-      if (reply.saved) this.onMoved(session)
-      return reply
+      return this.using(id, async () => {
+        const reply = await session.saveElsewhere(session.withoutStrangePaths(change), path)
+        if (reply.saved) this.onMoved(session)
+        return reply
+      })
     })
     handle(channels.saveCompleteCopy, [isId], async (sender, id) => {
       const session = this.own(sender, id)
       const path = await askWhere(sender, session)
-      return path ? session.saveCompleteCopy(path) : null
+      return path ? this.using(id, () => session.saveCompleteCopy(path)) : null
     })
-    handle(channels.copyWith, [isId, isChange, isText(400)], async (sender, id, change, name) =>
-      this.keep(await this.own(sender, id).copyWith(change, name), sender),
-    )
+    handle(channels.copyWith, [isId, isChange, isText(400)], async (sender, id, change, name) => {
+      const session = this.own(sender, id)
+      const copy = () => session.copyWith(session.withoutStrangePaths(change), name)
+      return this.keep(await this.using(id, copy), sender)
+    })
     handle(channels.backups, [isId], (_sender, id) => found(id).backups())
     handle(channels.backup, [isId, isTime], (_sender, id, time) => found(id).backup(time))
     handle(channels.restore, [isId, isTime], async (sender, id, time) =>
-      this.keep(await found(id).restore(time), sender),
+      this.keep(await this.using(id, (session) => session.restore(time)), sender),
     )
     handle(channels.compact, [isId], (sender, id) => this.own(sender, id).compact())
     handle(channels.close, [isId], (sender, id) => {
       this.own(sender, id)
-      this.close(id)
+      this.release(id)
     })
   }
 }

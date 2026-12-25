@@ -1,0 +1,68 @@
+{
+ "findings": [
+  {
+   "title": "Opening the export window makes Windows contact any computer named as a photo's network path in someone else's book, which can hand over the Windows sign-in hash",
+   "severity": "major",
+   "file": "apps/desktop/src/main/exports.ts",
+   "line": 186,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "The only addresses the app can reach are Google sign-in and Photos, and the AI provider the person set up.",
+   "repro_path": ".loop/repros/M17-redteam-1/network-path.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-redteam-1/vitest.config.ts network-path",
+   "same_mistake": [
+    "apps/desktop/src/main/exports.ts:168",
+    "apps/desktop/src/main/photos/sources.ts:47",
+    "apps/desktop/src/main/photos/sources.ts:54"
+   ]
+  },
+  {
+   "title": "A book from someone else with a huge exported page and a dot pattern uses up all memory in the book check",
+   "severity": "minor",
+   "file": "packages/core/src/valid.ts",
+   "line": 96,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted: sizes are limited",
+   "repro_path": ".loop/repros/M17-redteam-1/huge-page.ts",
+   "repro_cmd": "node .loop/repros/M17-redteam-1/huge-page.ts",
+   "same_mistake": [
+    "packages/core/src/valid.ts:100",
+    "packages/core/src/valid.ts:115"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Opening the export window makes Windows contact any computer named as a photo's network path in someone else's book, which can hand over the Windows sign-in hash",
+   "severity": "major",
+   "file": "apps/desktop/src/main/exports.ts",
+   "line": 186,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "The only addresses the app can reach are Google sign-in and Photos, and the AI provider the person set up.",
+   "repro_path": ".loop/repros/M17-redteam-1/network-path.case.ts",
+   "repro_cmd": "npx vitest run --config .loop/repros/M17-redteam-1/vitest.config.ts network-path",
+   "same_mistake": [
+    "apps/desktop/src/main/exports.ts:168",
+    "apps/desktop/src/main/photos/sources.ts:47",
+    "apps/desktop/src/main/photos/sources.ts:54"
+   ],
+   "output": "s ...` to show where the warning was created)\n \u001b[31m❯\u001b[39m .loop/repros/M17-redteam-1/network-path.case.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m | \u001b[22m\u001b[31m1 failed\u001b[39m\u001b[2m)\u001b[22m\u001b[32m 9\u001b[2mms\u001b[22m\u001b[39m\n\u001b[31m   \u001b[31m×\u001b[31m opening the export window never contacts a computer that a book names\u001b[39m\u001b[32m 8\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\u001b[1m\u001b[41m Failed Tests 1 \u001b[49m\u001b[22m\u001b[31m⎯⎯⎯⎯⎯⎯⎯\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m .loop/repros/M17-redteam-1/network-path.case.ts\u001b[2m > \u001b[22mopening the export window never contacts a computer that a book names\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected [ '\\\\evil.example\\share\\photo.jpg' ] to deeply equal []\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[32m- []\u001b[39m\n\u001b[31m+ [\u001b[39m\n\u001b[31m+   \"\\\\\\\\evil.example\\\\share\\\\photo.jpg\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n\u001b[36m \u001b[2m❯\u001b[22m .loop/repros/M17-redteam-1/network-path.case.ts:\u001b[2m31:18\u001b[22m\u001b[39m\n    \u001b[90m 29|\u001b[39m   const found = await missing({ sender: {}, senderFrame: { url: 'app:/…\n    \u001b[90m 30|\u001b[39m   \u001b[34mexpect\u001b[39m(found)\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m([\u001b[32m'a'\u001b[39m])\n    \u001b[90m 31|\u001b[39m   \u001b[34mexpect\u001b[39m(opened)\u001b[33m.\u001b[39m\u001b[34mtoEqual\u001b[39m([])\n    \u001b[90m   |\u001b[39m                  \u001b[31m^\u001b[39m\n    \u001b[90m 32|\u001b[39m })\n    \u001b[90m 33|\u001b[39m\n\n\u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m\n\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m\n\u001b[2m   Start at \u001b[22m 11:04:01\n\u001b[2m   Duration \u001b[22m 1.06s\u001b[2m (transform 71%, import 28%, tests 1%)\u001b[22m"
+  },
+  {
+   "title": "A book from someone else with a huge exported page and a dot pattern uses up all memory in the book check",
+   "severity": "minor",
+   "file": "packages/core/src/valid.ts",
+   "line": 96,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted: sizes are limited",
+   "repro_path": ".loop/repros/M17-redteam-1/huge-page.ts",
+   "repro_cmd": "node .loop/repros/M17-redteam-1/huge-page.ts",
+   "same_mistake": [
+    "packages/core/src/valid.ts:100",
+    "packages/core/src/valid.ts:115"
+   ],
+   "output": "the check died: null SIGABRT"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

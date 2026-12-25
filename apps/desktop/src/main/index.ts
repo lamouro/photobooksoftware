@@ -15,6 +15,7 @@ import { InstalledFonts, windowsFontFolders } from './installed-fonts.ts'
 import { Log } from './log.ts'
 import { guardNetwork } from './network.ts'
 import { answerPhotos } from './photos/requests.ts'
+import { Places } from './places.ts'
 import { RecentBooks } from './recent.ts'
 import { handle, onFailedRequest } from './requests.ts'
 import { answerSettings } from './settings-requests.ts'
@@ -39,6 +40,7 @@ const data = app.getPath('userData')
 const settings = new SettingsStore(join(data, 'settings.json'))
 const log = new Log(join(data, 'Logs'))
 const recent = new RecentBooks(data)
+const places = new Places(join(data, 'network-places.json'))
 const installedFonts = new InstalledFonts(windowsFontFolders())
 
 const bookIn = (args: string[], folder: string) => {
@@ -82,13 +84,15 @@ function start(): void {
     booksFolder: booksFolder(),
     backupsFolder: join(data, 'Backups'),
     version: app.getVersion(),
+    knowsPlace: (path) => places.knows(path),
   }))
+  app.on('will-quit', () => library.closeAll())
   const windows = new Windows(data, library, recent, () => settings.current.interfaceSize)
   protocol.handle('app', (request) => serve(request.url, library))
   handle(channels.version, [], () => app.getVersion())
   answerHome(library, recent, windows)
   const unpackIn = join(data, 'Unpacked')
-  const photos = answerPhotos(library, settings, unpackIn)
+  const photos = answerPhotos(library, settings, places, unpackIn)
   answerEditing(library, installedFonts)
   const profileFile = join(data, 'print-profile.icc')
   answerSettings(settings, log, { booksFolder, profileFile })

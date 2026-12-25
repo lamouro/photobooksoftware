@@ -13,6 +13,7 @@ import type {
   Story,
   TextBox,
 } from './book.ts'
+import { moveObjects } from './arrange.ts'
 import { around, bounds, center, holds, touches } from './boxes.ts'
 import type { Command } from './commands.ts'
 import { newId } from './create.ts'
@@ -22,6 +23,7 @@ import { allPages } from './change.ts'
 import { sheetOf } from './cover.ts'
 import { bleedBox } from './sheet.ts'
 import {
+  type ObjectChanges,
   pageLeft,
   pageUnder,
   printedBox,
@@ -266,6 +268,19 @@ export function withCaptions(book: Book, ids: Id[]): Id[] {
     ),
   )
   return [...new Set([...ids, ...captions])]
+}
+
+export function carryCaptions(objects: PageObject[], changes: ObjectChanges): ObjectChanges {
+  const carried = objects.flatMap((photo) => {
+    const { x, y, width, height } = changes[photo.id] ?? {}
+    const caption =
+      photo.kind === 'photo' && objects.find((object) => object.id === photo.captionId)
+    const isMoved = (x !== undefined || y !== undefined) && (width ?? height) === undefined
+    if (!isMoved || !caption || changes[caption.id] || caption.locked || caption.hidden) return []
+    const by = { x: (x ?? photo.x) - photo.x, y: (y ?? photo.y) - photo.y }
+    return Object.entries(moveObjects([caption], by))
+  })
+  return { ...changes, ...Object.fromEntries(carried) }
 }
 
 export function linkCaption(book: Book, spread: Spread, photoId: Id, textId: Id): Command[] {

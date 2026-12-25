@@ -255,7 +255,7 @@ export function ArrangePanel({
       {precise && page && (
         <PlaceFields
           left={pageLeft(book, page)}
-          objects={objects}
+          objects={isLocked ? objects : objects.filter(({ locked }) => !locked)}
           isLocked={isLocked}
           units={settings.units}
           onPlace={actions.place}

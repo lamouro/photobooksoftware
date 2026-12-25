@@ -1,5 +1,16 @@
 import { expect, type Page } from '@playwright/test'
-import { at, bookOf, click, drag, frameOn, objects, photosOf, test } from './editor/desk.ts'
+import { addObject, type Command, spreadsOf } from '@photobook/core'
+import {
+  at,
+  bookOf,
+  click,
+  type Desk,
+  drag,
+  frameOn,
+  objects,
+  photosOf,
+  test,
+} from './editor/desk.ts'
 
 const boxes = async (page: Page) =>
   (await objects(page)).map(({ x, y, width, height }) => [x, y, width, height].map(Math.round))
@@ -355,4 +366,82 @@ test('keys lock and reorder, and History goes back and forth exactly', async ({ 
   expect(await bookOf(page)).toEqual(start)
   await jump(/^3\./)
   expect(await bookOf(page)).toEqual(last)
+})
+
+test('Delete or Undo during a drag ends it, and the editor stays', async ({ desk }) => {
+  const { page } = await desk.open(({ book, photoIds }) =>
+    frameOn(book, photoIds[0]!, { x: 60, y: 60, width: 220, height: 160 }),
+  )
+  const move = async (key: string) => {
+    await page.keyboard.press(key)
+    await page.mouse.move(700, 400)
+    await page.mouse.up()
+    await expect(page.getByRole('application')).toBeVisible()
+    await expect(page.locator('.banner-bad')).toHaveCount(0)
+  }
+  await drag(page, [-450, 100], [-400, 200], { drop: false })
+  await move('Delete')
+  expect(await objects(page)).toHaveLength(0)
+  await page.keyboard.press('p')
+  const [frame] = await objects(page)
+  const middle = [frame!.x + frame!.width / 2, frame!.y + 20] as [number, number]
+  await drag(page, middle, [middle[0] + 30, middle[1] + 60], { drop: false })
+  await move('Control+z')
+  expect(await objects(page)).toHaveLength(0)
+  expect(await names(page)).not.toContain('Move')
+})
+
+const withCaption = ({ book, photoIds }: Pick<Desk, 'book' | 'photoIds'>): Command[] => {
+  const text = addObject(book, spreadsOf(book)[1]!, 'text', { x: -400, y: 300 })
+  const captionId = text.ids[0]!
+  const box = { x: 60, y: 60, width: 220, height: 160, captionId }
+  return [...text.commands, ...frameOn(book, photoIds[0]!, box)]
+}
+
+test('a linked caption goes along when its photo is aligned, placed or cut', async ({ desk }) => {
+  const { page } = await desk.open(withCaption)
+  const gap = async () => {
+    const all = await objects(page)
+    const [photo, words] = ['photo', 'text'].map((kind) => all.find((item) => item.kind === kind)!)
+    return { at: photo!.x, x: words!.x - photo!.x, y: words!.y - photo!.y }
+  }
+  const before = await gap()
+  await click(page, -450, 80)
+  await page.getByRole('button', { name: 'Align right' }).click()
+  const aligned = await gap()
+  expect(aligned.at).not.toBeCloseTo(before.at)
+  expect(aligned.x).toBeCloseTo(before.x)
+  await page.getByRole('switch', { name: 'Precise' }).click()
+  await page.getByLabel('X', { exact: true }).fill('1in')
+  await page.keyboard.press('Enter')
+  const placed = await gap()
+  expect(placed.at).toBeCloseTo(72 - 576)
+  expect(placed.x).toBeCloseTo(before.x)
+  expect(placed.y).toBeCloseTo(before.y)
+  await page.getByRole('application').focus()
+  await page.keyboard.press('Control+x')
+  await expect.poll(async () => (await objects(page)).length).toBe(0)
+  await page.keyboard.press('Control+v')
+  await expect.poll(async () => (await objects(page)).length).toBe(2)
+})
+
+test('exact position and size leave locked objects alone', async ({ desk }) => {
+  const { page } = await desk.open(({ book, photoIds }) => [
+    ...frameOn(book, photoIds[0]!, { x: 60, y: 60, width: 150, height: 100, locked: true }),
+    ...frameOn(book, photoIds[1]!, { x: 60, y: 300, width: 150, height: 100 }),
+  ])
+  await page.getByRole('switch', { name: 'Precise' }).click()
+  await click(page, -500, 80)
+  const point = await at(page, -500, 320)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(point.x, point.y)
+  await page.keyboard.up('Shift')
+  await page.getByLabel('X', { exact: true }).fill('2in')
+  await page.keyboard.press('Enter')
+  await page.getByLabel('Width', { exact: true }).fill('3in')
+  await page.keyboard.press('Enter')
+  expect(await boxes(page)).toEqual([
+    [60 - 576, 60, 150, 100],
+    [144 - 576, 300, 216, 100],
+  ])
 })

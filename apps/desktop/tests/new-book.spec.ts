@@ -73,3 +73,27 @@ test('printer measurements are entered, kept in a profile and copied into the bo
   await page.getByRole('button', { name: 'Printer measurements' }).click()
   await expect(page.getByText('Entered for 20 pages on Standard paper.')).toBeVisible()
 })
+
+test('numbers entered for one size are not used for a book of another size', async ({ desk }) => {
+  const { page } = desk
+  await page.evaluate(() => harness.newBook())
+  await page.getByRole('button', { name: 'Printer measurements' }).click()
+  const dialog = page.getByRole('dialog')
+  for (const [label, value] of [
+    ['Exported page width', '8.125in'],
+    ['Exported page height', '10.25in'],
+    ['Exported cover width', '16.5in'],
+    ['Exported cover height', '10.25in'],
+    ['Spine width', '0.1in'],
+  ] as const) {
+    await dialog.getByLabel(label).fill(value)
+  }
+  await dialog.getByRole('button', { name: 'Save measurements' }).click()
+  await page.getByRole('radio', { name: /7 × 7/ }).check()
+  await page.getByRole('radio', { name: 'Softcover' }).check()
+  await page.getByRole('button', { name: 'Create book' }).click()
+  await page.getByRole('application').waitFor()
+  const { size, profile } = (await bookOf(page)).spec
+  expect(size).toBe('7x7')
+  expect(profile).toMatchObject({ exportedPage: null, exportedCover: null, spineWidth: null })
+})

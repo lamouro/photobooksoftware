@@ -24,6 +24,7 @@ export type PrinterProfile = {
   hingeWidth: number | null
   coverWrap: number | null
   enteredFor: { pages: number; paper: Paper } | null
+  measuredFor?: { size: SizeId; cover: CoverType }
   color: 'cmyk' | 'rgb'
   pageFileLimit: number
   coverFileLimit: number

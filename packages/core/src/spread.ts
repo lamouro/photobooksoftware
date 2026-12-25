@@ -1,5 +1,5 @@
 import type { Book, Box, Id, Page, PageObject } from './book.ts'
-import { bounds, center, union } from './boxes.ts'
+import { bounds, center, touches, type Turned, union } from './boxes.ts'
 import type { Command, ObjectValues } from './commands.ts'
 import { coverGeometry, coverSheet, sheetOf } from './cover.ts'
 import { bleedBox, sideOf } from './sheet.ts'
@@ -59,7 +59,7 @@ export function printedBox(book: Book, spread: Spread): Box {
   )
 }
 
-const shifted = <T extends PageObject>(object: T, by: number): T => ({
+const shifted = <T extends Box>(object: T, by: number): T => ({
   ...object,
   x: object.x + by,
 })
@@ -97,10 +97,14 @@ function cluster(page: Page, id: Id): PageObject[] {
   return page.objects.filter((object) => found.has(object.id))
 }
 
+const placeOf = (objects: Turned[], left: number): Box => shifted(union(objects.map(bounds)), left)
+
 const same = (object: PageObject, values: ObjectValues): boolean =>
   Object.entries(values).every(([key, value]) => object[key as keyof PageObject] === value)
 
 export function changeOnSpread(book: Book, spread: Spread, changes: ObjectChanges): Command[] {
+  const reach = book.spec.profile.bleed.inside + 0.01
+  const isAcross = ({ x, width }: Box) => x < -reach && x + width > reach
   return spreadPages(spread).flatMap((page) => {
     const left = pageLeft(book, page)
     const placed = page.objects.flatMap((object) => {
@@ -116,15 +120,24 @@ export function changeOnSpread(book: Book, spread: Spread, changes: ObjectChange
       placed.map(({ object }) => {
         const all = cluster(page, object.id)
         if (!all.every(({ id }) => moving.has(id))) return [object.id, page]
-        const next = all.map((item) =>
-          bounds({ ...item, ...placed.find((each) => each.object.id === item.id)?.local }),
-        )
-        return [object.id, pageUnder(spread, center(union(next)).x + left)]
+        const next = all.map((item) => ({
+          ...item,
+          ...placed.find((each) => each.object.id === item.id)?.local,
+        }))
+        const [before, after] = [placeOf(all, left), placeOf(next, left)]
+        const stays = isAcross(before) && isAcross(after)
+        return [object.id, stays ? page : pageUnder(spread, center(after).x)]
       }),
     )
     const staying = placed.filter(({ object }) => homes.get(object.id) === page)
     const leaving = placed.filter(({ object }) => homes.get(object.id) !== page)
     const target = leaving[0] && homes.get(leaving[0].object.id)
+    const above =
+      target?.id === spread.right?.id
+        ? target?.objects.findIndex((object) =>
+            leaving.some((item) => touches(shifted(bounds(item.object), left), bounds(object))),
+          )
+        : undefined
     return [
       ...(staying.length
         ? [
@@ -148,6 +161,7 @@ export function changeOnSpread(book: Book, spread: Spread, changes: ObjectChange
               objects: leaving.map(({ object, local }) =>
                 shifted({ ...object, ...local } as PageObject, left - pageLeft(book, target)),
               ),
+              ...(above !== undefined && above >= 0 && { at: above }),
             },
           ]
         : []),

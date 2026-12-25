@@ -6,6 +6,7 @@ import { timeAfter } from './backups.ts'
 import { BookFile, photosNeeded } from './book-file.ts'
 import { takeLock } from './lock.ts'
 import { fingerprintOf, type PhotoKey, type PhotoStore } from './photo-store.ts'
+import { isLocal } from '../places.ts'
 import { attempt } from './sqlite.ts'
 
 export async function readSource({
@@ -17,14 +18,18 @@ export async function readSource({
   return original && fingerprintOf(original) === fingerprint ? original : undefined
 }
 
-const isNearby = ({ sourcePath }: Photo) => sourcePath !== null && !/^[\\/]{2}/.test(sourcePath)
+const isNearby = ({ sourcePath }: Photo) => sourcePath !== null && isLocal(sourcePath)
 
 export const hasSource = async (photo: Photo): Promise<boolean> =>
   isNearby(photo) && (await readSource(photo)) !== undefined
 
-export async function storeOriginal(photos: () => PhotoStore, photo: Photo): Promise<boolean> {
+export async function storeOriginal(
+  photos: () => PhotoStore,
+  photo: Photo,
+  read = () => readSource(photo),
+): Promise<boolean> {
   if (photos().read(photo.fingerprint, 'original')) return true
-  const original = await readSource(photo)
+  const original = await read()
   if (original) photos().put(photo.fingerprint, { original })
   return original !== undefined
 }
@@ -56,6 +61,7 @@ async function copyPhotos(
   let done = 0
   for (const { fingerprint, kind } of keys.values()) {
     signal?.throwIfAborted()
+    if (source && !source.database.raw.isOpen) throw new Error('The book was closed')
     onProgress?.({ done: done++, total: keys.size })
     if (source) copyStored(source, target, [{ fingerprint, kind }])
     await setImmediate()

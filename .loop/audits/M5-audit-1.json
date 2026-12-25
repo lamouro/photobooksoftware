@@ -1,0 +1,39 @@
+{
+ "findings": [
+  {
+   "title": "In the Illustrator script a photo that crosses the fold is not cut at its page, so the copy built for page 3 lies over page 2's artboard with the picture shifted",
+   "severity": "major",
+   "file": "packages/export/src/illustrator.ts",
+   "line": 282,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "One artboard per page at trim size with bleed set, named “Page 12”.",
+   "repro_path": ".loop/repros/M5-audit-1/fold.ts",
+   "repro_cmd": "node .loop/repros/M5-audit-1/fold.ts",
+   "same_mistake": [
+    "packages/export/src/illustrator.ts:291",
+    "packages/export/src/illustrator.ts:280",
+    "packages/export/src/illustrator.ts:276"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "In the Illustrator script a photo that crosses the fold is not cut at its page, so the copy built for page 3 lies over page 2's artboard with the picture shifted",
+   "severity": "major",
+   "file": "packages/export/src/illustrator.ts",
+   "line": 282,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "One artboard per page at trim size with bleed set, named “Page 12”.",
+   "repro_path": ".loop/repros/M5-audit-1/fold.ts",
+   "repro_cmd": "node .loop/repros/M5-audit-1/fold.ts",
+   "same_mistake": [
+    "packages/export/src/illustrator.ts:291",
+    "packages/export/src/illustrator.ts:280",
+    "packages/export/src/illustrator.ts:276"
+   ],
+   "output": "one copy of the spread photo covers 426 pt of Page 2 and 480 pt of Page 3\none copy of the spread photo covers 480 pt of Page 2 and 426 pt of Page 3"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

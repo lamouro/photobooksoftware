@@ -59,6 +59,7 @@ export async function importInto(
       known.set(photo.fingerprint, photo.id)
       seen.set(photo.fingerprint, photo.id)
       added.push(photo.id)
+      session.allowPaths([photo])
       waiting.push({
         ...photo,
         addedAt: new Date().toISOString(),

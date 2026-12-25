@@ -1,0 +1,31 @@
+{
+ "findings": [
+  {
+   "title": "A removed key comes back on disk when it is removed while it is being read and encrypted again",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/ai/key-store.ts",
+   "line": 53,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Remove key deletes it at once. Other AI settings stay.",
+   "repro_path": ".loop/repros/M18-redteam-1/key-comes-back.ts",
+   "repro_cmd": "node .loop/repros/M18-redteam-1/key-comes-back.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A removed key comes back on disk when it is removed while it is being read and encrypted again",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/ai/key-store.ts",
+   "line": 53,
+   "spec_path": "docs/plan/07-ai-with-your-own-key.md",
+   "spec_quote": "Remove key deletes it at once. Other AI settings stay.",
+   "repro_path": ".loop/repros/M18-redteam-1/key-comes-back.ts",
+   "repro_cmd": "node .loop/repros/M18-redteam-1/key-comes-back.ts",
+   "same_mistake": [],
+   "output": "{ isGone: true, isBack: true }"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

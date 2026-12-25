@@ -33,7 +33,6 @@ import {
   type HomeChoices,
   type PrintReply,
 } from '../shared/exports.ts'
-import { readSource } from './books/copy.ts'
 import type { Library } from './books/library.ts'
 import { fileNameFor, freePath } from './books/paths.ts'
 import type { BookSession } from './books/session.ts'
@@ -172,7 +171,7 @@ export function answerExports(
       readPhoto: async (fingerprint, kind) => {
         const photo = byPrint.get(fingerprint)
         const stored = photos.read(fingerprint, kind)
-        return stored ?? (kind === 'original' && photo ? readSource(photo) : undefined)
+        return stored ?? (kind === 'original' && photo ? session.readSource(photo) : undefined)
       },
       onProgress: (progress) => {
         if (!sender.isDestroyed()) sender.send(channels.progress, progress)
@@ -189,8 +188,9 @@ export function answerExports(
 
   handle(channels.missingOriginals, [isId], async (sender, id) => {
     const missing: Id[] = []
-    for (const photo of library.own(sender, id).originalsMissing()) {
-      if (!(await readSource(photo))) missing.push(photo.id)
+    const session = library.own(sender, id)
+    for (const photo of session.originalsMissing()) {
+      if (!(await session.readSource(photo))) missing.push(photo.id)
     }
     return missing
   })

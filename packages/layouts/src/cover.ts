@@ -14,6 +14,7 @@ import {
   type PageObject,
   panelAt,
   plainCrop,
+  profileFor,
   type Sheet,
   smartCrop,
 } from '@photobook/core'
@@ -105,8 +106,11 @@ export const withCover = (book: Book, commands: Command[]): Command[] => [
   ...refitCover(book, applyCommands(book, commands)),
 ]
 
-export const changeSpec = (book: Book, values: Partial<BookSpec>): Command[] =>
-  withCover(book, [{ type: 'changeBook', values: { spec: { ...book.spec, ...values } } }])
+export function changeSpec(book: Book, values: Partial<BookSpec>): Command[] {
+  const next = { ...book.spec, ...values }
+  const spec = { ...next, profile: profileFor(next.profile, next, book.spec) }
+  return withCover(book, [{ type: 'changeBook', values: { spec } }])
+}
 
 export function paintPanel(
   book: Book,

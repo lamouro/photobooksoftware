@@ -211,7 +211,7 @@ export function Home({ version, books, onOpen }: Props) {
       )}
       {problem && (
         <Dialog
-          title={text.bookNotChanged}
+          title={text.bookNotChanged(problem)}
           message={text.whyNotChanged(problem)}
           onClose={() => setProblem(null)}
           actions={
