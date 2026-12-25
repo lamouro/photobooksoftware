@@ -77,6 +77,7 @@ export function answerPhotos(
         worker,
         seen,
         skipDuplicates: settings.current.skipDuplicates,
+        autoEnhance: settings.current.autoEnhance,
         signal: controller.signal,
         onProgress: (progress) => send(channels.progress, progress),
         onAdded: (photos) => send(channels.added, photos),

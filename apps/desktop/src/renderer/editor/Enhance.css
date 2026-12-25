@@ -1,0 +1,18 @@
+.enhance-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.enhance-sides figure {
+  margin: 0;
+}
+
+.enhance-sides canvas {
+  display: block;
+  width: 100%;
+}
+
+.enhance-sides figcaption {
+  color: var(--text-2);
+}

@@ -35,6 +35,7 @@ export const messages = {
   fairPhoto: (density: number) => `This photo may look a little soft in print (${density} DPI).`,
   textAtEdge: 'This text is very close to an edge and may be cut off.',
   textAtFold: 'This text runs into the fold.',
+  faceCut: 'A face in this photo is partly cut off by its frame.',
   faceAtEdge: 'A face in this photo is very close to an edge and may be cut off.',
   faceAtFold: 'A face in this photo runs into the fold.',
   shortOfBleed:

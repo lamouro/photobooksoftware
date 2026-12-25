@@ -35,6 +35,7 @@ import {
   rectangle,
   rounded,
 } from './geometry.ts'
+import { shownLook } from './look.ts'
 import { patternItems } from './patterns.ts'
 
 const shadows = {
@@ -76,7 +77,8 @@ function photoItems(book: Book, frame: PhotoFrame): DrawingItem[] {
     return [{ ...placed, kind: 'emptyFrame', path: clip, box, missingPhoto, editorOnly: true }]
   }
   const items: DrawingItem[] = []
-  const { shadow, border, background, look, crop } = frame
+  const { shadow, border, background, crop } = frame
+  const look = shownLook(frame.look, photo)
   if (shadow) {
     const path = border?.position === 'outside' ? outline(frame, border.width) : clip
     items.push({

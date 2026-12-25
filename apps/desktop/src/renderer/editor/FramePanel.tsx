@@ -26,6 +26,8 @@ import {
 } from 'lucide-react'
 import type { Cropping } from './Canvas.tsx'
 import { ColorField } from './ColorField.tsx'
+import { Enhance } from './Enhance.tsx'
+import type { PhotoAddress } from './pictures.ts'
 import { Section } from './Section.tsx'
 import { text } from './text.ts'
 import { Button } from '../ui/Button.tsx'
@@ -40,6 +42,7 @@ type Props = {
   spread: Spread
   frames: PhotoFrame[]
   cropping: Cropping | null
+  address: PhotoAddress
   onChange: (
     values: (frame: PhotoFrame) => FrameValues,
     name: 'frame' | 'look' | 'crop',
@@ -63,6 +66,7 @@ export function FramePanel({
   spread,
   frames,
   cropping,
+  address,
   onChange,
   onCrop,
   onAcceptCrop,
@@ -299,6 +303,12 @@ export function FramePanel({
       </Section>
       {photo && (
         <Section title={text.look}>
+          <Enhance
+            photo={photo}
+            look={frame.look}
+            address={address}
+            onChange={(enhance, slide) => setLook({ enhance }, slide)}
+          />
           <Select
             label={text.filter}
             value={frame.look.filter}

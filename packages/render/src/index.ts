@@ -15,7 +15,7 @@ export {
   type TextItem,
 } from './drawing.ts'
 export { type Path, rectangle } from './geometry.ts'
-export { applyLook, changesPixels } from './look.ts'
+export { applyLook, changesPixels, type ShownLook, shownLook } from './look.ts'
 export { patternNames } from './patterns.ts'
 export { applyProof, printedColor, proofSteps, type ProofTable } from './proof.ts'
 export { type ShadowPicture, shadowPicture } from './shadow.ts'

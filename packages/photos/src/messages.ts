@@ -40,15 +40,13 @@ export type Prepared = Pick<
   thumbnail: Uint8Array
 }
 
-type Measured = Omit<PhotoAnalysis, 'faces'>
-
 type Skipped = { kind: 'skipped'; reason: SkipReason }
 export type Answer =
   | Skipped
   | { kind: 'needs'; memory: number }
   | { kind: 'found'; fingerprint: string }
   | ({ kind: 'done' } & Prepared)
-  | ({ kind: 'analysed' } & Measured)
+  | ({ kind: 'analysed' } & PhotoAnalysis)
 export type Shrink = { shrink: Uint8Array; longestSide: number }
 export type Small = { bytes: Uint8Array; width: number; height: number }
 export type ShrinkAnswer = Skipped | ({ kind: 'small' } & Small)

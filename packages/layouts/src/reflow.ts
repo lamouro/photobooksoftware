@@ -1,15 +1,18 @@
-import type {
-  Book,
-  Box,
-  Command,
-  Id,
-  Layout,
-  ObjectValues,
-  PageObject,
-  Spacing,
+import {
+  type Book,
+  type Box,
+  type Command,
+  foldIn,
+  type Id,
+  keepFaces,
+  type Layout,
+  type ObjectValues,
+  type PageObject,
+  smartCrop,
+  type Spacing,
 } from '@photobook/core'
 import { arrange } from './layout.ts'
-import { firstCrop, isFrame, isText, pagesFor, partCrop } from './objects.ts'
+import { isFrame, isText, pagesFor, partCrop } from './objects.ts'
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.5
 
@@ -56,7 +59,11 @@ export function reflow(
           ...target.whole,
           x: target.whole.x - (which ? book.spec.trim.width : 0),
         }
-        Object.assign(values, { crop: partCrop(photo, whole, part.box, firstCrop(photo)) })
+        const fold = foldIn(book, { ...target.whole, x: target.whole.x - book.spec.trim.width })
+        const crop = partCrop(photo, whole, part.box, smartCrop(photo, whole, fold))
+        Object.assign(values, { crop })
+      } else if (photo && isFrame(object)) {
+        Object.assign(values, { crop: keepFaces(photo, values, object.crop) })
       }
       move(at, object, values)
       const caption = isFrame(object) && objects.find(({ id }) => id === object.captionId)

@@ -1,4 +1,13 @@
-import type { Book, Box, Id, Layout, Photo, Side } from '@photobook/core'
+import {
+  type Book,
+  type Box,
+  countLostFaces,
+  type Id,
+  type Layout,
+  type Photo,
+  type Side,
+  smartCrop,
+} from '@photobook/core'
 import { cropLoss } from './apply.ts'
 import { arrange, photoSlots, readingOrder } from './layout.ts'
 
@@ -20,13 +29,9 @@ const orientation = (width: number, height: number) =>
 export const dpiIn = (photo: Photo, { width, height }: Box): number =>
   72 / Math.max(width / photo.width, height / photo.height)
 
-function cutFaces({ analysis, width, height }: Photo, box: Box): number {
-  const faces = analysis?.faces ?? []
-  if (!faces.length) return 0
-  const scale = Math.max(box.width / width, box.height / height)
-  const [across, down] = [box.width / scale / width, box.height / scale / height]
-  const cut = faces.filter((face) => face.width > across || face.height > down)
-  return cut.length / faces.length
+export function cutFaces(photo: Photo, box: Box): number {
+  const count = photo.analysis?.faces.length
+  return count ? countLostFaces(photo, box, smartCrop(photo, box)) / count : 0
 }
 
 function frameCost(photo: Photo, box: Box): number {
@@ -35,7 +40,7 @@ function frameCost(photo: Photo, box: Box): number {
     orientation(photo.width, photo.height) * orientation(box.width, box.height) < 0 ? 0.25 : 0
   const dpi = dpiIn(photo, box)
   const print = dpi < poorDpi ? 1.2 : dpi < goodDpi ? 0.25 : 0
-  return loss * 1.4 + loss * loss + mismatch + print + cutFaces(photo, box) * 0.6
+  return loss * 1.4 + loss * loss + mismatch + print + cutFaces(photo, box) * 8
 }
 
 const shapeOf = ({ width, height }: { width: number; height: number }) => width / height

@@ -1,6 +1,12 @@
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
-import type { Id, Photo, PhotoSource, SaveFailure } from '@photobook/core'
+import {
+  type Id,
+  type Photo,
+  type PhotoSource,
+  type SaveFailure,
+  usualEnhance,
+} from '@photobook/core'
 import { importPhotos, type Outcome } from '@photobook/photos'
 import type { ImportProgress, ImportSummary } from '../../shared/photos.ts'
 import type { BookSession } from '../books/session.ts'
@@ -10,6 +16,7 @@ type Options = {
   worker: string
   seen: Map<string, Id>
   skipDuplicates: boolean
+  autoEnhance?: boolean
   signal: AbortSignal
   sourceKind?: PhotoSource
   unpackIn?: string
@@ -27,7 +34,7 @@ export async function stampOf(path: string): Promise<Photo['sourceFile']> {
 export async function importInto(
   session: BookSession,
   paths: string[],
-  { worker, seen, skipDuplicates, signal, onProgress, onAdded, ...rest }: Options,
+  { worker, seen, skipDuplicates, autoEnhance, signal, onProgress, onAdded, ...rest }: Options,
 ): Promise<ImportSummary> {
   const known = new Map(seen)
   for (const { fingerprint, id } of Object.values(session.book.photos)) known.set(fingerprint, id)
@@ -57,6 +64,7 @@ export async function importInto(
         addedAt: new Date().toISOString(),
         ...(sourceFile && { sourceFile }),
         ...(fromRawPreview && { fromRawPreview }),
+        ...(autoEnhance && { enhance: usualEnhance }),
       })
       if (Date.now() - sentAt < batchTime) return
       onAdded(waiting)

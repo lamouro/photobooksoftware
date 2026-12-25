@@ -82,6 +82,7 @@ type Found = Pick<Warning, 'check' | 'message'> &
   }
 
 const near = 0.5
+const cutFace = { least: 0.1, most: 0.9 }
 const foldLoss = toPoints(0.25, 'in')
 const smallestText = 6
 const thinnestLine = 0.25
@@ -296,16 +297,23 @@ function checkDensity(book: Book, item: PhotoItem, page: Page, frame?: PhotoFram
 function checkFaces(book: Book, place: Place, item: PhotoItem, frame: PhotoFrame): Found[] {
   const faces = book.photos[item.photoId]?.analysis?.faces ?? []
   const shown = boxIn({ x: 0, y: 0, width: frame.width, height: frame.height }, item.matrix)
-  const visible = faces.flatMap(
-    (face) => overlap(boxIn(face, multiply(item.matrix, item.picture)), shown) ?? [],
-  )
+  const found = faces.flatMap((face) => {
+    const whole = boxIn(face, multiply(item.matrix, item.picture))
+    const seen = overlap(whole, shown)
+    return seen ? [{ seen, share: (seen.width * seen.height) / (whole.width * whole.height) }] : []
+  })
+  const visible = found.map(({ seen }) => seen)
   const isFlat = book.spec.cover === 'layflat' && place.page.kind === 'page'
   const { safe, folds } = edgesOf(book, place, shown, isFlat)
   if (visible.some((face) => touchesFold(face, folds, foldLoss))) {
     return [{ check: 'CHK-9', message: messages.faceAtFold }]
   }
-  return visible.some((face) => isOutside(face, safe))
-    ? [{ check: 'CHK-9', message: messages.faceAtEdge }]
+  if (visible.some((face) => isOutside(face, safe))) {
+    return [{ check: 'CHK-9', message: messages.faceAtEdge }]
+  }
+  const isCut = found.some(({ share }) => share > cutFace.least && share < cutFace.most)
+  return isCut && !touchesFold(shown, folds, near)
+    ? [{ check: 'CHK-9', message: messages.faceCut }]
     : []
 }
 

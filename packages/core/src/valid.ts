@@ -290,15 +290,27 @@ const photo = {
   favorite: isFlag,
   hidden: isFlag,
   analysis: orNull(
-    isShape({
-      sharpness: isNumber(),
-      brightness: isNumber(),
-      lookalike: name,
-      faces: isListOf(
-        isShape({ x: isNumber(), y: isNumber(), width: length, height: length }),
-        10_000,
-      ),
-    }),
+    isShape(
+      {
+        sharpness: isNumber(),
+        brightness: isNumber(),
+        lookalike: name,
+        faces: isListOf(
+          isShape({ x: isNumber(), y: isNumber(), width: length, height: length }),
+          10_000,
+        ),
+      },
+      {
+        detail: isShape({ x: share, y: share }),
+        tones: isShape({
+          low: channel,
+          high: channel,
+          middle: channel,
+          red: isNumber(0, 10),
+          blue: isNumber(0, 10),
+        }),
+      },
+    ),
   ),
 }
 const photoExtras = {
@@ -307,6 +319,7 @@ const photoExtras = {
   tags: isListOf(name, 1000),
   fromRawPreview: isFlag,
   sourceFile: isShape({ bytes: length, modified: isNumber(-1e15, 1e15) }),
+  enhance: share,
 }
 export const isPhoto: Guard<Photo> = isShape(photo, photoExtras)
 

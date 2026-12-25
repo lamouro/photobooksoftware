@@ -720,6 +720,7 @@ export function Editor({
                     spread={spread}
                     frames={freeFrames}
                     cropping={crop}
+                    address={address}
                     onChange={(values, name, slide) =>
                       change(
                         Object.fromEntries(freeFrames.map((frame) => [frame.id, values(frame)])),

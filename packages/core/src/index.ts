@@ -98,6 +98,8 @@ export {
   plainLook,
   swapPhotos,
   linkCaption,
+  lookFor,
+  usualEnhance,
   withCaptions,
 } from './frames.ts'
 export {
@@ -121,6 +123,7 @@ export {
   type Step,
   undo,
 } from './history.ts'
+export { type Band, countLostFaces, foldIn, keepFaces, smartCrop } from './smart-crop.ts'
 export { orderChecklist, orderNotes } from './order.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'
 export { apply, identity, invert, type Matrix, move, multiply, placeBox } from './matrix.ts'

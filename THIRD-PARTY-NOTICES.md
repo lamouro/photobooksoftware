@@ -7,6 +7,7 @@ The app and its setup file contain these parts. `npm run notices` writes this fi
 | Electron | 45.8.2 | MIT |
 | NSIS | 3.12 | Zlib, with parts under bzip2 and CPL-1.0 with an exception |
 | Color profiles GRACoL TR006 Coated and sRGB-v2-micro | 2 | CC0-1.0 |
+| Tiny face detector weights from @vladmandic/face-api | 1.7.15 | MIT |
 | @anthropic-ai/sdk | 1.25.0 | Apache-2.0 |
 | @babel/runtime | 7.29.20 | MIT |
 | @img/colour | 1.1.0 | MIT |
@@ -371,6 +372,32 @@ Affirmer's express Statement of Purpose.
 
 For more information, please see
 http://creativecommons.org/publicdomain/zero/1.0/
+```
+
+## Tiny face detector weights from @vladmandic/face-api 1.7.15
+
+```text
+MIT License
+
+Copyright (c) Vladimir Mandic
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ## @anthropic-ai/sdk 1.25.0

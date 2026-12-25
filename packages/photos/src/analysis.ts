@@ -1,5 +1,6 @@
-import type { PhotoAnalysis } from '@photobook/core'
+import type { PhotoAnalysis, Point, Tones } from '@photobook/core'
 import sharp from 'sharp'
+import { type Finder, findFaces } from './faces.ts'
 
 type Gray = { width: number; height: number; data: Uint8Array }
 
@@ -11,6 +12,12 @@ const fewestEdges = 0.02
 const moved = { from: 0.3, to: 0.45, cost: 0.4 }
 const hashSide = 32
 const hashKept = 8
+const toneSide = 200
+const toneEnds = 0.005
+const plainest = 28
+const fewestPlain = 0.05
+const darkest = 40
+const lightest = 235
 
 const grayOf = async (bytes: Uint8Array, width: number, height: number, fit: 'inside' | 'fill') => {
   const { data, info } = await sharp(bytes)
@@ -55,14 +62,14 @@ function crispness({ width, height, data }: Gray): number {
   return best.reduce((sum, value) => sum + value, 0) / best.length
 }
 
-function lopsided({ width, height }: Gray, valueAt: (at: number) => number): number {
+function lopsided({ width, height }: Gray, values: Uint8Array | Int16Array): number {
   let [across, down, both] = [0, 0, 0]
   for (let y = 2; y < height - 2; y++) {
     for (let x = 2; x < width - 2; x++) {
       const at = y * width + x
-      const right = valueAt(at + 1) - valueAt(at - 1)
-      const below = valueAt(at + width) - valueAt(at - width)
-      if (Math.hypot(right, below) < 2 * smallestStep) continue
+      const right = (values[at + 1] ?? 0) - (values[at - 1] ?? 0)
+      const below = (values[at + width] ?? 0) - (values[at - width] ?? 0)
+      if (right * right + below * below < (2 * smallestStep) ** 2) continue
       across += right * right
       down += below * below
       both += right * below
@@ -73,10 +80,12 @@ function lopsided({ width, height }: Gray, valueAt: (at: number) => number): num
 
 function sharpnessOf(gray: Gray): number {
   const { width, data } = gray
-  const tone = (at: number) => data[at] ?? 0
-  const detail = (at: number) =>
-    4 * tone(at) - tone(at - 1) - tone(at + 1) - tone(at - width) - tone(at + width)
-  const movement = Math.min(lopsided(gray, tone), lopsided(gray, detail))
+  const detail = new Int16Array(data.length)
+  for (let at = width; at < data.length - width; at++) {
+    const [left = 0, own = 0, right = 0] = [data[at - 1], data[at], data[at + 1]]
+    detail[at] = 4 * own - left - right - (data[at - width] ?? 0) - (data[at + width] ?? 0)
+  }
+  const movement = Math.min(lopsided(gray, data), lopsided(gray, detail))
   const { from, to, cost } = moved
   return crispness(gray) * (1 - cost * Math.min(1, Math.max(0, (movement - from) / (to - from))))
 }
@@ -104,9 +113,79 @@ function lookalikeOf({ data }: Gray): string {
   return BigInt(`0b${bits}`).toString(16).padStart(16, '0')
 }
 
-export async function analysePicture(bytes: Uint8Array): Promise<Omit<PhotoAnalysis, 'faces'>> {
+function detailOf({ width, height, data }: Gray): Point {
+  const columns = Math.ceil(width / tile)
+  const energy = Array.from({ length: columns * Math.ceil(height / tile) }, () => 0)
+  for (let y = 0; y < height - 1; y++) {
+    for (let x = 0; x < width - 1; x++) {
+      const at = y * width + x
+      const [here, right, below] = [data[at] ?? 0, data[at + 1] ?? 0, data[at + width] ?? 0]
+      const own = Math.floor(y / tile) * columns + Math.floor(x / tile)
+      energy[own] = (energy[own] ?? 0) + Math.abs(right - here) + Math.abs(below - here)
+    }
+  }
+  const usual = energy.reduce((sum, value) => sum + value, 0) / energy.length
+  let [x, y, total] = [0, 0, 0]
+  for (const [index, value] of energy.entries()) {
+    const weight = Math.max(0, value - usual)
+    x += weight * Math.min(width, ((index % columns) + 0.5) * tile)
+    y += weight * Math.min(height, (Math.floor(index / columns) + 0.5) * tile)
+    total += weight
+  }
+  return total ? { x: x / total / width, y: y / total / height } : { x: 0.5, y: 0.5 }
+}
+
+async function tonesOf(bytes: Uint8Array): Promise<Tones> {
+  const data = await sharp(bytes)
+    .flatten({ background: '#fff' })
+    .toColourspace('srgb')
+    .resize(toneSide, toneSide, { fit: 'inside' })
+    .raw()
+    .toBuffer()
+  const counts = Array.from({ length: 256 }, () => 0)
+  const plain = { count: 0, red: 0, green: 0, blue: 0 }
+  for (let at = 0; at < data.length; at += 3) {
+    const [red = 0, green = 0, blue = 0] = data.subarray(at, at + 3)
+    const gray = Math.round(0.299 * red + 0.587 * green + 0.114 * blue)
+    counts[gray] = (counts[gray] ?? 0) + 1
+    const isPlain = Math.max(red, green, blue) - Math.min(red, green, blue) <= plainest
+    if (!isPlain || gray < darkest || gray > lightest) continue
+    plain.count++
+    plain.red += red
+    plain.green += green
+    plain.blue += blue
+  }
+  const pixels = data.length / 3
+  const levelAt = (share: number) => {
+    let left = pixels * share
+    return Math.max(
+      0,
+      counts.findIndex((count) => (left -= count) < 0),
+    )
+  }
+  const hasPlain = plain.count >= pixels * fewestPlain
+  return {
+    low: levelAt(toneEnds),
+    high: levelAt(1 - toneEnds),
+    middle: levelAt(0.5),
+    red: hasPlain ? plain.red / plain.green : 1,
+    blue: hasPlain ? plain.blue / plain.green : 1,
+  }
+}
+
+export async function analysePicture(
+  bytes: Uint8Array,
+  finder: Finder | null = null,
+): Promise<PhotoAnalysis> {
   const gray = await grayOf(bytes, longestSide, longestSide, 'inside')
   const small = await grayOf(bytes, hashSide, hashSide, 'fill')
   const brightness = small.data.reduce((sum, value) => sum + value, 0) / small.data.length / 255
-  return { sharpness: sharpnessOf(gray), brightness, lookalike: lookalikeOf(small) }
+  return {
+    sharpness: sharpnessOf(gray),
+    brightness,
+    lookalike: lookalikeOf(small),
+    faces: finder ? await findFaces(bytes, finder).catch(() => []) : [],
+    detail: detailOf(gray),
+    tones: await tonesOf(bytes),
+  }
 }
