@@ -1,0 +1,19 @@
+.home-actions {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.home-main {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+.home-footer {
+  padding: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--type-12);
+}

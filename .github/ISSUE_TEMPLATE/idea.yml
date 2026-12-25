@@ -1,0 +1,27 @@
+name: Idea
+description: Suggest something new or different
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please do not attach private photos, book files, passwords or keys.
+
+        Ideas are welcome. There is no promise that one will be built.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: Nothing here shows private photos, personal details or keys
+          required: true

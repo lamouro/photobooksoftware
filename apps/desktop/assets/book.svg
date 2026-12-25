@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <path d="M60 16H196A20 20 0 0 1 216 36V220A20 20 0 0 1 196 240H60A20 20 0 0 1 40 220V36A20 20 0 0 1 60 16Z" fill="#0b6b6b" />
+  <path d="M40 36A20 20 0 0 1 60 16H72V240H60A20 20 0 0 1 40 220Z" fill="#084f4f" />
+  <rect x="92" y="60" width="104" height="104" rx="6" fill="#ffffff" />
+  <path d="M100 150L130 98L152 128L164 114L188 150Z" fill="#0b6b6b" />
+  <circle cx="168" cy="86" r="10" fill="#0b6b6b" />
+  <rect x="112" y="186" width="64" height="12" rx="6" fill="#ffffff" />
+</svg>

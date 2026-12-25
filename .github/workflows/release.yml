@@ -1,0 +1,38 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  draft:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Fetch the tested files
+        run: gh run download "$GITHUB_RUN_ID" --name windows-release --dir release
+      - name: Check that the tag is the version that was built
+        working-directory: release
+        run: |
+          ls ./*-Setup-"${TAG#v}".exe
+          sha256sum -c SHA256SUMS.txt
+      - name: Create a draft for a person to publish
+        run: gh release create "$TAG" release/* --draft --verify-tag --title "$TAG" --notes "See CHANGELOG.md for what changed."

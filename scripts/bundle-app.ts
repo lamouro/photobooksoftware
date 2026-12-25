@@ -1,0 +1,59 @@
+import { rmSync, writeFileSync } from 'node:fs'
+import { builtinModules } from 'node:module'
+import react from '@vitejs/plugin-react'
+import { build, type InlineConfig } from 'vite'
+import { product } from '../packages/core/src/index.ts'
+
+export const appFolder = 'dist/app'
+const source = 'apps/desktop/src'
+
+const node = (part: string, format: 'es' | 'cjs', file: string): InlineConfig => ({
+  configFile: false,
+  logLevel: 'warn',
+  publicDir: false,
+  ssr: { noExternal: true, external: ['electron', ...builtinModules] },
+  build: {
+    ssr: `${source}/${part}/index.ts`,
+    outDir: `${appFolder}/${part}`,
+    target: 'node24',
+    minify: true,
+    rolldownOptions: { output: { format, entryFileNames: file } },
+  },
+})
+
+const renderer: InlineConfig = {
+  configFile: false,
+  logLevel: 'warn',
+  root: `${source}/renderer`,
+  plugins: [
+    react(),
+    {
+      name: 'product-name',
+      transformIndexHtml: (html) => html.replaceAll('%PRODUCT_NAME%', product.name),
+    },
+  ],
+  build: {
+    outDir: '../../../../dist/app/renderer',
+    target: 'chrome156',
+    modulePreload: { polyfill: false },
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+  },
+}
+
+export async function bundleApp(version: string): Promise<void> {
+  rmSync(appFolder, { recursive: true, force: true })
+  await build(node('main', 'es', 'index.js'))
+  await build(node('preload', 'cjs', 'index.cjs'))
+  await build(renderer)
+  const manifest = {
+    name: product.fileName.toLowerCase(),
+    productName: product.name,
+    version,
+    author: product.publisher,
+    license: 'MIT',
+    type: 'module',
+    main: 'main/index.js',
+  }
+  writeFileSync(`${appFolder}/package.json`, JSON.stringify(manifest))
+}

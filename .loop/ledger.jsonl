@@ -1,2 +1,5 @@
 {"at": "2026-12-25T06:06:40+00:00", "milestone": "SETUP", "step": "coverage", "plan_items": 290, "problems": 0}
 {"at": "2026-12-25T06:06:57+00:00", "milestone": "SETUP", "step": "coverage", "plan_items": 290, "problems": 0}
+{"at": "2026-12-25T06:10:36+00:00", "milestone": "M1", "step": "start", "base": "614455025a147789455b4b6e9966209d3be6f734"}
+{"at": "2026-12-25T06:40:18+00:00", "milestone": "M1", "step": "check", "changed": 82, "problems": 1, "size": 27962}
+{"at": "2026-12-25T06:41:32+00:00", "milestone": "M1", "step": "check", "changed": 77, "problems": 0, "size": 27960}
