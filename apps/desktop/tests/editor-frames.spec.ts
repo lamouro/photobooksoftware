@@ -53,13 +53,13 @@ test('FRM-1 and FRM-11: photos dropped from the library fill, replace and make f
 
 test('FRM-2: dragging the photo of one frame onto another swaps them', async ({ desk }) => {
   const { page, photoIds } = await desk.open(({ book, photoIds: ids }) => [
-    ...frameOn(book, ids[0]!, { x: 40, y: 60, width: 220, height: 160 }),
+    ...frameOn(book, ids[0]!, { x: 40, y: 60, width: 240, height: 240 }),
     ...frameOn(book, ids[2]!, { x: 300, y: 300, width: 220, height: 300 }),
   ])
   await click(page, -500, 100)
-  await drag(page, [-426, 140], [-166, 450])
+  await drag(page, [-416, 180], [-166, 450])
   expect(await photosOf(page)).toMatchObject([
-    { photoId: photoIds[2], x: -536, width: 220 },
+    { photoId: photoIds[2], x: -536, width: 240 },
     { photoId: photoIds[0], x: -276, width: 220 },
   ])
   expect(await names(page)).toEqual(['Swap photos'])

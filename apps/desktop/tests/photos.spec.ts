@@ -354,6 +354,8 @@ for (const scale of [1, 2]) {
       await expect.poll(() => marked.evaluate(() => devicePixelRatio)).toBe(scale * 1.5)
       expect(await fitsWindow(marked)).toBe(true)
       await capture(marked, 'library-large')
+      await marked.evaluate(() => (document.body.style.letterSpacing = '0.15em'))
+      expect(await fitsWindow(marked)).toBe(true)
     })
   })
 }

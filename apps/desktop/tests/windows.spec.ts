@@ -98,8 +98,11 @@ test('double-clicking a book opens only that book', async ({ browserName: _name 
 test('size, position and the maximized state are remembered', async ({
   browserName: _name,
 }, info) => {
-  const bounds = { x: 20, y: 30, width: 1150, height: 720 }
   const first = await start(info)
+  const screenWidth = await first.app.evaluate(
+    ({ screen }) => screen.getPrimaryDisplay().size.width,
+  )
+  const bounds = { x: 20, y: 30, width: screenWidth > 1200 ? 1150 : 1100, height: 720 }
   await first.app.evaluate(({ BrowserWindow }, wanted) => {
     const [window] = BrowserWindow.getAllWindows()
     window?.setBounds(wanted)

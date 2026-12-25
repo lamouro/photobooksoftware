@@ -8,6 +8,7 @@
 .top-bar,
 .status-bar {
   display: flex;
+  flex-wrap: wrap;
   flex: none;
   gap: var(--space-2);
   align-items: center;
@@ -20,7 +21,9 @@
 }
 
 .top-bar h1 {
+  flex: 100 1 4em;
   overflow: hidden;
+  max-width: max-content;
   margin: 0;
   font-size: var(--type-15);
   font-weight: 600;

@@ -90,6 +90,7 @@
           "tests/*.spec.ts",
           "tests/books/hold-book.ts",
           "tests/books/save-often.ts",
+          "tests/try-installed.ts",
           "tests/*/harness.{ts,tsx}"
         ],
         "project": [
