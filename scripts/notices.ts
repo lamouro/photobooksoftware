@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import electron from 'electron/package.json' with { type: 'json' }
+import tools from '../package.json' with { type: 'json' }
 import { bundledFaces, Fonts } from '../packages/text/src/index.ts'
 import { nsisVersion } from './nsis.ts'
 import { partFolder } from './parts.ts'
@@ -181,6 +182,12 @@ export function notices(): string {
     },
     ...packages,
     ...fontParts(),
+    {
+      name: 'Fluent Emoji pictures',
+      version: tools.devDependencies['@iconify-json/fluent-emoji-flat'],
+      license: 'MIT',
+      text: textOf(`${fontsFolder}/emoji/LICENSE.txt`),
+    },
   ]
   const rows = parts.map(({ name, version, license }) => `| ${name} | ${version} | ${license} |`)
   const sections = parts.map(

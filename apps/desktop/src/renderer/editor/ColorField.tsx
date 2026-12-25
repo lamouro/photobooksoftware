@@ -2,7 +2,7 @@ import type { Color } from '@photobook/core'
 import { toRgb } from '@photobook/render'
 import { Field } from '../ui/Field.tsx'
 
-const toHex = (color: Color): string =>
+export const toHex = (color: Color): string =>
   `#${toRgb(color)
     .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
     .join('')}`

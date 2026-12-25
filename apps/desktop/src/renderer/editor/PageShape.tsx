@@ -34,6 +34,7 @@ type SceneProps = {
   findPicture: FindPicture
   trimmed: boolean
   cropping: Id | null
+  typing: Id | null
 }
 
 type Paint = Canvas<ImageBitmap> & {
@@ -81,8 +82,23 @@ function ghost({ items }: PageDrawing, id: Id): PageDrawing['items'] {
   return [{ ...photo, clip, opacity: 0.35 }, ...own]
 }
 
+function cutText({ items }: PageDrawing, id: Id): PageDrawing['items'] {
+  return items.flatMap((item) =>
+    item.kind === 'text' && item.objectId === id
+      ? [
+          {
+            ...item,
+            lines: item.lines
+              .filter(({ fits }) => !fits)
+              .map((line) => Object.assign({}, line, { fits: true })),
+          },
+        ]
+      : [],
+  )
+}
+
 export function PageShape(props: SceneProps) {
-  const { book, spread, fonts, view, ratio, findPicture, trimmed, cropping } = props
+  const { book, spread, fonts, view, ratio, findPicture, trimmed, cropping, typing } = props
   const { photos } = book
   const [drawings] = useState(() => new Drawings())
   const left = drawings.of(props, spread.left, spread.right)
@@ -116,18 +132,25 @@ export function PageShape(props: SceneProps) {
           drawPage(paint, page.drawing, options)
         })
       }
-      const cropped =
-        cropping &&
+      const pageWith = (wanted: Id) =>
         pages.find((page) =>
           spreadPages(spread).some(
             ({ id, objects }) =>
-              id === page.drawing.pageId && objects.some((object) => object.id === cropping),
+              id === page.drawing.pageId && objects.some((object) => object.id === wanted),
           ),
         )
+      const cropped = cropping && pageWith(cropping)
       if (cropped)
         onPage(cropped, () => drawItems(paint, ghost(cropped.drawing, cropping), options))
+      const typed = typing && pageWith(typing)
+      if (typed) {
+        onPage(typed, () => {
+          paint.globalAlpha = 0.35
+          drawItems(paint, cutText(typed.drawing, typing), options)
+        })
+      }
     },
-    [left, right, view, ratio, findPicture, trimmed, cropping, fonts, photos, spread],
+    [left, right, view, ratio, findPicture, trimmed, cropping, typing, fonts, photos, spread],
   )
   return (
     <Shape name="pages" view={view} sceneFunc={draw} listening={false} perfectDrawEnabled={false} />

@@ -1,5 +1,6 @@
 import type { Color, Id, Story, TextBox, TextLook, TextStyle } from '@photobook/core'
 import { LineBreaker } from 'linebreak'
+import type { EmojiPart } from './emoji.ts'
 import type { FontFace } from './faces.ts'
 import type { Fonts } from './fonts.ts'
 import { type FieldValues, type ResolvedParagraph, resolveStory } from './resolve.ts'
@@ -22,6 +23,7 @@ export type GlyphRun = {
 }
 export type Underline = { x: number; y: number; width: number; thickness: number; color: Color }
 type CaretStop = { offset: number; x: number }
+export type EmojiPicture = { x: number; y: number; size: number; parts: EmojiPart[] }
 export type TextLine = {
   paragraph: number
   column: number
@@ -34,6 +36,7 @@ export type TextLine = {
   fits: boolean
   runs: GlyphRun[]
   underlines: Underline[]
+  emoji: EmojiPicture[]
   stops: CaretStop[]
 }
 export type TextOverflow = { lines: number; height: number; paragraph: number; offset: number }
@@ -175,6 +178,15 @@ function underlinesFor(clusters: Cluster[], edges: number[], fonts: Fonts): Unde
   return underlines
 }
 
+const descent = 0.14
+
+const emojiIn = (clusters: Cluster[], edges: number[], fonts: Fonts): EmojiPicture[] =>
+  clusters.flatMap(({ isEmoji, look, size, text }, index) => {
+    const parts = isEmoji && fonts.emoji(text)
+    const y = look.size * shifts[look.baseline] - size * (1 - descent)
+    return parts ? [{ x: edges[index] ?? 0, y, size, parts }] : []
+  })
+
 function stopsFor(
   { offsets }: SourcedParagraph,
   line: Cluster[],
@@ -265,6 +277,7 @@ function measureParagraph(
       height,
       runs: [...bullet, ...runs],
       underlines: underlinesFor(inked, edges, fonts),
+      emoji: emojiIn(inked, edges, fonts),
       stops: stopsFor(paragraph, line, edges, start, width, last),
       spaceBefore: first ? look.spaceBefore : 0,
       spaceAfter: last ? look.spaceAfter : 0,
@@ -298,6 +311,11 @@ function moved(line: Measured, column: number, left: number, top: number, fits: 
       ...rule,
       x: rule.x + left,
       y: rule.y + baseline,
+    })),
+    emoji: line.emoji.map((picture) => ({
+      ...picture,
+      x: picture.x + left,
+      y: picture.y + baseline,
     })),
     stops: line.stops.map(({ offset, x }) => ({ offset, x: x + left })),
   }

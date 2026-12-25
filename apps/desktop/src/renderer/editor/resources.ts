@@ -1,6 +1,5 @@
 import type { Book } from '@photobook/core'
-import { Fonts } from '@photobook/text'
-import { readFont } from '../fonts.ts'
+import { areFontsReady, loadFonts } from '../fonts.ts'
 import { useEffect, useState } from 'react'
 
 const tokens = [
@@ -63,24 +62,14 @@ export function usePixelRatio(): number {
   return ratio
 }
 
-type Text = Pick<Book, 'styles' | 'stories'>
-const isSame = (a: Text | null, b: Text) => a?.styles === b.styles && a.stories === b.stories
-
-export function useFonts(book: Book): { fonts: Fonts; drawable: Book | null } {
-  const [fonts] = useState(() => new Fonts())
-  const [ready, setReady] = useState<Text | null>(null)
+export function useFonts(book: Book): Book | null {
+  const [, setLoaded] = useState(0)
   const [last, setLast] = useState<Book | null>(null)
   const { styles, stories } = book
+  const isReady = areFontsReady(book)
   useEffect(() => {
-    let isCurrent = true
-    void fonts.load(styles, Object.values(stories), readFont).then(() => {
-      if (isCurrent) setReady({ styles, stories })
-    })
-    return () => {
-      isCurrent = false
-    }
-  }, [fonts, styles, stories])
-  const isReady = isSame(ready, book)
+    if (!isReady) void loadFonts({ styles, stories }).then(() => setLoaded((count) => count + 1))
+  }, [isReady, styles, stories])
   if (isReady && last !== book) setLast(book)
-  return { fonts, drawable: isReady ? book : last }
+  return isReady ? book : last
 }

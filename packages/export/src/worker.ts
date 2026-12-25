@@ -50,11 +50,12 @@ function photoReader({ book }: Job) {
 async function run(job: Job): Promise<Written[]> {
   const { book, folder, profiles } = job
   const { profile } = book.spec
-  const fonts = new Fonts()
-  for (const { file, bytes } of job.fonts) {
-    const face = fonts.faces.find((each) => each.file === file)
-    if (face) fonts.add(face, bytes)
-  }
+  const fonts = new Fonts(job.faces)
+  await fonts.load(book.styles, Object.values(book.stories), async (file) => {
+    const bytes = job.fonts[file]
+    if (!bytes) throw new Error(`${file} was not sent`)
+    return bytes
+  })
   const read = photoReader(job)
   const original = async (photoId: string) => {
     const found = await read(photoId, 'original')

@@ -7,6 +7,7 @@ import { Library } from './books/library.ts'
 import { answerEditing } from './editing.ts'
 import { fileFor } from './files.ts'
 import { answerHome } from './home.ts'
+import { InstalledFonts, windowsFontFolders } from './installed-fonts.ts'
 import { Log } from './log.ts'
 import { guardNetwork } from './network.ts'
 import { answerPhotos } from './photos/requests.ts'
@@ -34,6 +35,7 @@ const data = app.getPath('userData')
 const settings = new SettingsStore(join(data, 'settings.json'))
 const log = new Log(join(data, 'Logs'))
 const recent = new RecentBooks(data)
+const installedFonts = new InstalledFonts(windowsFontFolders())
 
 const bookIn = (args: string[], folder: string) => {
   const path = args.find(
@@ -45,8 +47,14 @@ const bookIn = (args: string[], folder: string) => {
 function answer(url: string, library: Library): Promise<Response | undefined> | undefined {
   const photo = library.photo(url)
   if (photo) return Promise.resolve(photo)
-  const [, cover] = /^\/covers\/(\w+)$/.exec(new URL(url).pathname) ?? []
-  const file = cover ? recent.coverFile(cover) : fileFor(renderer, url)
+  const { pathname } = new URL(url)
+  const [, cover] = /^\/covers\/(\w+)$/.exec(pathname) ?? []
+  const [, font] = /^\/fonts\/(installed\/\d+)$/.exec(pathname) ?? []
+  const file = cover
+    ? recent.coverFile(cover)
+    : font
+      ? installedFonts.path(font)
+      : fileFor(renderer, url)
   return file ? net.fetch(pathToFileURL(file).href).catch(() => undefined) : undefined
 }
 
@@ -65,6 +73,7 @@ function start(): void {
   guardNetwork(() => settings.current.offline)
   const booksFolder = () =>
     settings.current.booksFolder ?? join(app.getPath('documents'), 'Photo Books')
+  void installedFonts.faces()
   const library = new Library(() => ({
     booksFolder: booksFolder(),
     backupsFolder: join(data, 'Backups'),
@@ -75,7 +84,7 @@ function start(): void {
   handle(channels.version, [], () => app.getVersion())
   answerHome(library, recent, windows)
   answerPhotos(library, settings)
-  answerEditing(library)
+  answerEditing(library, installedFonts)
   answerSettings(settings, log, { booksFolder, profileFile: join(data, 'print-profile.icc') })
 
   const open = (path: string | undefined) => {

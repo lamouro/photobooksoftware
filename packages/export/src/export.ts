@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import type { Book } from '@photobook/core'
-import { Fonts } from '@photobook/text'
+import { bundledFaces, type FontFace, Fonts } from '@photobook/text'
 import type { Failure, Job, Message, PhotoKind, Profile, Written } from './messages.ts'
 
 export type ExportParts = { worker: string | URL; assets: string; fonts: string }
@@ -15,6 +15,7 @@ export type ExportRequest = {
     fingerprint: string,
     kind: PhotoKind,
   ) => Uint8Array | null | undefined | Promise<Uint8Array | null | undefined>
+  installedFonts?: { faces: FontFace[]; read: (file: string) => Promise<Uint8Array> }
   profile?: { bytes: Uint8Array; name: string }
   signal?: AbortSignal
   onProgress?: (progress: { done: number; total: number }) => void
@@ -92,7 +93,7 @@ async function runExport(
   request: ExportRequest,
   embedPhotos: boolean,
 ): Promise<ExportResult> {
-  const { book, folder, parts, profile, signal } = request
+  const { book, folder, parts, installedFonts, profile, signal } = request
   if (profile && !isPrinterProfile(profile.bytes)) {
     return { kind: 'failed', reason: 'profile', detail: profile.name }
   }
@@ -101,10 +102,16 @@ async function runExport(
   const cmyk: Profile = profile
     ? { ...profile, condition: 'Custom', registry: null }
     : { ...bundled, bytes: await asset(file) }
-  const fonts: Job['fonts'] = []
-  await new Fonts().load(book.styles, Object.values(book.stories), async (name) => {
-    const bytes = await readFile(join(parts.fonts, name))
-    fonts.push({ file: name, bytes })
+  const installed = (installedFonts?.faces ?? []).filter(({ noEmbedding }) => !noEmbedding)
+  const loaded: Job['fonts'] = {}
+  const fonts = new Fonts([...bundledFaces, ...installed])
+  await fonts.load(book.styles, Object.values(book.stories), async (name) => {
+    const isInstalled = installed.some((face) => face.file === name)
+    const bytes =
+      isInstalled && installedFonts
+        ? await installedFonts.read(name)
+        : await readFile(join(parts.fonts, name))
+    loaded[name] = bytes
     return bytes
   })
   const name = fileName(book.title)
@@ -119,7 +126,8 @@ async function runExport(
       book,
       name,
       folder: temporary,
-      fonts,
+      faces: fonts.faces,
+      fonts: loaded,
       profiles: { cmyk, rgb: await asset('srgb.icc') },
       script: (await asset('illustrator.js')).toString('utf8'),
       embedPhotos,

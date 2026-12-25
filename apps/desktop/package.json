@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@photobook/core": "*",
+    "@photobook/layouts": "*",
     "@photobook/photos": "*",
     "@photobook/render": "*",
     "@photobook/text": "*",
@@ -16,7 +17,6 @@
   },
   "devDependencies": {
     "@photobook/export": "*",
-    "@photobook/layouts": "*",
     "sharp": "0.35.6"
   }
 }

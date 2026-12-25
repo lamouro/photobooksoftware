@@ -35,7 +35,7 @@ export {
   redoSpread,
   usualChoices,
 } from './draft.ts'
-export { shrinkToFit, spineText, type SpineText } from './fit.ts'
+export { growToFit, shrinkToFit, spineText, type SpineText } from './fit.ts'
 export {
   arrange,
   defaultSpacing,

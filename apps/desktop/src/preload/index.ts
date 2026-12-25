@@ -19,6 +19,7 @@ const editing: EditingBridge = {
   copyPhotos: (from, to, fingerprints) =>
     ipcRenderer.invoke(editingChannels.copyPhotos, from, to, fingerprints),
   openCalculator: () => ipcRenderer.invoke(editingChannels.openCalculator),
+  fonts: () => ipcRenderer.invoke(editingChannels.fonts),
 }
 
 const bridge: Bridge = {

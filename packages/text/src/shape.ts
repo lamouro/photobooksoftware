@@ -1,11 +1,12 @@
 import type { TextLook } from '@photobook/core'
+import { wantsPicture } from './emoji.ts'
 import type { FontFace } from './faces.ts'
 import type { Fonts } from './fonts.ts'
 import type { ResolvedSpan } from './resolve.ts'
 
 export type TextProblem =
   | { kind: 'family'; family: string }
-  | { kind: 'substituted' | 'missing' | 'unsupported'; character: string }
+  | { kind: 'substituted' | 'missing' | 'unsupported' | 'emoji'; character: string }
 
 export type Glyph = { id: number; x: number; y: number; text: string }
 export type Cluster = {
@@ -18,12 +19,15 @@ export type Cluster = {
   glyphs: Glyph[]
   width: number
   steps: number
+  isEmoji: boolean
 }
 
 const smallScale = 0.62
 const invisible = /^[\p{Cc}\p{Cf}\u2028\u2029]+$/u
 const unsupported =
   /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}]/u
+const joiner = '\u200d'
+const aroundJoiner = /(?=\u200d)|(?<=\u200d)/
 const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' })
 
 const split = (text: string) => Array.from(graphemes.segment(text), ({ segment }) => segment)
@@ -33,12 +37,15 @@ export const textSize = ({ baseline, size }: TextLook): number =>
   baseline === 'normal' ? size : size * smallScale
 
 function shapeSegment(
-  segment: Omit<Cluster, 'glyphs' | 'width' | 'steps'>,
+  segment: Omit<Cluster, 'glyphs' | 'width' | 'steps' | 'isEmoji'> & { isEmoji?: boolean },
   fonts: Fonts,
 ): Cluster[] {
   const { text, look, face, size, start } = segment
   const units = split(text)
-  if (invisible.test(text)) return [{ ...segment, glyphs: [], width: 0, steps: 1 }]
+  if (segment.isEmoji || invisible.test(text)) {
+    const width = segment.isEmoji ? size * (1 + look.letterSpacing / 1000) : 0
+    return [{ isEmoji: false, ...segment, glyphs: [], width, steps: 1 }]
+  }
   const font = fonts.font(face)
   const scale = size / font.unitsPerEm
   const features = look.letterSpacing ? { liga: false, clig: false } : {}
@@ -67,6 +74,7 @@ function shapeSegment(
       glyphs: [],
       width: 0,
       steps: 0,
+      isEmoji: false,
     }
     let expected = 0
     let found = 0
@@ -107,28 +115,38 @@ export function shapeSpans(
     const choices = fonts.choices(look)
     const [first] = choices
     if (!first) throw new Error('There are no fonts to draw text with')
-    const segments: { text: string; face: FontFace | null }[] = []
-    for (const unit of split(text.replaceAll('\t', ' '))) {
+    const segments: { text: string; face: FontFace | null; isEmoji: boolean }[] = []
+    const units = split(text.replaceAll('\t', ' ')).flatMap((unit) =>
+      unit.includes(joiner) && wantsPicture(unit) && !fonts.emoji(unit)
+        ? unit.split(aroundJoiner)
+        : [unit],
+    )
+    for (const unit of units) {
       const hidden = invisible.test(unit)
       const characters = Array.from(unit, (part) => part.codePointAt(0) ?? 0).filter(
         (code) => !invisible.test(String.fromCodePoint(code)),
       )
-      const face: FontFace | undefined = hidden
+      const canDraw = (choice: FontFace) =>
+        characters.every((code) => fonts.font(choice).hasGlyphForCodePoint(code))
+      const isUnsupported = unsupported.test(unit)
+      const found: FontFace | undefined = hidden
         ? first
-        : choices.find((choice) =>
-            characters.every((code) => fonts.font(choice).hasGlyphForCodePoint(code)),
-          )
-      if (unsupported.test(unit)) report({ kind: 'unsupported', character: unit })
-      else if (!face) report({ kind: 'missing', character: unit })
-      else if (face !== first) report({ kind: 'substituted', character: unit })
+        : choices.find((choice) => canDraw(choice) !== isUnsupported)
+      const isEmoji: boolean =
+        !hidden && !isUnsupported && (wantsPicture(unit) || !found) && fonts.emoji(unit) !== null
+      if (isEmoji) report({ kind: 'emoji', character: unit })
+      else if (isUnsupported) report({ kind: 'unsupported', character: unit })
+      else if (!found) report({ kind: 'missing', character: unit })
+      else if (found !== first) report({ kind: 'substituted', character: unit })
       const last = segments.at(-1)
-      if (last && !hidden && last.face === (face ?? first)) last.text += unit
-      else segments.push({ text: unit, face: hidden ? null : (face ?? first) })
+      const face = found ?? first
+      if (last && !hidden && !isEmoji && last.face === face) last.text += unit
+      else segments.push({ text: unit, face: hidden || isEmoji ? null : face, isEmoji })
     }
-    return segments.flatMap(({ text: part, face: chosen }) => {
+    return segments.flatMap(({ text: part, face: chosen, isEmoji }) => {
       const end = start + part.length
       const shaped = shapeSegment(
-        { start, end, text: part, look, face: chosen ?? first, size: textSize(look) },
+        { start, end, text: part, look, face: chosen ?? first, size: textSize(look), isEmoji },
         fonts,
       )
       start = end

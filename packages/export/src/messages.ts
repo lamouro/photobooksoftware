@@ -1,4 +1,5 @@
 import type { Book } from '@photobook/core'
+import type { FontFace } from '@photobook/text'
 import type { InspectionProblem } from './inspect.ts'
 
 export type PhotoKind = 'original' | 'preview'
@@ -14,7 +15,8 @@ export type Job = {
   book: Book
   name: string
   folder: string
-  fonts: { file: string; bytes: Uint8Array }[]
+  faces: FontFace[]
+  fonts: Record<string, Uint8Array>
   profiles: { cmyk: Profile; rgb: Uint8Array }
   script: string
   embedPhotos: boolean

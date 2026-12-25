@@ -280,6 +280,11 @@ export const text = {
   snapToGrid: 'Snap to grid',
   nudge: 'Arrow-key step, in points',
   nudgeHelp: 'A point is 1/72 of an inch.',
+  tidying: {
+    curlyQuotes: 'Turn straight quotes into curly ones',
+    tidyDashes: 'Turn two hyphens into a dash',
+    tidyDots: 'Turn three dots into an ellipsis',
+  },
   autoEnhance: 'Enhance photos when they are added',
   skipDuplicates: 'Skip exact duplicates',
   skipDuplicatesHelp: 'A photo that is already in the book is counted but not added again.',

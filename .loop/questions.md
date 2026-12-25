@@ -28,3 +28,7 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - An RGB export is still PDF/X-3: sRGB pictures and colors with the CMYK profile as the output profile. T-10. Nothing waits.
 - A book without a cover size exports without its cover, and the result says so. T-10. Nothing waits.
 - No certified PDF/X preflight tool was available. A free one or a test order should confirm the PDF. T-10. Nothing waits.
+- Spell check (TXT-8) is off. On Windows the browser engine can fetch dictionaries when Windows lacks a language, and there was no way here to prove that it would not. It also underlines only its own input fields, while the page is drawn by the app. Decide later whether to add an offline dictionary. T-22. Nothing else waits.
+- T adds a default text box at once and starts typing. A drag right after it draws the box instead, and a click on an empty place leaves the default box where it is. T-22. Nothing waits.
+- Pasted words take the font, size and color at the caret, and keep only their own bold and italic. T-22. Nothing waits.
+- Shrink to fit stops at 6 pt and then says to grow the box or cut words. T-22. Nothing waits.
