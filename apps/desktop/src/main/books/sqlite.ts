@@ -74,7 +74,7 @@ export class Database {
     try {
       return work()
     } finally {
-      if (this.raw.isTransaction) this.raw.exec('COMMIT')
+      if (this.raw.isTransaction) this.raw.exec('ROLLBACK')
     }
   }
 

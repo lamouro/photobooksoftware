@@ -6,6 +6,7 @@ import {
   bookPath,
   capture,
   closeWindow,
+  fitsWindow,
   makeInWindow,
   newWindow,
   shoot,
@@ -43,6 +44,10 @@ test('the File menu compacts, copies, prints and restores', async ({ started }, 
   await expect(page.getByRole('button', { name: /^Undo/ })).toBeDisabled()
   await expect(photo).toHaveCount(1)
   await capture(page, 'book-compacted')
+  const window = await app.browserWindow(page)
+  await window.evaluate((open) => open.setSize(...(open.getMinimumSize() as [number, number])))
+  await expect.poll(() => fitsWindow(page)).toBe(true)
+  await capture(page, 'book-smallest')
 
   await chooseFile(page, 'Print at home')
   await expect(inDialog(page, 'Print')).toBeEnabled()

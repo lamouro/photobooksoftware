@@ -201,6 +201,16 @@ test('with no backup left the book is reported as damaged', async () => {
   expect(await openBook(session.path, at.settings)).toEqual({ opened: false, reason: 'damaged' })
 })
 
+test('a book whose tables are all overwritten opens from its backup', async () => {
+  const at = desk()
+  const session = await backedUp(at)
+  const before = session.book
+  session.close()
+  writeFileSync(session.path, readFileSync(session.path).fill(7, 5000, 40_000))
+  const recovered = await at.open(session.path)
+  expect(design(recovered.book)).toEqual(design(before))
+})
+
 test('damage anywhere either changes nothing or is recovered', { timeout: 60_000 }, async () => {
   const at = desk()
   const session = await backedUp(at)
