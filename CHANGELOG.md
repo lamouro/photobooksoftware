@@ -13,3 +13,4 @@
 - New book: six sizes, four covers, paper, and printer profiles with exact measurements.
 - The page editor: zoom, rulers, guides, photo frames with cropping, borders, shadows and looks, snapping, aligning, groups, layers, and copy and paste between books.
 - Print PDF (PDF/X-3, CMYK or RGB, checked again after writing) and an Adobe Illustrator package can be made from a book. No screen uses them yet.
+- Layouts for pages, spreads and covers, themes, and drafting a whole book from photos are written and tested. No screen uses them yet.

@@ -76,7 +76,7 @@ test('a book is made, filled, changed, closed and found again', async ({ started
 
   const photos = page.getByRole('listbox').getByRole('option')
   const place = async (index: number, targetPosition: Point) => {
-    await photos.nth(index).dragTo(canvas(page), { targetPosition, steps: 5 })
+    await photos.nth(index).dragTo(canvas(page), { targetPosition })
     await expect(
       photos.nth(index).getByRole('button', { name: 'Used 1 time. Show the page' }),
     ).toBeVisible()
