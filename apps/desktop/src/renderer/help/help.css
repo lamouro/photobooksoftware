@@ -55,7 +55,7 @@
 
 .tip {
   box-sizing: border-box;
-  width: var(--panel-width);
+  width: var(--flyout-width);
   margin: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--accent);
