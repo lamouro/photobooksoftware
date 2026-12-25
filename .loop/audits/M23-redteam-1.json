@@ -1,0 +1,100 @@
+{
+ "findings": [
+  {
+   "title": "A small Word file with one very long attribute name freezes the window for minutes",
+   "severity": "major",
+   "file": "packages/text/src/import/xml.ts",
+   "line": 26,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "are treated as untrusted: sizes are limited, file types are checked by content, paths inside zip files cannot escape the target folder, and nothing in a book can run as code.",
+   "repro_path": ".loop/repros/M23-redteam-1/long-attribute.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/long-attribute.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A small Word file that unpacks to millions of empty parts uses up all memory and ends the window",
+   "severity": "major",
+   "file": "packages/text/src/import/xml.ts",
+   "line": 75,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "| Memory while editing | Under 1.5 GB |",
+   "repro_path": ".loop/repros/M23-redteam-1/xml-bomb.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/xml-bomb.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A Word file with a long chain of styles freezes the window, because the chain is walked again for each paragraph",
+   "severity": "major",
+   "file": "packages/text/src/import/word.ts",
+   "line": 147,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "are treated as untrusted: sizes are limited, file types are checked by content, paths inside zip files cannot escape the target folder, and nothing in a book can run as code.",
+   "repro_path": ".loop/repros/M23-redteam-1/style-chain.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/style-chain.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A text file of 400 KB without spaces freezes the window for over a minute",
+   "severity": "major",
+   "file": "packages/text/src/shape.ts",
+   "line": 165,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "are treated as untrusted: sizes are limited, file types are checked by content, paths inside zip files cannot escape the target folder, and nothing in a book can run as code.",
+   "repro_path": ".loop/repros/M23-redteam-1/no-spaces.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/no-spaces.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A small Word file with one very long attribute name freezes the window for minutes",
+   "severity": "major",
+   "file": "packages/text/src/import/xml.ts",
+   "line": 26,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "are treated as untrusted: sizes are limited, file types are checked by content, paths inside zip files cannot escape the target folder, and nothing in a book can run as code.",
+   "repro_path": ".loop/repros/M23-redteam-1/long-attribute.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/long-attribute.ts",
+   "same_mistake": [],
+   "output": "still reading after 10 seconds"
+  },
+  {
+   "title": "A small Word file that unpacks to millions of empty parts uses up all memory and ends the window",
+   "severity": "major",
+   "file": "packages/text/src/import/xml.ts",
+   "line": 75,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "| Memory while editing | Under 1.5 GB |",
+   "repro_path": ".loop/repros/M23-redteam-1/xml-bomb.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/xml-bomb.ts",
+   "same_mistake": [],
+   "output": "<--- Last few GCs --->\n\n[23308:0x7f1f6c001000]    14967 ms: Scavenge (interleaved) 1486.4 (1514.3) -> 1482.9 (1514.8) MB, pooled: 0 MB, 12.06 / 0.00 ms  (average mu = 0.382, current mu = 0.306) allocation failure; \n[23308:0x7f1f6c001000]    16644 ms: Mark-Compact 1600.3 (1628.2) -> 1521.3 (1553.1) MB, pooled: 0 MB, 1614.39 / 0.00 ms  (average mu = 0.219, current mu = 0.143) allocation failure; scavenge might not succeed\n\n\n<--- JS stacktrace --->\n\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n----- Native stack trace -----\n\n 1: 0x57ddaac node::OOMErrorHandler(char const*, v8::OOMDetails const&) [node]\n 2: 0x5a0d908 v8::internal::V8::FatalProcessOutOfMemory(v8::internal::Isolate*, char const*, v8::OOMDetails const&) [node]\n 3: 0x5b90175  [node]\n 4: 0x4351563 v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags) [node]\n 5: 0x4063e87 v8::internal::HeapAllocator::AllocateRawWithRetryOrFailSlowPath(int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment) [node]\n 6: 0x419949a v8::internal::Runtime_AllocateInYoungGeneration(int, unsigned long*, v8::internal::Isolate*) [node]\n 7: 0x4d55676  [node]\nAborted"
+  },
+  {
+   "title": "A Word file with a long chain of styles freezes the window, because the chain is walked again for each paragraph",
+   "severity": "major",
+   "file": "packages/text/src/import/word.ts",
+   "line": 147,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "are treated as untrusted: sizes are limited, file types are checked by content, paths inside zip files cannot escape the target folder, and nothing in a book can run as code.",
+   "repro_path": ".loop/repros/M23-redteam-1/style-chain.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/style-chain.ts",
+   "same_mistake": [],
+   "output": "still reading after 5 seconds"
+  },
+  {
+   "title": "A text file of 400 KB without spaces freezes the window for over a minute",
+   "severity": "major",
+   "file": "packages/text/src/shape.ts",
+   "line": 165,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "are treated as untrusted: sizes are limited, file types are checked by content, paths inside zip files cannot escape the target folder, and nothing in a book can run as code.",
+   "repro_path": ".loop/repros/M23-redteam-1/no-spaces.ts",
+   "repro_cmd": "node .loop/repros/M23-redteam-1/no-spaces.ts",
+   "same_mistake": [],
+   "output": "still reading after 10 seconds"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

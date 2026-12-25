@@ -1,0 +1,248 @@
+{
+ "findings": [
+  {
+   "title": "A PDF whose pages use another packing, such as ASCII85 or hex, passes with nothing to fix although nothing on the pages was read",
+   "severity": "major",
+   "file": "packages/export/src/open-pdf.ts",
+   "line": 128,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/packed-page.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/packed-page.ts",
+   "same_mistake": [
+    "packages/export/src/check-pdf.ts:150",
+    "packages/export/src/check-pdf.ts:189"
+   ]
+  },
+  {
+   "title": "A PDF with page contents that cannot be unpacked passes with nothing to fix",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 254,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/damaged-page.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/damaged-page.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "An RGB picture in JPEG 2000 without its own color entry is not reported as screen colors",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 125,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/jpeg2000-color.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/jpeg2000-color.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A picture inside a pattern is measured without the size of the pattern, so 7 DPI is reported as 720",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 151,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/pattern-picture.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/pattern-picture.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A PDF with crop marks and bleed on one side only passes, because the largest side is taken",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 245,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/bleed-one-side.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/bleed-one-side.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A PDF that says it has no bleed passes when its sheet has the right size",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 313,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/bleed-none.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/bleed-none.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The magazine cover this app makes is reported as having too many pages",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 303,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/own-magazine-cover.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/own-magazine-cover.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A PDF of spreads this app makes for a printer that asks for spreads is reported as too few pages of the wrong size",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 308,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Single pages in reading order, never spreads, unless the profile asks for them.",
+   "repro_path": ".loop/repros/M25-audit-1/own-spreads.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/own-spreads.ts",
+   "same_mistake": [
+    "packages/export/src/check-pdf.ts:303"
+   ]
+  },
+  {
+   "title": "Making a book smaller leaves its ISBN barcode unreadable, because thin bars are kept at 1 point",
+   "severity": "major",
+   "file": "packages/layouts/src/resize.ts",
+   "line": 69,
+   "spec_path": "docs/plan/12-build-tasks.md",
+   "spec_quote": "The drawn barcode is read back correctly by a scanner library",
+   "repro_path": ".loop/repros/M25-audit-1/barcode-resize.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/barcode-resize.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Chapters added out of order stay out of order in the contents of an e-book, which the standard checker warns about",
+   "severity": "major",
+   "file": "packages/export/src/epub.ts",
+   "line": 101,
+   "spec_path": "docs/plan/12-build-tasks.md",
+   "spec_quote": "Passes the standard EPUB checker",
+   "repro_path": ".loop/repros/M25-audit-1/chapter-order.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/chapter-order.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A PDF whose pages use another packing, such as ASCII85 or hex, passes with nothing to fix although nothing on the pages was read",
+   "severity": "major",
+   "file": "packages/export/src/open-pdf.ts",
+   "line": 128,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/packed-page.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/packed-page.ts",
+   "same_mistake": [
+    "packages/export/src/check-pdf.ts:150",
+    "packages/export/src/check-pdf.ts:189"
+   ],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected \"actual\" not to be strictly deep-equal to: []\n    at .loop/repros/M25-audit-1/packed-page.ts:7:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [],\n  expected: [],\n  operator: 'notDeepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A PDF with page contents that cannot be unpacked passes with nothing to fix",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 254,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/damaged-page.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/damaged-page.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected \"actual\" not to be strictly deep-equal to: []\n    at .loop/repros/M25-audit-1/damaged-page.ts:5:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [],\n  expected: [],\n  operator: 'notDeepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "An RGB picture in JPEG 2000 without its own color entry is not reported as screen colors",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 125,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/jpeg2000-color.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/jpeg2000-color.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: {\"colors\":[],\"findings\":[]}\n    at .loop/repros/M25-audit-1/jpeg2000-color.ts:18:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A picture inside a pattern is measured without the size of the pattern, so 7 DPI is reported as 720",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 151,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/pattern-picture.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/pattern-picture.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n720 !== 7\n\n    at .loop/repros/M25-audit-1/pattern-picture.ts:14:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 720,\n  expected: 7,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A PDF with crop marks and bleed on one side only passes, because the largest side is taken",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 245,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/bleed-one-side.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/bleed-one-side.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected \"actual\" not to be strictly deep-equal to: []\n    at .loop/repros/M25-audit-1/bleed-one-side.ts:11:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [],\n  expected: [],\n  operator: 'notDeepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A PDF that says it has no bleed passes when its sheet has the right size",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 313,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/bleed-none.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/bleed-none.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected \"actual\" not to be strictly deep-equal to: []\n    at .loop/repros/M25-audit-1/bleed-none.ts:9:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [],\n  expected: [],\n  operator: 'notDeepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "The magazine cover this app makes is reported as having too many pages",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 303,
+   "spec_path": "docs/plan/09-other-formats.md",
+   "spec_quote": "opens any PDF and reports size, page count, fonts, color, resolution and bleed against a printer profile",
+   "repro_path": ".loop/repros/M25-audit-1/own-magazine-cover.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/own-magazine-cover.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     kind: 'tooMany',\n+     wanted: 1\n+   }\n+ ]\n- []\n\n    at .loop/repros/M25-audit-1/own-magazine-cover.ts:4:8\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [ { kind: 'tooMany', wanted: 1 } ],\n  expected: [],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "A PDF of spreads this app makes for a printer that asks for spreads is reported as too few pages of the wrong size",
+   "severity": "major",
+   "file": "packages/export/src/check-pdf.ts",
+   "line": 308,
+   "spec_path": "docs/plan/08-checks-and-exports.md",
+   "spec_quote": "Single pages in reading order, never spreads, unless the profile asks for them.",
+   "repro_path": ".loop/repros/M25-audit-1/own-spreads.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/own-spreads.ts",
+   "same_mistake": [
+    "packages/export/src/check-pdf.ts:303"
+   ],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     kind: 'tooFew',\n+     wanted: 20\n+   },\n+   {\n+     found: {\n+       height: 738,\n+       width: 1170\n+     },\n+     kind: 'size',\n+     pages: [\n+       2,\n+       3,\n+       4,\n+       5,\n+       6,\n+       7,\n+       8,\n+       9,\n+       10\n+     ],\n+     wanted: {\n+       height: 738,\n+       width: 585\n+     }\n+   }\n+ ]\n- []\n\n    at .loop/repros/M25-audit-1/own-spreads.ts:4:8\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [\n    { kind: 'tooFew', wanted: 20 },\n    {\n      kind: 'size',\n      found: { width: 1170, height: 738 },\n      pages: [\n        2, 3, 4,  5, 6,\n        7, 8, 9, 10\n      ],\n      wanted: { width: 585, height: 738 }\n    }\n  ],\n  expected: [],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Making a book smaller leaves its ISBN barcode unreadable, because thin bars are kept at 1 point",
+   "severity": "major",
+   "file": "packages/layouts/src/resize.ts",
+   "line": 69,
+   "spec_path": "docs/plan/12-build-tasks.md",
+   "spec_quote": "The drawn barcode is read back correctly by a scanner library",
+   "repro_path": ".loop/repros/M25-audit-1/barcode-resize.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/barcode-resize.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   '9783161484100'\n- ]\n\n    at .loop/repros/M25-audit-1/barcode-resize.ts:12:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [],\n  expected: [ '9783161484100' ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Chapters added out of order stay out of order in the contents of an e-book, which the standard checker warns about",
+   "severity": "major",
+   "file": "packages/export/src/epub.ts",
+   "line": 101,
+   "spec_path": "docs/plan/12-build-tasks.md",
+   "spec_quote": "Passes the standard EPUB checker",
+   "repro_path": ".loop/repros/M25-audit-1/chapter-order.ts",
+   "repro_cmd": "node .loop/repros/M25-audit-1/chapter-order.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'page-0001',\n+   'page-0004',\n    'page-0003',\n-   'page-0004'\n  ]\n\n    at .loop/repros/M25-audit-1/chapter-order.ts:24:10 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [ 'page-0001', 'page-0004', 'page-0003' ],\n  expected: [ 'page-0001', 'page-0003', 'page-0004' ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
