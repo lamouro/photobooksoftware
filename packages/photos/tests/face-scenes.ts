@@ -1,8 +1,9 @@
+import { fileURLToPath } from 'node:url'
 import type { Box } from '@photobook/core'
 import sharp from 'sharp'
 import { randomFrom, sharpScene } from './labeled-scenes.ts'
 
-const portrait = new URL('../samples/portrait.jpg', import.meta.url).pathname
+const portrait = fileURLToPath(new URL('../samples/portrait.jpg', import.meta.url))
 const sizes = [
   [1200, 900],
   [1200, 800],

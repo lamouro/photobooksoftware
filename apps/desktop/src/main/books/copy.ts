@@ -62,10 +62,11 @@ async function copyPhotos(
     ...stored.map((key) => [`${key.fingerprint}/${key.kind}`, key] as const),
     ...needed,
   ])
+  const wasOpen = source?.database.raw.isOpen
   let done = 0
   for (const { fingerprint, kind } of keys.values()) {
     signal?.throwIfAborted()
-    if (source && !source.database.raw.isOpen) throw new Error('The book was closed')
+    if (wasOpen && !source.database.raw.isOpen) throw new Error('The book was closed')
     onProgress?.({ done: done++, total: keys.size })
     if (source) copyStored(source, target, [{ fingerprint, kind }])
     await setImmediate()
