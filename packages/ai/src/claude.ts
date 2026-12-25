@@ -1,6 +1,13 @@
 import Anthropic, { APIConnectionError, APIError } from '@anthropic-ai/sdk'
 import { type ModelId, modelIds, models, type Usage } from './models.ts'
-import { type Part, type Problem, type Provider, ProviderError, type Reply } from './provider.ts'
+import {
+  type Part,
+  type Problem,
+  type Provider,
+  ProviderError,
+  readJson,
+  type Reply,
+} from './provider.ts'
 
 type Message = Anthropic.Beta.BetaMessage
 type Block = Anthropic.Beta.BetaContentBlockParam
@@ -51,14 +58,6 @@ function usageOf(asked: ModelId, { usage, model }: Message): Usage[] {
       (step.cache_read_input_tokens ?? 0),
     output: step.output_tokens,
   }))
-}
-
-function readJson(text: string | undefined): { value: unknown } | null {
-  try {
-    return { value: JSON.parse(text ?? '') }
-  } catch {
-    return null
-  }
 }
 
 function read(asked: ModelId, message: Message): Reply {

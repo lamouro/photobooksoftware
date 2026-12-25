@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{product}</title>
+    <style nonce="{nonce}">
+      {tokens}
+      body {
+        display: grid;
+        gap: var(--space-4);
+        max-width: var(--dialog-width);
+        margin: 0 auto;
+        padding: var(--space-6) var(--space-4);
+        background: var(--surface);
+        color: var(--text);
+        font: var(--type-15) / 1.5 var(--font);
+      }
+      h1 {
+        margin: 0;
+        font-size: var(--type-28);
+        font-weight: 600;
+      }
+      p,
+      ul {
+        margin: 0;
+      }
+      [hidden] {
+        display: none;
+      }
+      .choose {
+        position: relative;
+        padding: var(--space-4);
+        border-radius: var(--radius-control);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: var(--type-20);
+        font-weight: 600;
+        text-align: center;
+      }
+      .choose:focus-within {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .choose:has(:disabled) {
+        background: var(--surface-2);
+        color: var(--text-2);
+      }
+      input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+      }
+      button {
+        padding: var(--space-3);
+        border: 1px solid var(--control-line);
+        border-radius: var(--radius-control);
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        font-weight: 600;
+      }
+      progress {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+      li {
+        overflow-wrap: anywhere;
+      }
+      .help {
+        color: var(--text-2);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>{product}</h1>
+    <p>Choose photos on this phone. They are copied straight to your PC.</p>
+    <label class="choose">
+      Choose photos
+      <input
+        type="file"
+        multiple
+        accept="image/*,image/jpeg,image/png,image/heic,image/heif,image/webp,image/avif,image/tiff,image/bmp,image/gif,image/x-adobe-dng,.dng"
+      />
+    </label>
+    <progress hidden aria-label="Copying photos"></progress>
+    <p id="status" role="status"></p>
+    <button type="button" hidden>Try again</button>
+    <ul></ul>
+    <p class="help">Keep this page open while photos are copied.</p>
+    <script nonce="{nonce}">
+      const find = (selector) => document.querySelector(selector)
+      const input = find('input')
+      const bar = find('progress')
+      const again = find('button')
+      const list = find('ul')
+      const largest = Number('{largest}')
+      const reasons = {
+        413: 'is too large',
+        415: 'is not a photo',
+      }
+      const stops = {
+        404: 'This page has ended. Press New code on the PC and scan again.',
+        429: 'That is the most this page can copy. Press New code on the PC to copy more.',
+        507: 'The PC has no space left.',
+      }
+      const photos = (count) => `${count} ${count === 1 ? 'photo' : 'photos'}`
+      const say = (text) => {
+        find('#status').textContent = text
+      }
+      let waiting = []
+      let copied = 0
+
+      function refuse(name, reason) {
+        const item = document.createElement('li')
+        item.textContent = `${name} ${reason}.`
+        list.append(item)
+      }
+
+      async function send(file) {
+        if (file.size > largest) return 413
+        const reply = await fetch('/photos', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-Photo-Name': encodeURIComponent(file.name),
+            'X-Photo-Time': String(file.lastModified),
+          },
+          body: file,
+        })
+        return reply.status
+      }
+
+      async function copy() {
+        const total = waiting.length
+        input.disabled = true
+        again.hidden = true
+        bar.hidden = false
+        bar.max = total
+        let problem = ''
+        while (waiting.length && !problem) {
+          bar.value = total - waiting.length
+          say(`Copying ${total - waiting.length + 1} of ${total}`)
+          const status = await send(waiting[0]).catch(() => 0)
+          if (status === 0) {
+            problem = 'The PC can’t be reached. Check that its window is still open.'
+          } else if (stops[status]) {
+            problem = stops[status]
+          } else {
+            const [file] = waiting.splice(0, 1)
+            if (reasons[status]) refuse(file.name, reasons[status])
+            else copied += 1
+          }
+        }
+        bar.hidden = true
+        input.disabled = false
+        again.hidden = !problem.startsWith('The PC')
+        say(
+          problem
+            ? `${photos(copied)} copied. ${problem}`
+            : `${photos(copied)} copied. Choose more, or close this page.`,
+        )
+      }
+
+      input.addEventListener('change', () => {
+        waiting = [...input.files]
+        input.value = ''
+        list.replaceChildren()
+        if (waiting.length) void copy()
+      })
+      again.addEventListener('click', () => void copy())
+    </script>
+  </body>
+</html>

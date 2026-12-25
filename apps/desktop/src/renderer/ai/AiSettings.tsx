@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { type ModelId, models, modelIds, pricesRead, type Problem } from '@photobook/ai'
-import type { PastedKey } from '../../shared/ai.ts'
+import type { AiService, AiState, PastedKey } from '../../shared/ai.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Field } from '../ui/Field.tsx'
 import { Select } from '../ui/Select.tsx'
 import { Switch } from '../ui/Switch.tsx'
 import './ai.css'
+import { OllamaSettings } from './OllamaSettings.tsx'
 import { useAi } from './useAi.ts'
 import { words } from './words.ts'
 
@@ -16,13 +17,11 @@ const choices = modelIds.map((id) => {
   return [id, words.modelPrice(models[id].name, input, output)] as const
 })
 
-export function AiSettings() {
-  const { state, blocked } = useAi(null)
+function ClaudeSettings({ state, blocked }: { state: AiState; blocked: string | null }) {
   const [pasted, setPasted] = useState<PastedKey | null>(null)
   const [tested, setTested] = useState<Problem | 'works' | 'testing' | null>(null)
   const [usable, setUsable] = useState<ModelId[] | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
-  if (!state) return null
   const { keyEnd, model, limit, spentThisMonth } = state
 
   function forget(): void {
@@ -40,7 +39,7 @@ export function AiSettings() {
   }
 
   return (
-    <div className="ai-settings">
+    <>
       <p>{words.keyNote}</p>
       <section className="ai-group" aria-label={words.key}>
         <h3>{words.key}</h3>
@@ -128,6 +127,27 @@ export function AiSettings() {
         />
       )}
       <p>{words.spentMonth(spentThisMonth)}</p>
+    </>
+  )
+}
+
+export function AiSettings() {
+  const { state, blocked } = useAi(null)
+  if (!state) return null
+  const { service = 'claude' } = state
+  return (
+    <div className="ai-settings">
+      <Select
+        label={words.service}
+        value={service}
+        options={Object.entries(words.services) as [AiService, string][]}
+        onChange={(chosen) => void window.ai.change({ service: chosen })}
+      />
+      {service === 'ollama' ? (
+        <OllamaSettings state={state} blocked={blocked} />
+      ) : (
+        <ClaudeSettings state={state} blocked={blocked} />
+      )}
     </div>
   )
 }

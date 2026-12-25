@@ -11,6 +11,7 @@ import {
   ListFilter,
   Maximize2,
   Minimize2,
+  Smartphone,
   Trash2,
 } from 'lucide-react'
 import {
@@ -27,6 +28,8 @@ import {
 import type { Editor, Id, Photo } from '@photobook/core'
 import { useBook } from '../book/BookContext.ts'
 import { words } from '../google/words.ts'
+import { PhoneDialog } from '../phone/PhoneDialog.tsx'
+import { words as phoneWords } from '../phone/words.ts'
 import { text } from '../text.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
@@ -62,6 +65,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const [sort, setSort] = useState<Sort>({ by: 'taken', descending: false })
   const [filtering, setFiltering] = useState(false)
   const [full, setFull] = useState(false)
+  const [onPhone, setOnPhone] = useState(false)
   const [selected, setSelected] = useState(none)
   const [active, setActive] = useState<Id | null>(null)
   const [previewing, setPreviewing] = useState(false)
@@ -258,6 +262,12 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
         disabled={readOnly || google.stage !== null}
         onClick={() => void google.add()}
       />
+      <IconButton
+        icon={Smartphone}
+        label={phoneWords.add}
+        disabled={readOnly}
+        onClick={() => setOnPhone(true)}
+      />
       <span className="library-end">
         <IconButton
           icon={ListFilter}
@@ -288,6 +298,9 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
           </Button>
           <Button disabled={readOnly || google.stage !== null} onClick={() => void google.add()}>
             {words.add}
+          </Button>
+          <Button disabled={readOnly} onClick={() => setOnPhone(true)}>
+            {phoneWords.add}
           </Button>
         </EmptyState>
       ) : (
@@ -402,6 +415,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
           <Button onClick={() => setDeciding(true)}>{text.decide}</Button>
         </Banner>
       )}
+      {onPhone && <PhoneDialog onClose={() => setOnPhone(false)} />}
       {previewing && current && (
         <LargePreview
           photo={current}

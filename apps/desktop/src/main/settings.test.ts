@@ -69,12 +69,13 @@ test('nothing in the app reaches the network past the address list', () => {
   )
   expect(files.length).toBeGreaterThan(50)
   const signIn = join('apps', 'desktop', 'src', 'main', 'google', 'loopback.ts')
-  expect(files).toContain(signIn)
+  const phone = join('apps', 'desktop', 'src', 'main', 'phone', 'server.ts')
+  expect(files).toEqual(expect.arrayContaining([signIn, phone]))
   const direct =
     /from '(?:node:)?(?:https?|http2|net|tls|dgram|dns)(?:\/promises)?'|\b(?:WebSocket|EventSource|XMLHttpRequest|RTCPeerConnection)\b|setProxy|net\.request/
-  expect(files.filter((file) => direct.test(readFileSync(join(root, file), 'utf8')))).toEqual([
-    signIn,
-  ])
+  expect(
+    files.filter((file) => direct.test(readFileSync(join(root, file), 'utf8'))).toSorted(),
+  ).toEqual([signIn, phone])
 })
 
 test('the log keeps what happened and where, never the words of an error', () => {

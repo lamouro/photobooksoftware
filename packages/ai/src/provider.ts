@@ -44,3 +44,11 @@ export type Provider = {
   test: (model: ModelId) => Promise<Usage[]>
   models: () => Promise<ModelId[]>
 }
+
+export function readJson(text: string | undefined): { value: unknown } | null {
+  try {
+    return { value: JSON.parse(text ?? '') }
+  } catch {
+    return null
+  }
+}

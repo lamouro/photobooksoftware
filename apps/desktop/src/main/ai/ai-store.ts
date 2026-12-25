@@ -24,6 +24,9 @@ export const isChoices = isPart({
   model: isOneOf(...modelIds),
   limit: orNull(isNumber(0, 10_000)),
   hasAgreed: isFlag,
+  service: isOneOf('claude', 'ollama'),
+  localModel: isText(300),
+  hasAgreedLocally: isFlag,
 })
 const isSavedCaption: Guard<SavedCaption> = isShape({
   wording: isText(100),

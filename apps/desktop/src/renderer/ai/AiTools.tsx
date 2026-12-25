@@ -23,7 +23,7 @@ import { startRun, useRun } from './run.ts'
 import { SendDialog } from './SendDialog.tsx'
 import { type Asked, pagesIn, taskFor, textBoxes, textOf, wholeStory } from './tasks.ts'
 import { useAi } from './useAi.ts'
-import { summary, words } from './words.ts'
+import { summary } from './words.ts'
 
 type Props = {
   book: Book
@@ -49,7 +49,7 @@ const starting: Asked = {
 
 export function AiTools(props: Props) {
   const { book, sessionId, pageIds, selection, readOnly, onEdit, onShowPhotos } = props
-  const { state, blocked } = useAi(sessionId)
+  const { state, blocked, isLocal, words } = useAi(sessionId)
   const run = useRun()
   const notesId = useId()
   const [asked, setAsked] = useState(starting)
@@ -82,7 +82,7 @@ export function AiTools(props: Props) {
       if (typeof task === 'string') return { reason: task }
       return { task, estimate: await window.ai.estimate(sessionId, { task, startOver }) }
     }
-    if (state?.keyEnd) {
+    if (state?.isReady) {
       void prepare().then((next) => {
         if (!isGone) setReady(next)
       })
@@ -93,9 +93,11 @@ export function AiTools(props: Props) {
   }, [book, pageIds, asked, target, startOver, sessionId, state])
 
   if (!state) return null
-  const { keyEnd, limit, spentOnBook, hasAgreed } = state
+  const { isReady, limit, spentOnBook } = state
+  const hasAgreed = isLocal ? state.hasAgreedLocally : state.hasAgreed
   const plan = ready && 'task' in ready ? ready : null
   const cost = plan?.estimate.cost ?? 0
+  const isSending = plan && (plan.estimate.photos > 0 || !plan.estimate.saved)
   const isRunning = Boolean(run && !run.ending)
   const styles = names(words.styles).filter(
     ([style]) => style !== 'match' || writtenCaptions(book).length > 0,
@@ -110,14 +112,14 @@ export function AiTools(props: Props) {
   }
 
   function ask(): void {
-    if (cost && !hasAgreed) setStep('consent')
+    if (isSending && !hasAgreed) setStep('consent')
     else if (cost > dearAbove) setStep('dear')
     else start()
   }
 
   function agree(): void {
     if (step === 'consent') {
-      void window.ai.change({ hasAgreed: true })
+      void window.ai.change(isLocal ? { hasAgreedLocally: true } : { hasAgreed: true })
       if (cost > dearAbove) {
         setStep('dear')
         return
@@ -235,17 +237,18 @@ export function AiTools(props: Props) {
       {blocked && <Banner kind="info" message={blocked} />}
       {ready && (
         <p className="ai-help">
-          {plan ? summary(plan.task, plan.estimate) : 'reason' in ready && ready.reason}
+          {plan ? summary(plan.task, plan.estimate, isLocal) : 'reason' in ready && ready.reason}
         </p>
       )}
       {limit !== null && cost > 0 && spentOnBook + cost > limit && (
         <Banner kind="warn" message={words.passesLimit(limit)} />
       )}
-      <p className="ai-help">{words.spentBook(spentOnBook, limit)}</p>
+      {!isLocal && <p className="ai-help">{words.spentBook(spentOnBook, limit)}</p>}
       {run && (
         <Results
           key={run.id}
           run={run}
+          words={words}
           book={book}
           sessionId={sessionId}
           pageId={pageIds[0]}
@@ -258,6 +261,7 @@ export function AiTools(props: Props) {
       {step && plan && (
         <SendDialog
           step={step}
+          words={words}
           task={plan.task}
           estimate={plan.estimate}
           onClose={() => setStep(null)}
@@ -269,7 +273,7 @@ export function AiTools(props: Props) {
 
   return (
     <div className="ai">
-      {keyEnd ? (
+      {isReady ? (
         tools
       ) : (
         <p>

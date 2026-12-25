@@ -3,17 +3,18 @@ import type { Task } from '@photobook/ai'
 import { text } from '../text.ts'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
-import { sentParts, words } from './words.ts'
+import { sentParts, type words } from './words.ts'
 
 type Props = {
   step: 'consent' | 'dear'
+  words: typeof words
   task: Task
   estimate: AiEstimate
   onClose: () => void
   onAgree: () => void
 }
 
-export function SendDialog({ step, task, estimate, onClose, onAgree }: Props) {
+export function SendDialog({ step, words, task, estimate, onClose, onAgree }: Props) {
   const isFirst = step === 'consent'
   return (
     <Dialog

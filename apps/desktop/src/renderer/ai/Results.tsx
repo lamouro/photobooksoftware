@@ -16,10 +16,11 @@ import { Progress } from '../ui/Progress.tsx'
 import { CheckMark, Item, OptionList } from './OptionList.tsx'
 import { dismissRun, type Run } from './run.ts'
 import { TextResult } from './TextResult.tsx'
-import { words } from './words.ts'
+import type { words as Words } from './words.ts'
 
 type Props = {
   run: Run
+  words: typeof Words
   book: Book
   sessionId: Id
   pageId: Id | undefined
@@ -32,7 +33,7 @@ type Props = {
 const ofKind = <K extends Suggestion['kind']>(suggestions: Suggestion[], kind: K) =>
   suggestions.filter((each): each is Extract<Suggestion, { kind: K }> => each.kind === kind)
 
-function Countdown({ reason, until }: Waiting) {
+function Countdown({ reason, until, words }: Waiting & Pick<Props, 'words'>) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 500)
@@ -42,7 +43,11 @@ function Countdown({ reason, until }: Waiting) {
   return <Banner kind="info" message={words.waiting(reason, seconds)} />
 }
 
-function Ending({ run: { ending, suggestions }, onSetUp }: Pick<Props, 'run' | 'onSetUp'>) {
+function Ending({
+  run: { ending, suggestions },
+  words,
+  onSetUp,
+}: Pick<Props, 'run' | 'words' | 'onSetUp'>) {
   if (!ending || (ending === 'finished' && suggestions.length)) return null
   const isCalm = ending === 'finished' || ending === 'cancelled'
   const message = ending === 'finished' ? words.nothingCame : words.ending(ending)
@@ -62,7 +67,7 @@ function Ending({ run: { ending, suggestions }, onSetUp }: Pick<Props, 'run' | '
 }
 
 export function Results(props: Props) {
-  const { run, book, sessionId, pageId, readOnly, onEdit, onShowPhotos } = props
+  const { run, words, book, sessionId, pageId, readOnly, onEdit, onShowPhotos } = props
   const { request, target, progress, suggestions, ending, skipped } = run
   const { task } = request
   const section = useRef<HTMLElement>(null)
@@ -105,7 +110,7 @@ export function Results(props: Props) {
         <>
           <Progress label={words.working} done={progress?.done ?? 0} total={progress?.total ?? 0} />
           {progress?.waiting ? (
-            <Countdown {...progress.waiting} />
+            <Countdown {...progress.waiting} words={words} />
           ) : (
             <p role="status">{words.progress(progress?.done ?? 0, progress?.total ?? 0)}</p>
           )}
@@ -114,7 +119,7 @@ export function Results(props: Props) {
           </div>
         </>
       )}
-      <Ending run={run} onSetUp={props.onSetUp} />
+      <Ending run={run} words={words} onSetUp={props.onSetUp} />
       {captions.length > 0 && (
         <OptionList
           readOnly={readOnly}

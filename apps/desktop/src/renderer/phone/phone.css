@@ -1,0 +1,42 @@
+.phone {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6);
+  align-items: start;
+}
+
+.phone-code {
+  display: grid;
+  gap: var(--space-2);
+  width: var(--code-size);
+  color: var(--text-2);
+  font-size: var(--type-12);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.phone-code svg {
+  width: var(--code-size);
+  height: var(--code-size);
+  border: 1px solid var(--line);
+  background: var(--page);
+  fill: var(--code-ink);
+}
+
+.phone-side {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.phone-side ol,
+.phone-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.phone-help summary {
+  min-height: var(--target);
+  font-weight: 600;
+}

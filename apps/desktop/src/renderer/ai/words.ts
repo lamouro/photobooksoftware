@@ -1,5 +1,5 @@
 import type { Problem, RunEnding, SkipReason, Task, Waiting, Wording } from '@photobook/ai'
-import type { AiEstimate, PastedKey } from '../../shared/ai.ts'
+import type { AiEstimate, AiService, PastedKey } from '../../shared/ai.ts'
 import { text } from '../text.ts'
 
 const dollars = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' })
@@ -62,7 +62,14 @@ export function sentParts(task: Task, { photos }: AiEstimate): string[] {
   ]
 }
 
-export function summary(task: Task, { photos, saved, cost }: AiEstimate): string {
+const localProblems: Partial<Record<Problem, string>> = {
+  busy: 'Ollama is busy or could not run the model. Try again later, or choose a smaller model.',
+  noConnection: 'Ollama is not answering. Start Ollama on this PC, then try again.',
+  noModel: 'Choose a model that runs on this PC and can look at photos.',
+  refused: 'Ollama refused the request. Update Ollama, or choose another model.',
+}
+
+export function summary(task: Task, { photos, saved, cost }: AiEstimate, isLocal: boolean): string {
   if (saved && !photos) return `${photoCount(saved)} already done. Nothing is sent.`
   const kept = saved ? ` ${photoCount(saved)} already done.` : ''
   const what =
@@ -71,7 +78,8 @@ export function summary(task: Task, { photos, saved, cost }: AiEstimate): string
       : photos
         ? photoCount(photos)
         : 'Chapter names, dates and notes'
-  return `${what}, ${about(cost)}, sent to Anthropic.${kept}`
+  const where = isLocal ? 'free, stays on this PC' : `${about(cost)}, sent to Anthropic`
+  return `${what}, ${where}.${kept}`
 }
 
 export const words = {
@@ -91,6 +99,11 @@ export const words = {
   tool: 'What to do',
   addKey: 'Add a key',
   addKeyWhy: 'for written suggestions',
+  service: 'Suggestions come from',
+  services: {
+    claude: 'Claude, with your own key',
+    ollama: 'A model on this PC, with Ollama',
+  } satisfies Record<AiService, string>,
   problem: (problem: Problem) => problems[problem],
   ending: (ending: RunEnding) => ({ ...problems, ...endings })[ending],
   skipped: (reason: SkipReason) => skips[reason],
@@ -217,4 +230,36 @@ export const words = {
   changesHelp: 'Press a change to leave it out.',
   textMoved: 'This text was edited since. Ask again.',
   showInLibrary: 'Show in library',
+}
+
+export const localWords: typeof words = {
+  ...words,
+  problem: (problem) => localProblems[problem] ?? words.problem(problem),
+  ending: (ending) =>
+    ending in localProblems ? localWords.problem(ending as Problem) : words.ending(ending),
+  skipped: (reason) => (reason === 'declined' ? skips.unclear : skips[reason]),
+  waiting: (_reason, seconds) =>
+    `Ollama is not ready. Trying again in ${count(seconds, 'second')}.`,
+  consentTitle: 'Let Ollama see this?',
+  consentMessage: 'Ollama runs the model on this PC. The model will get:',
+  consentCost: () => 'This costs nothing, and nothing leaves this PC.',
+  consentKeeps: 'It can take several minutes, and the PC may be slow meanwhile.',
+  send: 'Go on',
+  working: 'Waiting for the model on this PC',
+  progress: (done, total) =>
+    total > 1 ? `${done} of ${total} done` : 'Waiting for the model on this PC',
+  notesHelp:
+    'The model is told never to guess who someone is. Type the names, places and dates it may use.',
+}
+
+export const ollamaWords = {
+  about:
+    'Ollama is a free app that runs AI models on your own PC. It needs no key and costs nothing, but it needs a capable computer. Your photos and text stay on this PC.',
+  model: 'Model on this PC',
+  choose: 'Choose a model',
+  none: 'Ollama has no model that can look at photos. In Ollama, download one such as gemma4, then press Look again.',
+  only: 'Only models that run on this PC and can look at photos are listed. Ollama’s cloud models are left out.',
+  looking: 'Looking for models',
+  look: 'Look again',
+  get: 'Get Ollama',
 }

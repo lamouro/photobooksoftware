@@ -14,6 +14,7 @@ import { answerHome } from './home.ts'
 import { InstalledFonts, windowsFontFolders } from './installed-fonts.ts'
 import { Log } from './log.ts'
 import { guardNetwork } from './network.ts'
+import { answerPhone } from './phone/requests.ts'
 import { answerPhotos } from './photos/requests.ts'
 import { Places } from './places.ts'
 import { RecentBooks } from './recent.ts'
@@ -110,6 +111,7 @@ function start(): void {
     unpackIn,
     isOffline: () => settings.current.offline,
   })
+  answerPhone(library, photos, log, unpackIn)
 
   const open = (path: string | undefined) => {
     if (path) void windows.openFile(path)
