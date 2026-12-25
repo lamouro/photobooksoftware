@@ -208,6 +208,48 @@ test('a missing character uses a bundled font and is reported', () => {
   expect(lay([say('a', { family: 'Gone' })]).problems).toEqual([{ kind: 'family', family: 'Gone' }])
 })
 
+test('a separate accent uses the letter of the chosen font', () => {
+  for (const family of ['Poppins', 'PT Serif', 'Abril Fatface', 'Caveat Brush', 'Italiana']) {
+    const text = 'caf\u00e8'
+    const apart = one(text.normalize('NFD'), { family })
+    const joined = one(text, { family })
+    expect(apart.runs.map(({ face }) => face.family)).toEqual([family])
+    expect(apart.runs[0]?.glyphs).toEqual(joined.runs[0]?.glyphs)
+    expect(apart.stops.map(({ offset }) => offset)).toEqual([0, 1, 2, 3, 5])
+  }
+  expect(lay([say('cafe\u0300', { family: 'Poppins' })]).problems).toEqual([])
+})
+
+test.each([
+  '\u05e9\u05dc\u05d5\u05dd',
+  '\ufb2a\ufb4b',
+  '\u0661\u0662',
+  '\u{10900}\u{10901}',
+  '日本',
+])('text in the unsupported script of %s is never drawn with letters', (text) => {
+  const { lines, problems } = lay([say(`of ${text} to`, { family: 'Cardo' })])
+  const glyphs = lines.flatMap(({ runs }) => runs.flatMap((run) => run.glyphs))
+  const letters = Array.from(text)
+  expect(glyphs.filter(({ id }) => id === 0).map((glyph) => glyph.text)).toEqual(letters)
+  expect(
+    glyphs
+      .filter(({ id }) => id > 0)
+      .map((glyph) => glyph.text)
+      .join(''),
+  ).toBe('of  to')
+  expect(problems).toEqual(letters.map((character) => ({ kind: 'unsupported', character })))
+})
+
+test('a character that cannot be drawn always shows a box', () => {
+  for (const family of new Set(bundledFaces.map((face) => face.family))) {
+    for (const character of ['\u05e9', '😀']) {
+      const [run] = one(character, { family }).runs
+      const shape = run && fonts.font(run.face).getGlyph(run.glyphs[0]?.id ?? -1)
+      expect(shape?.path.commands.length, family).toBeGreaterThan(0)
+    }
+  }
+})
+
 test('letters with separate accents keep their caret together', () => {
   const { stops } = one('e\u0301x')
   expect(stops.map(({ offset }) => offset)).toEqual([0, 2, 3])

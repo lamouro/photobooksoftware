@@ -72,8 +72,10 @@ function borderItems(
   matrix: Matrix,
 ): ShapeItem[] {
   if (!border?.width) return []
-  const { color, width, position } = border
-  const path = outline(object, position === 'inside' ? -width / 2 : width / 2)
+  const { color, position } = border
+  const inside = position === 'inside'
+  const width = inside ? Math.min(border.width, object.width / 2, object.height / 2) : border.width
+  const path = outline(object, inside ? -width / 2 : width / 2)
   return [
     { kind: 'shape', objectId: object.id, matrix, path, fill: null, stroke: { color, width } },
   ]
@@ -196,7 +198,13 @@ function pageNumberItems(book: Book, page: Page, trim: Sheet['trim'], fonts: Fon
     fonts,
     pageFields(book, page),
   )
-  return [{ kind: 'text', objectId: null, matrix: move(margin, margin), frame, ...layout }]
+  const placed = { objectId: null, matrix: move(margin, margin) }
+  const items: DrawingItem[] = [{ ...placed, kind: 'text', frame, ...layout }]
+  if (layout.overflow) {
+    const box = { x: 0, y: 0, width: frame.width, height: frame.height }
+    items.push({ ...placed, kind: 'overflow', box, editorOnly: true })
+  }
+  return items
 }
 
 export function describePage(
