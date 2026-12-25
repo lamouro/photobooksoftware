@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -23,5 +23,15 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm ci
-      - run: PROBE="$PWD/probe.txt" npm run test:app -- smart-draft || true
-      - run: head -120 probe.txt; free -m || true; df -h /dev/shm || true
+      - run: lscpu | grep Model; ldd --version | head -1; sysctl vm.mmap_rnd_bits kernel.apparmor_restrict_unprivileged_userns; ulimit -a
+      - name: vector off
+        run: export VIPS_NOVECTOR=1 PROBE="$PWD/a.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" a.txt; true
+      - name: fewer random bits
+        run: sudo sysctl vm.mmap_rnd_bits=28; export PROBE="$PWD/b.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" b.txt; true
+      - name: thread inside
+        run: export PROBE_THREAD=1 PROBE="$PWD/c.txt"; npm run test:app -- smart-draft | grep -E "✓|✘"; grep -c "exit 139" c.txt; true
+      - name: core
+        run: |
+          sudo apt-get install -y gdb >/dev/null; ulimit -c unlimited; sudo sysctl -w kernel.core_pattern=/tmp/core.%p
+          PROBE="$PWD/d.txt" npm run test:app -- smart-draft | grep -E "✓|✘"; ls /tmp/core.* | head
+          C=$(ls /tmp/core.* | head -1); [ -n "$C" ] && gdb -batch -ex "thread apply 1 bt 25" -ex "info sharedlibrary" node_modules/electron/dist/electron "$C" 2>&1 | grep -v "^\[New" | tail -90; true

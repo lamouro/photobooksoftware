@@ -1,7 +1,7 @@
 import { appendFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { open, readFile, stat } from 'node:fs/promises'
-import { parentPort } from 'node:worker_threads'
+import { parentPort, Worker } from 'node:worker_threads'
 import sharp, { type Sharp } from 'sharp'
 import { analysePicture } from './analysis.ts'
 import { dateInName, dateInPhoto } from './dates.ts'
@@ -186,8 +186,11 @@ const note = (words: string) => { if (process.env.PROBE) appendFileSync(process.
 note('loaded')
 sharp.concurrency(1)
 sharp.cache(false)
+const inner = process.env.PROBE_THREAD && !parentPort ? new Worker(import.meta.filename) : undefined
+inner?.on('message', (reply) => port?.postMessage(reply))
 port?.on('message', async (message) => {
   const request = typeof message === 'object' && 'data' in message ? message.data : message
+  if (inner) { inner.postMessage(request); return }
   note('asked')
   const reply = await answer(request)
   note(`answered ${reply.kind}`)
