@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 import electron from 'electron/package.json' with { type: 'json' }
+import { bundledFaces, Fonts } from '../packages/text/src/index.ts'
 import { nsisVersion } from './nsis.ts'
 
 export type LockEntry = {
@@ -11,6 +13,8 @@ export type LockEntry = {
   cpu?: string[]
 }
 type Part = { name: string; version: string; license: string; text: string }
+
+export const fontsFolder = 'packages/text/fonts'
 
 const allowed = new Set([
   '0BSD',
@@ -29,6 +33,11 @@ export function isAllowed(license: string): boolean {
     .replace(/^\((.*)\)$/, '$1')
     .split(' OR ')
     .some((choice) => choice.split(' AND ').every((id) => allowed.has(id)))
+}
+
+const fontLicenses = {
+  'SIL OPEN FONT LICENSE Version 1.1': 'OFL-1.1',
+  'Apache License\n                           Version 2.0, January 2004': 'Apache-2.0',
 }
 
 const matches = (list: string[] | undefined, value: string) =>
@@ -56,14 +65,31 @@ export function lockedPackages(): Record<string, LockEntry> {
 }
 
 function licenseText(folder: string): string {
+  const own = `packages/text/licenses/${basename(folder)}.txt`
+  if (existsSync(own)) return readFileSync(own, 'utf8').replaceAll('\r', '').trim()
   const files = existsSync(folder)
-    ? readdirSync(folder).filter((file) => /^(licen[cs]e|copying|notice)/i.test(file))
+    ? readdirSync(folder).filter((file) => /^(licen[cs]e|copying|notice|ofl)/i.test(file))
     : []
   if (!files.length) throw new Error(`${folder} has no license text to include`)
   return files
     .toSorted()
     .map((file) => readFileSync(`${folder}/${file}`, 'utf8').replaceAll('\r', '').trim())
     .join('\n\n')
+}
+
+function fontParts(): Part[] {
+  const fonts = new Fonts()
+  const firsts = bundledFaces.filter(
+    ({ family }, index) => bundledFaces.findIndex((face) => face.family === family) === index,
+  )
+  return firsts.map((face) => {
+    fonts.add(face, readFileSync(`${fontsFolder}/${face.file}`))
+    const text = licenseText(`${fontsFolder}/${dirname(face.file)}`)
+    const license = Object.entries(fontLicenses).find(([title]) => text.includes(title))?.[1]
+    if (!license) throw new Error(`${face.family} has a license that does not fit`)
+    const version = /\d+\.\d+/.exec(fonts.font(face).version ?? '')?.[0] ?? ''
+    return { name: `${face.family} font`, version, license, text }
+  })
 }
 
 export function notices(): string {
@@ -87,6 +113,7 @@ export function notices(): string {
       text: readFileSync('apps/desktop/installer/nsis-license.txt', 'utf8').trim(),
     },
     ...packages,
+    ...fontParts(),
   ]
   const rows = parts.map(({ name, version, license }) => `| ${name} | ${version} | ${license} |`)
   const sections = parts.map(
