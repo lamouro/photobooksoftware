@@ -1,0 +1,11 @@
+.slider-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.slider {
+  width: 100%;
+  height: var(--target);
+  margin: 0;
+  accent-color: var(--accent);
+}

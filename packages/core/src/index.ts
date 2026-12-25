@@ -19,7 +19,17 @@ export {
   type SaveFailure,
   type SaveReply,
 } from './editor.ts'
-export { type Guard, isFlag, isId, isOneOf, isShape, isText, isWhole } from './guards.ts'
+export {
+  either,
+  type Guard,
+  isFlag,
+  isId,
+  isOneOf,
+  isShape,
+  isText,
+  isWhole,
+  orNull,
+} from './guards.ts'
 export {
   changePhotosQuietly,
   edit,
@@ -31,6 +41,7 @@ export {
   type Step,
   undo,
 } from './history.ts'
+export { orderChecklist, orderNotes } from './order.ts'
 export { pageCountProblem, pageLimits } from './limits.ts'
 export { product } from './product.ts'
 export { fromPoints, points, toPoints, type Unit } from './units.ts'

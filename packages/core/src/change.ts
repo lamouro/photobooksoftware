@@ -12,7 +12,12 @@ const valueKeys = [
   'notes',
   'pageNumbers',
   'cover',
+  'acceptedWarnings',
+  'orders',
+  'aiTexts',
 ] as const satisfies (keyof Book)[]
+
+const nothing = { acceptedWarnings: {}, orders: [], aiTexts: {} } satisfies Partial<Book>
 
 export type BookValues = Pick<Book, (typeof valueKeys)[number]>
 
@@ -61,7 +66,7 @@ export function difference(from: Book, to: Book): Change {
     from.pages.every((page, index) => page.id === to.pages[index]?.id)
   return {
     values: pick(
-      to,
+      { ...nothing, ...to },
       valueKeys.filter((key) => from[key] !== to[key]),
     ),
     styles: changedItems(from.styles, to.styles, whole),
@@ -78,7 +83,10 @@ export function difference(from: Book, to: Book): Change {
 
 export function wholeBook(book: Book): Change {
   return {
-    values: pick(book, [...valueKeys]),
+    values: pick(
+      book,
+      valueKeys.filter((key) => book[key] !== undefined),
+    ),
     styles: book.styles,
     stories: book.stories,
     photos: book.photos,

@@ -1,0 +1,58 @@
+.printer-step {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.printer-step:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.printer-step h3,
+.printer-step ul,
+.printer-step dl,
+.printer-step dd {
+  margin: 0;
+}
+
+.printer-step h3 {
+  font-size: var(--type-15);
+  font-weight: 600;
+}
+
+.printer-step ul {
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.printer-step dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-6);
+}
+
+.printer-step dl div {
+  display: contents;
+}
+
+.printer-step dt {
+  font-weight: 600;
+}
+
+.printer-orders li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.printer-order {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: var(--space-3);
+  align-items: end;
+  width: 100%;
+}

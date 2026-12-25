@@ -191,6 +191,7 @@ export type PhotoAnalysis = {
 export type Chapter = { id: Id; name: string; startPageId: Id }
 export type Album = { id: Id; name: string; photoIds: Id[] }
 export type Note = { id: Id; pageId: Id; text: string }
+export type Order = { id: Id; number: string; placedOn: string }
 
 export type PageNumbers = {
   shown: boolean
@@ -228,4 +229,7 @@ export type Book = {
   pageNumbers: PageNumbers
   cover: Page
   pages: Page[]
+  acceptedWarnings?: Record<Id, string>
+  orders?: Order[]
+  aiTexts?: Record<Id, string>
 }

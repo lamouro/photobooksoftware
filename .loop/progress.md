@@ -148,3 +148,20 @@ Measured on the shared 4-core build machine, 12-megapixel photos filling 10 by 8
 | 8 pages with a faded photo over the whole page | 21 s | 736 MB | not noted |
 
 Not tested: real Illustrator, Windows, a certified PDF/X preflight. Not built: the export window and its channel to the page (T-36), `order-notes.txt`, exporting a range of pages.
+
+## Check, preview and export screens (M17), built and waiting for its audit: T-29, T-35, T-36, T-37
+
+The screens are self-contained in `apps/desktop/src/renderer/check`, `preview` and `export`, and are not yet opened from the editor.
+
+- `useCheck(book, sessionId, isFull)` gives `{ warnings, failed, busy }`. `CheckPanel` takes that with `onShow(warning)`, `onFix(fix)`, `onAccept(warning)`, `onHelp('findPhotos' | 'enterSize')` and `onClose`. A fix is `editor.edit(fix.commands)`; accepting is `editor.edit([acceptWarning(book, warning)])`.
+- `ExportWindow` takes `book`, `sessionId`, `check` (from `useCheck`), `beforeExport` (`editor.flush`), `onShowCheck`, `onNext(files)` and `onClose`. `beforeExport` matters: the main process exports the saved book.
+- `SendToPrinter` takes `book`, `sessionId`, `files`, `onOrders(orders)`, `onExport` and `onClose`. `PrintAtHome` takes `book`, `sessionId`, `beforeExport` and `onClose`. `Preview` takes `book`, `sessionId`, `startPageId` and `onClose`.
+- The page calls `window.exporting` (`src/shared/exports.ts`). `answerExports(library, ownProfile)` answers it; `ownProfile` returns the chosen color profile or null.
+- `Book` has three new optional fields: `acceptedWarnings`, `orders` and `aiTexts`. They are kept in the `meta` table instead of tables of their own.
+- A print export is refused by the window while a warning has `blocks: 'print'`. One with `blocks: 'cover'` leaves the cover out.
+- At the merge: delete `check/ui` and import from `../ui/`; take the Home branch's `requests.ts`; replace `packages/render/src/cover.ts` with the layout branch's `coverGeometry`; pass `ownProfile`.
+- `aiTexts` has to be filled by the AI caption work, or CHK-16 cannot tell an unedited AI caption.
+
+The app tests open these screens through `apps/desktop/screens/harness.tsx`.
+
+Not tested: Windows, the real Windows print window and a real printer (the tests replace `webContents.print`), real Illustrator. Not built: the fixed-page EPUB (group 2).

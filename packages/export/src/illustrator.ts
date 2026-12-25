@@ -22,6 +22,8 @@ import { apply, bounds } from './geometry.ts'
 import type { Ink } from './inks.ts'
 import { colorsOf } from './leaves.ts'
 import { type Picture, preparePicture } from './pictures.ts'
+import { pagesIn } from './leaves.ts'
+import type { PageRange } from './messages.ts'
 import type { Output } from './raster.ts'
 import { scriptData } from './script-data.ts'
 
@@ -75,6 +77,7 @@ export type IllustratorJob = {
   name: string
   script: string
   embedPhotos: boolean
+  range: PageRange | null
   output: Output
   onPage: () => void
 }
@@ -306,24 +309,25 @@ async function buildPage(
 }
 
 export async function writeIllustratorPackage(job: IllustratorJob): Promise<void> {
-  const { folder, book, name, script, embedPhotos, output, onPage } = job
+  const { folder, book, name, script, embedPhotos, range, output, onPage } = job
+  const pages = pagesIn(book, range)
   const { fonts, inks } = output
   mkdirSync(join(folder, 'photos'))
   const links = new Links(job)
   const { profile, cover } = book.spec
   const files: BuiltFile[] = []
-  const isSplit = book.pages.length > pagesPerFile
+  const isSplit = pages.length > pagesPerFile
   const bleed = Math.max(...Object.values(profile.bleed))
   const add = async (page: Page, index: number) => {
     const part = Math.floor(index / pagesPerFile)
     files[part] ??= { name: isSplit ? `${name} ${part + 1}` : name, bleed, pages: [] }
     const drawing = describePage(book, page, fonts, pageSheet(book, page))
-    const label = `Page ${index + 1}`
+    const label = `Page ${book.pages.indexOf(page) + 1}`
     files[part].pages.push(await buildPage(drawing, label, profile.safeMargin, output, links))
     onPage()
   }
-  for (const [index, page] of book.pages.entries()) await add(page, index)
-  const sheet = coverSheet(book)
+  for (const [index, page] of pages.entries()) await add(page, index)
+  const sheet = range ? null : coverSheet(book)
   if (sheet) {
     const drawing = describePage(book, book.cover, fonts, sheet)
     const margin = cover === 'hardcover' ? profile.hardcoverSafeMargin : profile.safeMargin

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { bookChannels, type BooksBridge } from '../shared/books.ts'
 import { type Bridge, channels } from '../shared/bridge.ts'
+import { exportChannels, type ExportProgress, type ExportsBridge } from '../shared/exports.ts'
 
 const bridge: Bridge = {
   version: () => ipcRenderer.invoke(channels.version),
@@ -29,5 +30,24 @@ const books: BooksBridge = {
   },
 }
 
+const exporting: ExportsBridge = {
+  missingOriginals: (id) => ipcRenderer.invoke(exportChannels.missingOriginals, id),
+  printColors: () => ipcRenderer.invoke(exportChannels.printColors),
+  folder: (id) => ipcRenderer.invoke(exportChannels.folder, id),
+  chooseFolder: (id) => ipcRenderer.invoke(exportChannels.chooseFolder, id),
+  start: (id, choices) => ipcRenderer.invoke(exportChannels.start, id, choices),
+  cancel: (id) => ipcRenderer.invoke(exportChannels.cancel, id),
+  showFiles: (id) => ipcRenderer.invoke(exportChannels.showFiles, id),
+  openUploadPage: () => ipcRenderer.invoke(exportChannels.openUploadPage),
+  printAtHome: (id, choices) => ipcRenderer.invoke(exportChannels.printAtHome, id, choices),
+  showFullScreen: (isFull) => ipcRenderer.invoke(exportChannels.showFullScreen, isFull),
+  onProgress: (listener) => {
+    const listen = (_event: unknown, progress: ExportProgress) => listener(progress)
+    ipcRenderer.on(exportChannels.progress, listen)
+    return () => ipcRenderer.off(exportChannels.progress, listen)
+  },
+}
+
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
+contextBridge.exposeInMainWorld('exporting', exporting)

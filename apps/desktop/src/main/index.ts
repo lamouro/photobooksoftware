@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, ipcMain, Menu, net, protocol, session } from 'electron'
 import { channels } from '../shared/bridge.ts'
 import { Library } from './books/library.ts'
+import { answerExports } from './exports.ts'
 import { fileFor, isLocal, origin } from './files.ts'
 
 const renderer = join(import.meta.dirname, '../renderer')
@@ -80,6 +81,7 @@ async function start(): Promise<void> {
     backupsFolder: join(app.getPath('userData'), 'Backups'),
     version: app.getVersion(),
   }))
+  answerExports(library)
   protocol.handle('app', (request) => serve(request.url, library))
   ipcMain.handle(channels.version, (event) => {
     if (!isLocal(event.senderFrame?.url ?? '')) throw new Error('Unknown sender')

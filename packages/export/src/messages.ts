@@ -9,16 +9,26 @@ export type Profile = {
   registry: string | null
 }
 
+export type PageRange = { from: number; to: number }
+export type HomeLayout = 'fit' | 'booklet' | 'twoUp'
+type Pages = { range: PageRange | null; spreads: boolean }
+export type Task =
+  | { kind: 'print'; notes: string | null }
+  | { kind: 'illustrator'; range: PageRange | null; embedPhotos: boolean }
+  | ({ kind: 'share'; watermark: string } & Pages)
+  | ({ kind: 'pictures'; format: 'jpg' | 'png'; density: number } & Pages)
+  | { kind: 'home'; range: PageRange | null; layout: HomeLayout }
+
 export type Job = {
-  kind: 'print' | 'illustrator'
+  task: Task
   book: Book
   name: string
   folder: string
   fonts: { file: string; bytes: Uint8Array }[]
   profiles: { cmyk: Profile; rgb: Uint8Array }
   script: string
-  embedPhotos: boolean
 }
+export type ProofJob = { profile: Uint8Array }
 
 export type Failure =
   | { reason: 'missingPhoto'; photoId: string }
@@ -36,4 +46,5 @@ export type Message =
   | { kind: 'photo'; photoId: string; want: PhotoKind }
   | { kind: 'progress'; done: number; total: number }
   | { kind: 'done'; files: Written[] }
+  | { kind: 'table'; table: Uint8Array }
   | ({ kind: 'failed' } & Failure)

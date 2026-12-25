@@ -9,7 +9,7 @@ import {
   type TextItem,
   toRgb,
 } from '@photobook/render'
-import type { Color } from '@photobook/core'
+import type { Box, Color } from '@photobook/core'
 import type { Fonts, GlyphRun } from '@photobook/text'
 import Pdf from 'pdfkit'
 
@@ -95,6 +95,46 @@ function drawShadow(doc: Document, item: PrintedItem & { kind: 'shadow' }, name:
   doc.transform(width, 0, 0, -height, x, y + height).addContent(`/${name} Do`)
 }
 
+type ProofPicture = { bytes: Uint8Array; part: Box }
+
+export async function drawProof(
+  doc: Document,
+  drawing: PageDrawing,
+  fonts: Fonts,
+  picture: (item: PhotoItem) => Promise<ProofPicture | null>,
+): Promise<void> {
+  for (const item of printedItems(drawing)) {
+    doc.save()
+    const count = Object.keys(doc.page.xobjects).length
+    if (item.kind === 'shadow') drawShadow(doc, item, `Shadow${count}`)
+    else doc.transform(...item.matrix)
+    if (item.kind === 'shape') {
+      if (item.fill) {
+        trace(doc, item.path)
+        doc.fill(toRgb(item.fill))
+      }
+      if (item.stroke) {
+        trace(doc, item.path)
+        doc.lineWidth(item.stroke.width).stroke(toRgb(item.stroke.color))
+      }
+    }
+    if (item.kind === 'photo') {
+      const found = await picture(item)
+      if (found) {
+        const { x, y, ...size } = found.part
+        trace(doc, item.clip)
+        doc
+          .clip()
+          .transform(...item.picture)
+          .fillOpacity(item.opacity)
+        doc.image(Buffer.from(found.bytes), x, y, size)
+      }
+    }
+    if (item.kind === 'text') drawText(doc, item, fonts, (color) => doc.fillColor(toRgb(color)))
+    doc.restore()
+  }
+}
+
 export async function pagesPdf(
   drawings: PageDrawing[],
   { fonts, picture }: PdfOptions,
@@ -110,32 +150,10 @@ export async function pagesPdf(
     const { x, y, width, height } = bleedBox(drawing)
     doc.addPage({ size: [width, height], margin: 0 })
     doc.translate(-x, -y)
-    for (const [index, item] of printedItems(drawing).entries()) {
-      doc.save()
-      if (item.kind === 'shadow') drawShadow(doc, item, `Shadow${index}`)
-      else doc.transform(...item.matrix)
-      if (item.kind === 'shape') {
-        if (item.fill) {
-          trace(doc, item.path)
-          doc.fill(toRgb(item.fill))
-        }
-        if (item.stroke) {
-          trace(doc, item.path)
-          doc.lineWidth(item.stroke.width).stroke(toRgb(item.stroke.color))
-        }
-      }
-      if (item.kind === 'photo') {
-        const bytes = await picture(item)
-        trace(doc, item.clip)
-        doc
-          .clip()
-          .transform(...item.picture)
-          .fillOpacity(item.opacity)
-        doc.image(Buffer.from(bytes), 0, 0, { width: 1, height: 1 })
-      }
-      if (item.kind === 'text') drawText(doc, item, fonts, (color) => doc.fillColor(toRgb(color)))
-      doc.restore()
-    }
+    await drawProof(doc, drawing, fonts, async (item) => {
+      const bytes = await picture(item)
+      return { bytes, part: { x: 0, y: 0, width: 1, height: 1 } }
+    })
   }
   doc.end()
   return finished

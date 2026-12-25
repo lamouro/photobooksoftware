@@ -7,6 +7,7 @@
   "rules": {
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
     "typescript/no-unsafe-type-assertion": "off"
   },
   "overrides": [
@@ -45,6 +46,12 @@
         "no-unused-vars": "off",
         "no-control-regex": "off",
         "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    {
+      "files": ["**/check/useCheck.ts", "**/check/worker.ts"],
+      "rules": {
+        "unicorn/require-post-message-target-origin": "off"
       }
     }
   ]

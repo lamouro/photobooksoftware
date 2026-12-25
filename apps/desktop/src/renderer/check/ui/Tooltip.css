@@ -1,0 +1,15 @@
+.tooltip {
+  margin: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-12);
+  font-weight: 400;
+  position-area: bottom;
+  position-try-fallbacks:
+    flip-block,
+    bottom span-left,
+    bottom span-right;
+}

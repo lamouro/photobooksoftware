@@ -5,12 +5,14 @@
   "type": "module",
   "dependencies": {
     "@photobook/core": "*",
+    "@photobook/export": "*",
+    "@photobook/render": "*",
+    "@photobook/text": "*",
+    "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@photobook/export": "*",
-    "@photobook/render": "*",
-    "@photobook/text": "*"
+    "sharp": "0.35.6"
   }
 }

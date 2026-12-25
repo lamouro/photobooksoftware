@@ -16,7 +16,7 @@
   "scripts": {
     "app": "node scripts/bundle.ts && electron dist/app",
     "check": "npm run types && npm run lint && npm run format && npm run unused && npm run repository",
-    "types": "tsc -b . packages/core packages/text packages/render packages/export packages/export/tests apps/desktop apps/desktop/src/renderer apps/desktop/tests packages/photos packages/photos/tests",
+    "types": "tsc -b . packages/core packages/text packages/render packages/render/tests packages/export packages/export/tests apps/desktop apps/desktop/src/renderer apps/desktop/tests apps/desktop/screens packages/photos packages/photos/tests",
     "lint": "oxlint -c scripts/oxlint.json --type-aware --deny-warnings apps packages scripts",
     "format": "prettier --check apps packages scripts \"*.{json,ts}\" \".github/{ISSUE_TEMPLATE,workflows}/!(security).yml\"",
     "format:fix": "prettier --write apps packages scripts \"*.{json,ts}\" \".github/{ISSUE_TEMPLATE,workflows}/!(security).yml\"",
@@ -81,9 +81,15 @@
           "src/main/index.ts!",
           "src/preload/index.ts!",
           "src/renderer/main.tsx!",
+          "src/renderer/check/CheckPanel.tsx!",
+          "src/renderer/check/useCheck.ts!",
+          "src/renderer/check/worker.ts!",
+          "src/renderer/export/{ExportWindow,PrintAtHome,SendToPrinter}.tsx!",
+          "src/renderer/preview/Preview.tsx!",
           "tests/*.spec.ts",
           "tests/books/hold-book.ts",
-          "tests/drawing/harness.ts"
+          "tests/drawing/harness.ts",
+          "screens/harness.tsx"
         ],
         "project": [
           "src/**/*.{ts,tsx}!",

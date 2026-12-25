@@ -1,0 +1,43 @@
+.export-more summary {
+  width: fit-content;
+  padding: var(--space-1) 0;
+  font-weight: 600;
+}
+
+.export-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+}
+
+.export-options > .range,
+.export-options > .switch,
+.export-folder {
+  grid-column: 1 / -1;
+}
+
+.export-folder {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.export-folder strong {
+  display: block;
+}
+
+.export-path {
+  overflow-wrap: anywhere;
+}
+
+.export-files {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+}
+
+.export-files li {
+  overflow-wrap: anywhere;
+}
