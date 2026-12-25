@@ -66,6 +66,9 @@ T-03, T-04 and T-05 are built in M2 and wait for their audit. The kill test in t
 - `alreadyOpen` names the session to bring forward. `viewing` is `inUse` or `cannotWrite`: offer `saveElsewhere` with `difference(book, book)`, after which the same session can be edited.
 - The page never sees file bytes. Pictures are `app://photobook/photos/<sessionId>/<fingerprint>/thumbnail` or `/preview`, and only JPEG, PNG and WebP are served.
 - Tables have the names in segment 10, each row holding JSON with a checksum. Album photos are inside `albums`. The tables `layouts`, `accepted_warnings` and `orders` are left to the milestones that use them. Pixels are in `photo_data` in parts of 1 MB.
+- `BookFile.open` refuses a file whose tables, indexes, triggers and views are not exactly those in `schema`. Only spacing may differ. A milestone that adds a table changes `schema` and needs an upgrade step that makes the table in older books. The `meta` table must never change, because an older app reads the needed version from it.
+- Backups are ordered by `changedAt`, which only ever grows, never by the clock. A packed backup may hold up to 64 MB of text.
+- After opening, `session.checking` reads every needed original once in the background. A damaged one then counts as missing in `originalsMissing()` and `has`, and `put` or `storeOriginal` replaces it.
 - The format number is one more than the length of `upgrades.ts`. After the first release, any change to the stored shape needs an upgrade step there.
 - While a book is open there is a `.pbook-lock` file beside it. If one is left behind, the app closed unexpectedly, and `crashedAt` has the time to show.
 - Backups are gzip files ending `.backup` in `Backups` inside the app's data folder, never `.pbook`, because uninstall keeps those.

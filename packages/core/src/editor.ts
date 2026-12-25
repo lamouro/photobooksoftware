@@ -54,6 +54,7 @@ export function createEditor(book: Book, save: Save) {
     saved = sent
     const status = state.history.book === saved ? 'saved' : 'saving'
     update({ status, failure: null, lowSpace: reply.lowSpace })
+    if (state.history.book !== saved) saveSoon()
     return true
   }
 
@@ -69,16 +70,19 @@ export function createEditor(book: Book, save: Save) {
     return state.history.book === saved || start(save)
   }
 
+  function saveSoon(): void {
+    if (waiting) return
+    waiting = true
+    setTimeout(() => {
+      waiting = false
+      if (!state.failure) void flush()
+    }, saveDelay)
+  }
+
   function show(next: History): boolean {
     if (next.book === state.history.book) return false
     update({ history: next, status: state.failure ? 'failed' : 'saving' })
-    if (!waiting) {
-      waiting = true
-      setTimeout(() => {
-        waiting = false
-        if (!state.failure) void flush()
-      }, saveDelay)
-    }
+    saveSoon()
     return true
   }
 

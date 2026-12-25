@@ -70,7 +70,8 @@
           "src/preload/index.ts!",
           "src/renderer/main.tsx!",
           "tests/*.spec.ts",
-          "tests/books/hold-book.ts"
+          "tests/books/hold-book.ts",
+          "tests/books/save-often.ts"
         ],
         "project": [
           "src/**/*.{ts,tsx}!",

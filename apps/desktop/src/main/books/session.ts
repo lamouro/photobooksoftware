@@ -13,9 +13,9 @@ import {
   type SaveReply,
 } from '@photobook/core'
 import type { Backup, MovedReply, NotOpened, OpenedBook, Viewing } from '../../shared/books.ts'
-import { BackupFolder, outdated, pack, unpack } from './backups.ts'
+import { BackupFolder, newestFirst, outdated, pack, timeAfter, unpack } from './backups.ts'
 import { BookFile, NewerBook, NotABook, photosNeeded } from './book-file.ts'
-import { hasSource, storeOriginal, writeCopy } from './copy.ts'
+import { copyStored, hasSource, storeOriginal, writeCopy } from './copy.ts'
 import { type Lock, takeLock } from './lock.ts'
 import { fileNameFor, freePath, nameOf } from './paths.ts'
 import type { PhotoKey, PhotoStore } from './photo-store.ts'
@@ -57,8 +57,8 @@ function attach(given: string, shelf: Shelf): Attached {
   const lock = typeof taken === 'string' ? undefined : taken
   let file: BookFile | undefined
   try {
-    file = new BookFile(path, !lock)
-    const stored = file.read(shelf.format)
+    file = BookFile.open(path, !lock, shelf.format)
+    const stored = file.read()
     const book = readBook(stored, shelf.upgrades)
     if (typeof taken === 'string') return { path, file, lock, viewing: taken, stored, book }
     if (file.canWrite()) return { path, file, lock, viewing: null, stored, book }
@@ -73,7 +73,7 @@ function attach(given: string, shelf: Shelf): Attached {
 
 function isBookAt(path: string, bookId: Id): boolean {
   if (!existsSync(path)) return false
-  const file = attempt(() => new BookFile(path, true))
+  const file = attempt(() => BookFile.open(path, true))
   const found = attempt(() => file?.meta('id'))
   file?.close()
   return found === bookId
@@ -85,6 +85,7 @@ export class BookSession {
   recovered: Recovered = null
   lostPhotos: string[] = []
   tidying: Promise<unknown> = Promise.resolve()
+  checking: Promise<void> = Promise.resolve()
   private readonly shelf: Shelf
   private attached: Attached
   private isBroken = false
@@ -96,6 +97,7 @@ export class BookSession {
     this.shelf = shelf
     this.crashedAt = attached.lock?.leftBehind ? attached.book.changedAt : null
     this.prepare()
+    if (!this.viewing) this.checking = this.checkOriginals()
   }
 
   get path(): string {
@@ -143,7 +145,7 @@ export class BookSession {
     const { file, stored, book } = this.attached
     const { format, version, now } = this.shelf
     if (stored.format === format) return
-    const upgraded = { ...book, changedAt: new Date(now()).toISOString() }
+    const upgraded = { ...book, changedAt: timeAfter(Date.parse(book.changedAt), now()) }
     const backup = this.describe(book, now() - 1)
     const data = pack(stored.format, stored.book)
     file.database.transaction(() => {
@@ -190,12 +192,20 @@ export class BookSession {
     return kept
   }
 
+  private async checkOriginals(): Promise<void> {
+    for (const { fingerprint, kind } of photosNeeded(this.book).values()) {
+      if (kind !== 'original') continue
+      await setImmediate()
+      if (this.isClosed) return
+      attempt(() => this.photos.read(fingerprint, kind))
+    }
+  }
+
   private changed(change: Change): Book {
     const next = applyChange(this.book, change)
     const problem = bookProblem(next)
     if (problem) throw new Error(problem)
-    const time = Math.max(this.shelf.now(), Date.parse(this.book.changedAt) + 1)
-    return { ...next, changedAt: new Date(time).toISOString() }
+    return { ...next, changedAt: timeAfter(Date.parse(this.book.changedAt), this.shelf.now()) }
   }
 
   save(change: Change): SaveReply {
@@ -203,21 +213,21 @@ export class BookSession {
     const next = this.changed(change)
     try {
       if (this.isBroken) this.reattach()
-      this.attached.file.save(this.book, change, next)
+      this.attached.file.save(this.book, next)
     } catch (error) {
       const reason = existsSync(this.path) ? failureOf(error) : 'moved'
       this.isBroken = reason !== 'full'
       return { saved: false, reason }
     }
     this.attached.book = next
-    if (this.shelf.now() - this.backedUpAt >= backupEvery) this.backUp()
+    if (Math.abs(this.shelf.now() - this.backedUpAt) >= backupEvery) this.backUp()
     return { saved: true, lowSpace: this.hasLowSpace }
   }
 
   private reattach(): void {
     const { path, book, lock, file } = this.attached
     statSync(path)
-    const reopened = new BookFile(path, false)
+    const reopened = BookFile.open(path, false)
     file.close()
     this.attached.file = reopened
     if (reopened.meta('id') !== book.id || reopened.meta('changedAt') !== book.changedAt) {
@@ -228,13 +238,23 @@ export class BookSession {
     if (typeof taken === 'string') throw new Error(`The book is locked: ${taken}`)
     this.attached.lock = taken
     this.isBroken = false
+    this.checking = this.checkOriginals()
   }
 
   async saveElsewhere(change: Change, path: string): Promise<MovedReply> {
     const next = this.changed(change)
+    const { stored } = this.photos
+    const before = stored.length
     try {
       const lostPhotos = await writeCopy(this.attached.file, next, path, this.shelf)
       const attached = attach(path, this.shelf)
+      try {
+        copyStored(this.attached.file, attached.file, stored.slice(before))
+      } catch (error) {
+        attached.file.close()
+        attached.lock?.release()
+        throw error
+      }
       this.detach()
       this.attached = attached
       this.isBroken = false
@@ -333,35 +353,39 @@ async function recover(
   reason: 'notABook' | 'damaged',
 ): Promise<BookSession | NotOpened> {
   const path = realpathSync.native(given)
-  const source = attempt(() => new BookFile(path, true))
+  const source = attempt(() => BookFile.open(path, true))
   const { backups, upgrades } = shelf
-  const storedId = attempt(() => source?.meta('id'))
-  const bookId = backups.bookAt(path) ?? (typeof storedId === 'string' ? storedId : undefined)
-  const candidates = [
-    ...(attempt(() => source?.backups()) ?? []).map((backup) => ({
-      ...backup,
-      read: () => source?.backup(backup.takenAt),
-    })),
-    ...(bookId ? backups.list(bookId) : []).map((backup) => ({
-      ...backup,
-      read: () => bookId && backups.read(bookId, backup),
-    })),
-  ].toSorted((a, b) => b.takenAt - a.takenAt)
-
-  try {
+  const search = () => {
+    const storedId = attempt(() => source?.meta('id'))
+    const bookId = typeof storedId === 'string' ? storedId : backups.bookAt(path)
+    const candidates = [
+      ...(attempt(() => source?.backups()) ?? []).map((backup) => ({
+        ...backup,
+        read: () => source?.backup(backup.takenAt),
+      })),
+      ...(bookId ? backups.list(bookId) : []).map((backup) => ({
+        ...backup,
+        read: () => bookId && backups.read(bookId, backup),
+      })),
+    ].toSorted(newestFirst)
     for (const { takenAt, read } of candidates) {
       const book = attempt(() => {
         const data = read()
         return data ? unpack(data, upgrades) : undefined
       })
-      if (!book) continue
-      const opened = await openCopy(source, book, path, 'recovered', shelf)
-      if (opened instanceof BookSession) {
-        opened.recovered = { damagedName: nameOf(path), backupAt: takenAt }
-      }
-      return opened
+      if (book) return { book, takenAt }
     }
-    return { opened: false, reason }
+    return undefined
+  }
+
+  try {
+    const found = source ? source.database.snapshot(search) : search()
+    if (!found) return { opened: false, reason }
+    const opened = await openCopy(source, found.book, path, 'recovered', shelf)
+    if (opened instanceof BookSession) {
+      opened.recovered = { damagedName: nameOf(path), backupAt: found.takenAt }
+    }
+    return opened
   } finally {
     source?.close()
   }

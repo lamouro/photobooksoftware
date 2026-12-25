@@ -47,6 +47,8 @@ import {
 
 const name = isText(1000)
 const length = isNumber(0)
+const isMoment: Guard<string> = (value): value is string =>
+  typeof value === 'string' && Date.parse(value) >= 0 && new Date(value).toISOString() === value
 const share = isNumber(0, 1)
 const shift = isNumber(-1, 1)
 const channel = isNumber(0, 255)
@@ -320,8 +322,8 @@ export const isChange: Guard<Change> = isShape({
 export const isBook: Guard<Book> = isShape({
   ...values,
   id: isId,
-  createdAt: isText(100),
-  changedAt: isText(100),
+  createdAt: isMoment,
+  changedAt: isMoment,
   styles: isRecordOf(isStyle),
   stories: isRecordOf(isStory),
   photos: isRecordOf(isPhoto),
