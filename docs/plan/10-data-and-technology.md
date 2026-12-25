@@ -15,7 +15,7 @@ Everything uses free, open parts that ship inside the installer. One page model 
 | Fonts | fontkit | Not tried yet |
 | Face finding | A 190 KB open model | Found, not tried yet |
 | Installer | NSIS | A 158 MB setup file was built for a bare app. It has not been run on Windows. |
-| Tests | Vitest and Playwright |  |
+| Tests | Vitest and Playwright | |
 
 The usual packaging tool, electron-builder, failed on the build machine because its last step needs Wine, which crashes there. Calling NSIS directly works and is the chosen route.
 

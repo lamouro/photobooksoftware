@@ -114,6 +114,15 @@ The build is 59 small tasks in a fixed order, each with a test that says pass or
 | T-58 ISBN barcode | 9 | The drawn barcode is read back correctly by a scanner library |
 | T-59 Local AI model through Ollama | 7 | Same tests as T-40, using the stand-in |
 
+## Phase J: the familiar arrangement
+
+| Task | Covers | Passes when |
+| --- | --- | --- |
+| T-60 New editor arrangement | WRK-1 to WRK-8 | Every earlier app test passes through the new arrangement, and pictures at 100 and 200% show nothing cut off |
+| T-61 Photos on each page | DRA-11 to DRA-16 | 200 photos sorted at each number and as a mix keep the counts; every page can be changed and undone |
+| T-62 Best photos with Claude Haiku | DRA-17, AIR-11 to AIR-13 | With a stand-in service: the scores decide the pick, a second sort sends nothing, a broken run still sorts |
+| T-63 Easier Google Photos setup | GOO-8 to GOO-10 | A made-up key file sets it up; a wrong file is explained |
+
 ## What the loop cannot prove alone
 
 | Needs | Why | Until then |
@@ -126,4 +135,4 @@ The build is 59 small tasks in a fixed order, each with a test that says pass or
 
 Each takes the person a few minutes, except the printed book. None stops the loop.
 
-**About timing.** The list is ordered by risk, not by a promised finish time. All 59 tasks should not be expected in one night. The loop continues on later nights from wherever it stopped.
+**About timing.** The list is ordered by risk, not by a promised finish time. All 63 tasks should not be expected in one night. The loop continues on later nights from wherever it stopped.

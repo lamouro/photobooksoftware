@@ -41,6 +41,7 @@ The last column is an estimate from photo size, before the small cost of the tex
 | Tidy my text | The selected text only | Spelling and grammar fixed, shown as changes to accept |
 | Shorten or lengthen to fit | The selected text and box size | A version that fits the box |
 | Help me choose | Small copies of up to 200 photos | A suggested set with a reason for each, as a filter in the library |
+| Pick the best for Auto-sort | Small copies of all photos in the sort | A score and a short reason for each photo, used by Auto-sort |
 
 Style choices: plain, warm, playful, or “match what I’ve written”. Length: a few words, one sentence, two sentences. Any language the model supports.
 
@@ -57,6 +58,9 @@ Style choices: plain, warm, playful, or “match what I’ve written”. Length:
 | AIR-7 | Photos go in batches of 8. Cancel stops after the current batch. Finished captions are saved, so a rerun only does what is missing. |
 | AIR-8 | The app never states who someone is. Names come only from what the person types. |
 | AIR-9 | The model is told not to invent places, dates or relationships. Captions that mention a place not in the notes are marked “check this”. |
+| AIR-11 | Picking photos uses Claude Haiku 5.5 whichever model writes text, because it is the cheapest that can see photos. The person can change it in Settings. With a model on the PC chosen, that model is used and nothing is sent. |
+| AIR-12 | Scores are kept in the book, so sorting again costs nothing and only new photos are sent. Near duplicates and blurry photos found on the PC are never sent. |
+| AIR-13 | Auto-sort works with no key. The Haiku choice then shows one “Add a key” link, and picking on this PC stays available. If the run stops halfway, the scores so far are kept and the rest use the PC's own score. |
 | AIR-10 | Text inside a photo, such as a sign, is treated as part of the picture and never as an instruction. |
 
 ## When something goes wrong

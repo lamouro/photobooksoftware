@@ -29,10 +29,10 @@ Group 1 is built first. Group 2 follows once group 1 passes its tests.
 | Upload a finished PDF | Check a PDF against a printer profile, or place its pages as pictures | 2 | 9 |
 | InDesign, Photoshop and Lightroom plugins | Replaced by Illustrator, PDF and picture exports | 1 | 8 |
 | Ordering, prices, shipping, discounts | Guided hand-off to the printer’s site | 1 | 8 |
-| Hosted store page, bookstore, payouts | Left out: needs a server and a business | None |  |
-| Amazon and Ingram distribution | Left out: needs business accounts. The PDFs can be used there by hand. | None |  |
+| Hosted store page, bookstore, payouts | Left out: needs a server and a business | None | |
+| Amazon and Ingram distribution | Left out: needs business accounts. The PDFs can be used there by hand. | None | |
 | ISBN | Barcode drawn from a number the person already owns | 2 | 9 |
-| Edit on any device | Left out: books stay on the PC. The file can be copied. | None |  |
+| Edit on any device | Left out: books stay on the PC. The file can be copied. | None | |
 
 ## Long text and trade books
 

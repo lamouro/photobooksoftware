@@ -1,17 +1,29 @@
 # 5. Page editor
 
-The editor shows a two-page spread in the middle, photos on the left, settings for whatever is selected on the right, and a page strip along the bottom.
+The arrangement follows the one people know from photo book programs such as Blurb's BookWright: materials in a strip across the top, pages down the left, tools just above the page, and the page in the middle. It is cleaner in four ways: one row of tabs instead of several toolbars, tools that appear only for what is selected, one-click control of how many photos a page holds, and automatic sorting offered as soon as photos arrive. Only the arrangement is alike. Name, icons, colors, artwork, layouts, themes and wording are our own.
 
 ## Screen areas
 
 | Area | Contents |
 | --- | --- |
-| Top bar | Home, book title, saved status, undo, redo, Add (photo frame, text, shape, line), Draft, Preview, Check, Export |
-| Left panel | Tabs: Photos, Layouts, Themes, Backgrounds, Text styles. Collapses with Ctrl+\. |
+| Top bar | Home, book title, saved status, then Auto-sort, Preview, Check with its count, a More menu for everything about the file, and Export |
+| Strip | Across the whole width. Tabs: Photos, Layouts, Themes, Backgrounds, Text styles, Writing help. One row that scrolls sideways. Its lower edge drags down to show more rows. Collapses with Ctrl+\. |
+| Pages | A column on the left. Cover and Pages at the top, then every spread as a thumbnail with its page numbers and chapter marks, and Add pages at the bottom. Collapses. |
+| Page tools | A row just above the page: undo, redo, add photo frame, add text, add shape, photos on this page, try another arrangement, page settings, view menu |
 | Canvas | The current spread at any zoom from 10 to 800%, plus Fit spread and Fit page |
-| Right panel | Settings for the selection. With nothing selected: page settings. |
-| Page strip | Every spread as a thumbnail, with cover first and chapter marks. Collapses. |
-| Status bar | Page number, zoom, guide switches, print-quality dot, warnings count |
+| Settings | On the right, only while something is selected or page settings are open. It never covers the page. |
+| Status bar | Previous and next, page number, print quality, zoom |
+
+| ID | Rule |
+| --- | --- |
+| WRK-1 | At 1280 by 800 with nothing selected, the page area gets at least 60% of the window's width times height. Nothing in the frame around it scrolls or wraps onto a second line down to the smallest window and at 200% scaling. |
+| WRK-2 | Everything in the strip works two ways: drag it onto a page, or click it to use it on the current page. A click on a layout, theme or background applies at once and one undo takes it back. |
+| WRK-3 | A click on a thumbnail shows that spread. Cover shows the cover. The current spread stays in view in the column. Pages are dragged to move them, with a menu for the rest. |
+| WRK-4 | A used photo carries a mark with its count in the strip. All, Not used and Best are one click apart. |
+| WRK-5 | An empty book shows two buttons in the page area, Add photos and Add from Google Photos, and one line that says photos can be dropped anywhere. |
+| WRK-6 | When photos arrive in a book whose pages are empty, a bar offers to sort them into pages. It offers once and never starts by itself. |
+| WRK-7 | Simple mode shows at most 9 page tools. Rulers, grid, layers, exact numbers and guides belong to Precise, which is in the view menu. |
+| WRK-8 | Every action of the earlier arrangement is still reachable, by mouse and by keyboard, and keeps its shortcut. |
 
 Two levels of control: **Simple** (default) shows layouts, photos, text and themes. **Precise** adds exact position, rulers, grid, layers and guides. The switch hides controls, never features already used on a page.
 

@@ -8,7 +8,7 @@ Visual rules for every screen. They restate segment 11 of the plan as exact valu
 | --- | --- | --- | --- |
 | `--canvas` | #D9D9D9 | #2A2A2A | Around the page, always neutral |
 | `--surface` | #FFFFFF | #1F1F1F | Panels, dialogs |
-| `--surface-2` | #F3F3F3 | #292929 | Top bar, page strip, inputs |
+| `--surface-2` | #F3F3F3 | #292929 | Top bar, tab row, page column, inputs |
 | `--line` | #D1D1D1 | #3D3D3D | Dividers, card borders |
 | `--control-line` | #767676 | #8F8F8F | Borders of inputs and buttons |
 | `--text` | #1B1B1B | #F2F2F2 | Main text |
@@ -34,7 +34,8 @@ One each, in `apps/desktop/src/renderer/ui/`: Button (primary, plain, quiet), Ic
 
 - Home: top action row, then a card grid.
 - Setup: numbered steps in one centered column, actions at the bottom right.
-- Editor: top bar, left panel, canvas, right panel, page strip, status bar.
+- Editor, from the top: top bar 44 px, tab row 36 px, strip 104 px, page tools 40 px, canvas, status bar 32 px. The page column on the left is 148 px wide and starts under the strip. The settings panel on the right is 264 px wide and is there only when it has something to show.
+- In the strip: photos are 80 px high at their own shape, layouts are small page pictures 80 px high. A first button at the left end adds more of the same kind.
 - Settings and guides: section list on the left, one column of fields.
 - Dialog: title, one sentence, content, actions at the bottom right with the main action last.
 
@@ -42,7 +43,8 @@ The first approved screen of each type is saved in `.loop/refs/` and later scree
 
 ## Do and don't
 
-- One primary button per screen or dialog.
+- One primary button per screen or dialog. In the editor it is Export; in an empty book it is Add photos.
+- A row of buttons holds one kind of thing. Groups are parted by a 1 px line, never by boxes in boxes.
 - Accent marks action, selection and focus, never decoration.
 - Status is never shown by color alone.
 - No tinted canvas, gradients, or emoji in the interface.

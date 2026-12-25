@@ -132,3 +132,7 @@
 {"at": "2026-12-25T16:10:38+00:00", "milestone": "M22", "step": "start", "base": "f8dac06c9a5707ce811b852a473380226152c010"}
 {"at": "2026-12-25T16:57:39+00:00", "milestone": "M22", "step": "check", "changed": 52, "problems": 2, "size": 982500}
 {"at": "2026-12-25T18:07:41+00:00", "milestone": "M22", "step": "check", "changed": 52, "problems": 1, "size": 982500}
+{"at": "2026-12-25T20:12:04+00:00", "milestone": "SETUP", "step": "coverage", "plan_items": 290, "problems": 0}
+{"at": "2026-12-25T20:12:56+00:00", "milestone": "SETUP", "step": "coverage", "plan_items": 315, "problems": 8}
+{"at": "2026-12-25T20:13:04+00:00", "milestone": "SETUP", "step": "coverage", "plan_items": 315, "problems": 4}
+{"at": "2026-12-25T20:13:20+00:00", "milestone": "SETUP", "step": "coverage", "plan_items": 315, "problems": 0}

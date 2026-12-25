@@ -102,6 +102,9 @@ Then, each time:
 | GOO-4 | Google removes location from these downloads. The app says so where grouping by place is offered. |
 | GOO-5 | Videos are skipped and counted. |
 | GOO-6 | Closing the browser early, losing the network, revoked access and an expired sign-in each have their own message and one button to continue. |
+| GOO-8 | Setup takes the key file Google offers to download: drop it on the guide or choose it, and the ID and secret are filled in and tested. Copying them by hand still works. The app never copies the file or keeps its path. |
+| GOO-9 | “Add from Google Photos” sits beside Add photos in the strip, in the empty book and in Auto-sort. Once set up, it is one click to Google's own window, and the photos arrive without a download by hand. |
+| GOO-10 | The guide says in one line why a key is needed, and that Google lets apps receive only the photos picked, never the whole library. |
 | GOO-7 | Sign out deletes the stored sign-in and revokes it at Google. |
 
 ## Other sources

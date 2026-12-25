@@ -77,3 +77,7 @@ None of these holds up the build.
 - [ ] An AI key for one real test
 - [ ] A name for the app
 - [ ] One printed book before calling version 1.0 finished
+
+## Change log
+
+- 2026-12-25: The editor is arranged like the photo book programs people already know, with materials on top and pages on the left (segment 5). Auto-sort chooses by photos on each page (segment 4). Claude Haiku can pick the best photos (segment 7). Google setup reads the key file (segment 3). Tasks T-60 to T-63.

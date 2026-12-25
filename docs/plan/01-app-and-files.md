@@ -87,6 +87,6 @@ There is no update server and no automatic check. About shows the version and bu
 | Google Photos | Client ID and secret, sign out | Off |
 | Storage | Preview cache limit, Clear cache | 2 GB |
 | Privacy | Work offline: blocks every network request | Off |
-| About | Version, licenses, Open log folder, Copy diagnostic details |  |
+| About | Version, licenses, Open log folder, Copy diagnostic details | |
 
 The app sends no usage data or crash reports. Logs stay on the PC, are capped at 10 MB, and never contain keys, photo content or caption text.
