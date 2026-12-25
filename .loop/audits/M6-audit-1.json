@@ -1,0 +1,292 @@
+{
+ "findings": [
+  {
+   "title": "HEIC files without the \"heic\" brand (Sony and Canon HIF) or with a long brand list lose their date, place and time zone; the import time or file date is used",
+   "severity": "major",
+   "file": "packages/photos/src/details.ts",
+   "line": 17,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/heic-brands.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/heic-brands.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "HEIC files whose item table uses a base offset (everything libheif writes) lose their date and place",
+   "severity": "major",
+   "file": "packages/photos/src/details.ts",
+   "line": 17,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/heic-offset.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/heic-offset.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Canon CR3 files lose their date: the CMT2 block is read as a main TIFF folder, where the date tag is not named",
+   "severity": "major",
+   "file": "packages/photos/src/details.ts",
+   "line": 18,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/cr3-date.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/cr3-date.ts",
+   "same_mistake": [
+    "packages/photos/src/raw.ts:35"
+   ]
+  },
+  {
+   "title": "A numbered Google side file, IMG_1.jpg.supplemental-metadata(1).json, is given to IMG_1.jpg instead of IMG_1(1).jpg and replaces its right date",
+   "severity": "major",
+   "file": "packages/photos/src/gather.ts",
+   "line": 23,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/sidecar-copy.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/sidecar-copy.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "File names with date and time joined, such as IMG20230501123344.jpg, give no date",
+   "severity": "major",
+   "file": "packages/photos/src/dates.ts",
+   "line": 4,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/name-joined.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/name-joined.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "10-bit HDR and wide-color AVIF is not converted: the same picture gives different colors as AVIF and as HEIC",
+   "severity": "major",
+   "file": "packages/photos/src/picture.ts",
+   "line": 43,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "convert to sRGB for the screen",
+   "repro_path": ".loop/repros/M6-audit-1/avif-color.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/avif-color.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "PM in a file name is ignored, so 10.15.22 PM becomes 10:15 in the morning",
+   "severity": "minor",
+   "file": "packages/photos/src/dates.ts",
+   "line": 24,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/name-pm.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/name-pm.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "1 January 1970 is refused as a date because its time value is 0",
+   "severity": "minor",
+   "file": "packages/photos/src/dates.ts",
+   "line": 10,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/name-1970.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/name-1970.ts",
+   "same_mistake": [
+    "packages/photos/src/worker.ts:60"
+   ]
+  },
+  {
+   "title": "Captions keep XML codes: \"Mum & Dad\" is stored as \"Mum &amp; Dad\"",
+   "severity": "minor",
+   "file": "packages/photos/src/details.ts",
+   "line": 52,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "keeping star ratings and captions stored in the photos",
+   "repro_path": ".loop/repros/M6-audit-1/caption.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/caption.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Raw files with a mirrored orientation (2, 4, 5, 7) are not turned upright",
+   "severity": "minor",
+   "file": "packages/photos/src/picture.ts",
+   "line": 11,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "decode, turn upright, convert to sRGB for the screen",
+   "repro_path": ".loop/repros/M6-audit-1/raw-mirror.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/raw-mirror.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Run-length BMP files are refused as damaged",
+   "severity": "minor",
+   "file": "packages/photos/src/bmp.ts",
+   "line": 19,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "| AVIF, BMP, GIF | Read; a GIF uses its first frame |",
+   "repro_path": ".loop/repros/M6-audit-1/bmp-rle.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/bmp-rle.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A linked file inside a chosen folder is left out without being counted or listed",
+   "severity": "minor",
+   "file": "packages/photos/src/gather.ts",
+   "line": 17,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "with a list and reasons",
+   "repro_path": ".loop/repros/M6-audit-1/link.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/link.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "HEIC files without the \"heic\" brand (Sony and Canon HIF) or with a long brand list lose their date, place and time zone; the import time or file date is used",
+   "severity": "major",
+   "file": "packages/photos/src/details.ts",
+   "line": 17,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/heic-brands.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/heic-brands.ts",
+   "same_mistake": [],
+   "output": "right control.heic: got \"2019-05-06T07:08:09+02:00\", want \"2019-05-06T07:08:09+02:00\"\nWRONG camera 10-bit.hif: got \"2026-12-25T07:22:50.575Z\", want \"2019-05-06T07:08:09+02:00\"\nWRONG phone many brands.heic: got \"2026-12-25T07:22:50.575Z\", want \"2019-05-06T07:08:09+02:00\""
+  },
+  {
+   "title": "HEIC files whose item table uses a base offset (everything libheif writes) lose their date and place",
+   "severity": "major",
+   "file": "packages/photos/src/details.ts",
+   "line": 17,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/heic-offset.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/heic-offset.ts",
+   "same_mistake": [],
+   "output": "WRONG date: got [\"2026-12-25T07:22:51.239Z\",\"file\"], want [\"2019-05-06T07:08:09+02:00\",\"photo\"]"
+  },
+  {
+   "title": "Canon CR3 files lose their date: the CMT2 block is read as a main TIFF folder, where the date tag is not named",
+   "severity": "major",
+   "file": "packages/photos/src/details.ts",
+   "line": 18,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/cr3-date.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/cr3-date.ts",
+   "same_mistake": [
+    "packages/photos/src/raw.ts:35"
+   ],
+   "output": "WRONG date: got [\"2026-12-25T07:22:51.783Z\",\"file\"], want [\"2019-05-06T07:08:09\",\"photo\"]"
+  },
+  {
+   "title": "A numbered Google side file, IMG_1.jpg.supplemental-metadata(1).json, is given to IMG_1.jpg instead of IMG_1(1).jpg and replaces its right date",
+   "severity": "major",
+   "file": "packages/photos/src/gather.ts",
+   "line": 23,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/sidecar-copy.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/sidecar-copy.ts",
+   "same_mistake": [],
+   "output": "WRONG IMG_1.jpg: got \"2017-07-14T02:40:00Z\", want \"2001-09-09T01:46:40Z\""
+  },
+  {
+   "title": "File names with date and time joined, such as IMG20230501123344.jpg, give no date",
+   "severity": "major",
+   "file": "packages/photos/src/dates.ts",
+   "line": 4,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/name-joined.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/name-joined.ts",
+   "same_mistake": [],
+   "output": "WRONG date: got [\"2026-12-25T07:22:52.619Z\",\"file\"], want [\"2023-05-01T12:33:44\",\"filename\"]"
+  },
+  {
+   "title": "10-bit HDR and wide-color AVIF is not converted: the same picture gives different colors as AVIF and as HEIC",
+   "severity": "major",
+   "file": "packages/photos/src/picture.ts",
+   "line": 43,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "convert to sRGB for the screen",
+   "repro_path": ".loop/repros/M6-audit-1/avif-color.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/avif-color.ts",
+   "same_mistake": [],
+   "output": "the same 10-bit HDR picture gives 253,74,54 as HEIC and 151,110,90 as AVIF"
+  },
+  {
+   "title": "PM in a file name is ignored, so 10.15.22 PM becomes 10:15 in the morning",
+   "severity": "minor",
+   "file": "packages/photos/src/dates.ts",
+   "line": 24,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/name-pm.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/name-pm.ts",
+   "same_mistake": [],
+   "output": "WRONG date: got \"2023-05-01T10:15:22\", want \"2023-05-01T22:15:22\""
+  },
+  {
+   "title": "1 January 1970 is refused as a date because its time value is 0",
+   "severity": "minor",
+   "file": "packages/photos/src/dates.ts",
+   "line": 10,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "**Date taken** comes from, in order: the photo’s own data, the Google download’s side file, a date in the file name, then the file’s modified date.",
+   "repro_path": ".loop/repros/M6-audit-1/name-1970.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/name-1970.ts",
+   "same_mistake": [
+    "packages/photos/src/worker.ts:60"
+   ],
+   "output": "right 2 January: got \"1970-01-02T00:00:00\", want \"1970-01-02T00:00:00\"\nWRONG 1 January: got \"2026-12-25T07:22:54.147Z\", want \"1970-01-01T00:00:00\""
+  },
+  {
+   "title": "Captions keep XML codes: \"Mum & Dad\" is stored as \"Mum &amp; Dad\"",
+   "severity": "minor",
+   "file": "packages/photos/src/details.ts",
+   "line": 52,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "keeping star ratings and captions stored in the photos",
+   "repro_path": ".loop/repros/M6-audit-1/caption.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/caption.ts",
+   "same_mistake": [],
+   "output": "WRONG caption: got \"Mum &amp; Dad\", want \"Mum & Dad\""
+  },
+  {
+   "title": "Raw files with a mirrored orientation (2, 4, 5, 7) are not turned upright",
+   "severity": "minor",
+   "file": "packages/photos/src/picture.ts",
+   "line": 11,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "decode, turn upright, convert to sRGB for the screen",
+   "repro_path": ".loop/repros/M6-audit-1/raw-mirror.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/raw-mirror.ts",
+   "same_mistake": [],
+   "output": "WRONG upright size: got [1800,1200], want [1200,1800]"
+  },
+  {
+   "title": "Run-length BMP files are refused as damaged",
+   "severity": "minor",
+   "file": "packages/photos/src/bmp.ts",
+   "line": 19,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "| AVIF, BMP, GIF | Read; a GIF uses its first frame |",
+   "repro_path": ".loop/repros/M6-audit-1/bmp-rle.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/bmp-rle.ts",
+   "same_mistake": [],
+   "output": "WRONG ending: got \"skipped\", want \"added\""
+  },
+  {
+   "title": "A linked file inside a chosen folder is left out without being counted or listed",
+   "severity": "minor",
+   "file": "packages/photos/src/gather.ts",
+   "line": 17,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "with a list and reasons",
+   "repro_path": ".loop/repros/M6-audit-1/link.ts",
+   "repro_cmd": "node .loop/repros/M6-audit-1/link.ts",
+   "same_mistake": [],
+   "output": "WRONG files listed in the result: got 1, want 2"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

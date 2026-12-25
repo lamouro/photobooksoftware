@@ -1,0 +1,18 @@
+import { expect, run } from './run.ts'
+const [width, height] = [300, 220]
+const rows = Buffer.concat([...Array.from({ length: height }, () => Buffer.from([255, 1, 45, 1, 0, 0])), Buffer.from([0, 1])])
+const palette = Buffer.alloc(1024)
+palette.set([10, 40, 200, 0], 4)
+const header = Buffer.alloc(54)
+header.write('BM')
+header.writeUInt32LE(1078 + rows.length, 2)
+header.writeUInt32LE(1078, 10)
+header.writeUInt32LE(40, 14)
+header.writeInt32LE(width, 18)
+header.writeInt32LE(height, 22)
+header.writeUInt16LE(1, 26)
+header.writeUInt16LE(8, 28)
+header.writeUInt32LE(1, 30)
+header.writeUInt32LE(rows.length, 34)
+const { result } = await run({ 'paint.bmp': Buffer.concat([header, palette, rows]) })
+expect('ending', result.outcomes[0]?.kind, 'added')
