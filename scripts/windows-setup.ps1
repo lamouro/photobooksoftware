@@ -165,6 +165,8 @@ $page = Wait-For 'the Home page' {
   try { Invoke-RestMethod http://127.0.0.1:9333/json | Where-Object { $_.title -eq $name } } catch { $null }
 }
 Assert ($page.url -eq 'app://photobook/index.html') 'the installed app shows Home'
+node apps/desktop/tests/try-installed.ts http://127.0.0.1:9333
+Assert ($LASTEXITCODE -eq 0) 'the installed app makes a book, adds a HEIC photo and exports it for print'
 Wait-Window | Out-Null
 Assert ((Invoke-Setup $Newer) -eq 3) 'an upgrade is refused while the app is open'
 Assert (-not $app.HasExited) 'the open app is left running'
