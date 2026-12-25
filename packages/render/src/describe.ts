@@ -8,7 +8,6 @@ import type {
   Paragraph,
   PhotoFrame,
   Shape,
-  Side,
   TextBox,
 } from '@photobook/core'
 import { type FieldValues, type Fonts, layoutText, type TextFrame } from '@photobook/text'
@@ -32,6 +31,7 @@ import {
   rounded,
 } from './geometry.ts'
 import { patternItems } from './patterns.ts'
+import { pageSheet, sideOf } from './sheet.ts'
 
 const shadows = {
   soft: { spread: 4, dx: 0, dy: 3 },
@@ -46,17 +46,6 @@ const plainLook = {
   saturation: 0,
   enhance: 0,
 } as const
-
-export const sideOf = (book: Book, page: Page): Side =>
-  book.pages.findIndex(({ id }) => id === page.id) % 2 === 0 ? 'right' : 'left'
-
-export function pageSheet(book: Book, page: Page): Sheet {
-  if (page.kind === 'cover') throw new Error('The cover needs its own measured sheet')
-  const { trim, profile } = book.spec
-  const { top, bottom, inside, outside } = profile.bleed
-  const [left, right] = sideOf(book, page) === 'right' ? [inside, outside] : [outside, inside]
-  return { trim, bleed: { top, right, bottom, left } }
-}
 
 function outline(object: PhotoFrame | Shape, by: number): Path {
   const box = grow({ x: 0, y: 0, width: object.width, height: object.height }, by)

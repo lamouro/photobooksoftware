@@ -4,6 +4,7 @@ export { Fonts } from './fonts.ts'
 export {
   type GlyphRun,
   layoutText,
+  shifts,
   type TextFrame,
   type TextLayout,
   type TextLine,
@@ -11,4 +12,4 @@ export {
   type Underline,
 } from './layout.ts'
 export type { FieldValues, ResolvedParagraph, ResolvedSpan } from './resolve.ts'
-export type { TextProblem } from './shape.ts'
+export { type TextProblem, textSize } from './shape.ts'

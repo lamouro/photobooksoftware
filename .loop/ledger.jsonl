@@ -10,3 +10,7 @@
 {"at": "2026-12-25T07:12:05+00:00", "milestone": "M4", "step": "check", "changed": 147, "problems": 3, "size": 860917}
 {"at": "2026-12-25T06:43:37+00:00", "milestone": "M6", "step": "start", "base": "6005a54e54bc48c886fa788fceca1bfa3b4fe476"}
 {"at": "2026-12-25T07:09:17+00:00", "milestone": "M6", "step": "check", "changed": 60, "problems": 7, "size": 48519}
+{"at": "2026-12-25T07:13:20+00:00", "milestone": "M5", "step": "start", "base": "982f0571d427dade55e43505eb440526f1166ff4"}
+{"at": "2026-12-25T08:01:39+00:00", "milestone": "M5", "step": "check", "changed": 48, "problems": 1, "size": 890430}
+{"at": "2026-12-25T08:04:24+00:00", "milestone": "M5", "step": "check", "changed": 47, "problems": 3, "size": 890431}
+{"at": "2026-12-25T08:07:55+00:00", "milestone": "M5", "step": "check", "changed": 47, "problems": 0, "size": 890437}

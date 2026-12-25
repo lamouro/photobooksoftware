@@ -9,10 +9,12 @@ import {
   type TextItem,
   toRgb,
 } from '@photobook/render'
+import type { Color } from '@photobook/core'
 import type { Fonts, GlyphRun } from '@photobook/text'
 import Pdf from 'pdfkit'
 
-type Reference = { end(data?: Uint8Array): void }
+export type Reference = { end(data?: Uint8Array): void }
+type SetColor = (color: Color) => void
 type EmbeddedFont = {
   id: string
   ref(): Reference
@@ -20,9 +22,13 @@ type EmbeddedFont = {
   widths: number[]
   unicode: number[][]
 }
-type Document = InstanceType<typeof Pdf> & {
+export type Document = InstanceType<typeof Pdf> & {
   _font: EmbeddedFont
-  page: { fonts: Record<string, Reference>; xobjects: Record<string, Reference> }
+  page: {
+    fonts: Record<string, Reference>
+    xobjects: Record<string, Reference>
+    colorSpaces: Record<string, unknown>
+  }
 }
 export type PdfOptions = {
   fonts: Fonts
@@ -34,7 +40,7 @@ const glyphCodes = new WeakMap<EmbeddedFont, Map<string, number>>()
 const hex = (value: number) => value.toString(16).padStart(4, '0')
 const short = (value: number) => Number(value.toFixed(4))
 
-function trace(doc: Document, path: Path): void {
+export function trace(doc: Document, path: Path): void {
   for (const step of path) {
     if (step[0] === 'Z') doc.closePath()
     else if (step[0] === 'C') {
@@ -44,14 +50,15 @@ function trace(doc: Document, path: Path): void {
   }
 }
 
-function drawRun(doc: Document, run: GlyphRun, fonts: Fonts): void {
+function drawRun(doc: Document, run: GlyphRun, fonts: Fonts, setColor: SetColor): void {
   const font = fonts.font(run.face)
   doc.registerFont(run.face.file, fonts.bytes(run.face)).font(run.face.file)
   const { _font: embedded, page } = doc
   page.fonts[embedded.id] ??= embedded.ref()
   const codes = glyphCodes.get(embedded) ?? new Map<string, number>()
   glyphCodes.set(embedded, codes)
-  doc.save().transform(1, 0, 0, -1, 0, 0).fillColor(toRgb(run.color))
+  doc.save().transform(1, 0, 0, -1, 0, 0)
+  setColor(run.color)
   doc.addContent(`BT /${embedded.id} ${short(run.size)} Tf`)
   for (const glyph of run.glyphs) {
     const key = `${glyph.id} ${glyph.text}`
@@ -67,12 +74,13 @@ function drawRun(doc: Document, run: GlyphRun, fonts: Fonts): void {
   doc.addContent('ET').restore()
 }
 
-function drawText(doc: Document, item: TextItem, fonts: Fonts): void {
+export function drawText(doc: Document, item: TextItem, fonts: Fonts, setColor: SetColor): void {
   for (const line of item.lines.filter(({ fits }) => fits)) {
     for (const { x, y, width, thickness, color } of line.underlines) {
-      doc.rect(x, y - thickness / 2, width, thickness).fill(toRgb(color))
+      setColor(color)
+      doc.rect(x, y - thickness / 2, width, thickness).fill()
     }
-    for (const run of line.runs) drawRun(doc, run, fonts)
+    for (const run of line.runs) drawRun(doc, run, fonts, setColor)
   }
 }
 
@@ -125,7 +133,7 @@ export async function pagesPdf(
           .fillOpacity(item.opacity)
         doc.image(Buffer.from(bytes), 0, 0, { width: 1, height: 1 })
       }
-      if (item.kind === 'text') drawText(doc, item, fonts)
+      if (item.kind === 'text') drawText(doc, item, fonts, (color) => doc.fillColor(toRgb(color)))
       doc.restore()
     }
   }

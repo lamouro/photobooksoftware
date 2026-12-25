@@ -10,3 +10,8 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - Compact clears photos that undo might need, so undo history ends there. T-03. Nothing waits.
 - A backup of an unchanged book replaces the last identical one instead of using up one of the 10. T-05. Nothing waits.
 - A complete copy holds everything in the book file. Photos never placed keep only their preview in it, as in the book itself. T-05. Nothing waits.
+- Near-black text and lines, up to 35 of 255 in every channel, print as 100% black ink. Plain black areas of at least half an inch on both sides print as rich black, 60/50/50/100. T-10. Nothing waits.
+- The bundled CMYK profile is GRACoL TR006 Coated, public domain (CC0), with a 300% ink limit. Which profile the print company wants is not confirmed. T-10. A loaded profile replaces it.
+- An RGB export is still PDF/X-3: sRGB pictures and colors with the CMYK profile as the output profile. T-10. Nothing waits.
+- A book without a cover size exports without its cover, and the result says so. T-10. Nothing waits.
+- No certified PDF/X preflight tool was available. A free one or a test order should confirm the PDF. T-10. Nothing waits.

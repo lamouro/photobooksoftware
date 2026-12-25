@@ -22,15 +22,29 @@
       }
     },
     {
-      "files": ["**/photos/src/heic.ts"],
+      "files": ["**/photos/src/heic.ts", "**/export/src/print.ts"],
       "rules": {
         "no-underscore-dangle": "off"
       }
     },
     {
-      "files": ["**/photos/src/helper.ts"],
+      "files": ["**/photos/src/helper.ts", "**/export/src/export.ts"],
       "rules": {
         "unicorn/require-post-message-target-origin": "off"
+      }
+    },
+    {
+      "files": ["**/photos/src/raw.ts"],
+      "rules": {
+        "typescript/triple-slash-reference": "off"
+      }
+    },
+    {
+      "files": ["**/export/assets/illustrator.js"],
+      "rules": {
+        "no-unused-vars": "off",
+        "no-control-regex": "off",
+        "unicorn/consistent-function-scoping": "off"
       }
     }
   ]
