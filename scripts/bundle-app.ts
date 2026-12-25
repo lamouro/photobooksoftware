@@ -7,14 +7,14 @@ import { product } from '../packages/core/src/index.ts'
 export const appFolder = 'dist/app'
 const source = 'apps/desktop/src'
 
-const node = (part: string, format: 'es' | 'cjs', file: string): InlineConfig => ({
+const node = (entry: string, folder: string, format: 'es' | 'cjs', file: string): InlineConfig => ({
   configFile: false,
   logLevel: 'warn',
   publicDir: false,
-  ssr: { noExternal: true, external: ['electron', ...builtinModules] },
+  ssr: { noExternal: true, external: ['electron', 'sharp', ...builtinModules] },
   build: {
-    ssr: `${source}/${part}/index.ts`,
-    outDir: `${appFolder}/${part}`,
+    ssr: entry,
+    outDir: `${appFolder}/${folder}`,
     target: 'node24',
     minify: true,
     rolldownOptions: { output: { format, entryFileNames: file } },
@@ -43,8 +43,9 @@ const renderer: InlineConfig = {
 
 export async function bundleApp(version: string): Promise<void> {
   rmSync(appFolder, { recursive: true, force: true })
-  await build(node('main', 'es', 'index.js'))
-  await build(node('preload', 'cjs', 'index.cjs'))
+  await build(node(`${source}/main/index.ts`, 'main', 'es', 'index.js'))
+  await build(node(`${source}/preload/index.ts`, 'preload', 'cjs', 'index.cjs'))
+  await build(node('packages/photos/src/worker.ts', 'photos', 'es', 'worker.js'))
   await build(renderer)
   const manifest = {
     name: product.fileName.toLowerCase(),

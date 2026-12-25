@@ -20,6 +20,18 @@
           }
         ]
       }
+    },
+    {
+      "files": ["**/photos/src/heic.ts"],
+      "rules": {
+        "no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": ["**/photos/src/helper.ts"],
+      "rules": {
+        "unicorn/require-post-message-target-origin": "off"
+      }
     }
   ]
 }

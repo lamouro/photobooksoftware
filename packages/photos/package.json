@@ -1,0 +1,17 @@
+{
+  "name": "@photobook/photos",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./picture": "./src/picture.ts",
+    "./worker": "./src/worker.ts"
+  },
+  "dependencies": {
+    "@photobook/core": "*",
+    "exifr": "7.1.3",
+    "libheif-js": "1.23.7",
+    "sharp": "0.35.6"
+  }
+}

@@ -24,6 +24,14 @@ const developerFolder =
   /(^|\/)(\.[^/]+|docs?|tests?|__tests__|e2e|src|scripts|examples?|coverage)\//i
 const developerFile =
   /\.(map|[cm]?tsx?|jsx|md|nsi|nsh|ps1|sh|py|log|tsbuildinfo|cc?|cpp|h|gypi?|pdb)$|(^|\/)(\.[^/]+|package-lock\.json|tsconfig[^/]*\.json|[^/]+\.config\.[cm]?js|[^/]+\.(test|spec)\.[cm]?js)$/i
+const parts = `${archive}.unpacked/node_modules`
+const separate = [
+  /^libheif-js\/libheif-wasm\/libheif\.js$/,
+  /^libheif-js\/libheif-wasm\/libheif\.wasm$/,
+  /^@img\/sharp-win32-x64\/lib\/libvips-\d+\.dll$/,
+  /^@img\/sharp-win32-x64\/lib\/libvips-cpp-[\d.]+\.dll$/,
+  /^@img\/sharp-win32-x64\/lib\/sharp-win32-x64-[\d.]+\.node$/,
+]
 const foreignMagic = new Set([
   '7f454c46',
   'cffaedfe',
@@ -49,17 +57,34 @@ function nativeProblem({ path, bytes }: Content): string | undefined {
   return bytes.readUInt16LE(header + 4) === amd64 ? undefined : `${path} is not for 64-bit Windows`
 }
 
+export const isDeveloperFile = (path: string): boolean =>
+  developerFolder.test(path) || developerFile.test(path)
+
+export function partProblems(paths: string[]): string[] {
+  const loose = paths
+    .filter((path) => path.startsWith(`${parts}/`))
+    .map((path) => path.slice(parts.length + 1))
+  return [
+    ...separate
+      .filter((part) => !loose.some((path) => part.test(path)))
+      .map((part) => `${part.source} is not a separate file`),
+    ...[`${archive}/photos/worker.js`, `${archive}/node_modules/sharp/package.json`]
+      .filter((path) => !paths.includes(path))
+      .map((path) => `${path} is missing`),
+  ]
+}
+
 export function contentProblems(contents: Content[], privateFolders: string[]): string[] {
   const paths = new Set(contents.map(({ path }) => path))
   const problems = required.filter((path) => !paths.has(path)).map((path) => `${path} is missing`)
   for (const content of contents) {
     const { path, bytes } = content
-    if (developerFolder.test(path) || developerFile.test(path)) {
+    if (isDeveloperFile(path)) {
       problems.push(`${path} is a developer file`)
     }
     const native = nativeProblem(content)
     if (native) problems.push(native)
-    if (path.startsWith(archive) && privateFolders.some((folder) => bytes.includes(folder))) {
+    if (path.startsWith(`${archive}/`) && privateFolders.some((folder) => bytes.includes(folder))) {
       problems.push(`${path} names a folder on the build machine`)
     }
   }
@@ -85,6 +110,10 @@ function readContents(folder: string): Content[] {
 }
 
 export function checkContents(folder: string): void {
-  const problems = contentProblems(readContents(folder), [process.cwd(), homedir()])
+  const contents = readContents(folder)
+  const problems = [
+    ...contentProblems(contents, [process.cwd(), homedir()]),
+    ...partProblems(contents.map(({ path }) => path)),
+  ]
   if (problems.length) throw new Error(`The built app is not clean:\n${problems.join('\n')}`)
 }
