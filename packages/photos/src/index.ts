@@ -9,3 +9,4 @@ export {
 } from './import.ts'
 export type { ImportProgress, SkipReason } from './messages.ts'
 export { Shrinker } from './shrink.ts'
+export { windowsName } from './unpack.ts'

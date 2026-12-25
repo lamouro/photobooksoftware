@@ -13,7 +13,8 @@
     "@photobook/core": "*",
     "exifr": "7.1.3",
     "libheif-js": "1.23.7",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "yauzl": "3.4.0"
   },
   "devDependencies": {
     "@photobook/layouts": "*"

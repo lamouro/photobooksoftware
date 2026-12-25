@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import type { About } from '../../shared/settings.ts'
 import { AiSettings } from '../ai/AiSettings.tsx'
+import { GoogleSettings } from '../google/GoogleSettings.tsx'
 import { changeSettings, useSettings } from '../settings.ts'
 import { text } from '../text.ts'
 import { Banner } from '../ui/Banner.tsx'
@@ -236,6 +237,7 @@ const contents: Record<SectionId, () => ReactNode> = {
   general: General,
   editing: Editing,
   photos: Photos,
+  google: GoogleSettings,
   color: Color,
   ai: AiSettings,
   storage: Storage,

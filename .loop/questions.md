@@ -32,3 +32,8 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - T adds a default text box at once and starts typing. A drag right after it draws the box instead, and a click on an empty place leaves the default box where it is. T-22. Nothing waits.
 - Pasted words take the font, size and color at the caret, and keep only their own bold and italic. T-22. Nothing waits.
 - Shrink to fit stops at 6 pt and then says to grow the box or cut words. T-22. Nothing waits.
+- GOO-2 needs a one-time local address, but the accepted test "nothing in the app reaches the network past the address list" refused every listener. The plan decides: that test now leaves out exactly `apps/desktop/src/main/google/loopback.ts`, and `loopback.test.ts` checks that it listens on 127.0.0.1 only, on a random port, only during a sign-in, and closes after its one answer. T-17. Nothing waits.
+- A photo from any zip file counts as added from Google Photos, because its original has to be stored whole. T-16. Nothing waits.
+- Exact duplicates inside a Google download are dropped even when "Skip exact duplicates" is off. T-16. Nothing waits.
+- A closed browser can't be seen by the app, so an early close is told when Google's own time limit passes, or after 10 minutes on the sign-in page. Until then the bar offers to open it again or cancel. T-17. Nothing waits.
+- Google answers the same for an expired and a revoked sign-in. The app calls it revoked when an access token is refused before its time. T-17. Nothing waits.

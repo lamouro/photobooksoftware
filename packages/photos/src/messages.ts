@@ -10,8 +10,15 @@ export type SkipReason =
   | 'raw-preview'
   | 'too-large'
   | 'link'
+  | 'unsafe'
 
-export type ImportProgress = { done: number; total: number; name: string; waiting: boolean }
+export type ImportProgress = {
+  done: number
+  total: number
+  name: string
+  waiting: boolean
+  unpacking?: boolean
+}
 
 export type Job = { path: string; name: string; sidecar: string | undefined; room: number }
 

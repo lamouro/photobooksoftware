@@ -7,6 +7,7 @@ import {
   Heart,
   ImageDown,
   ImagePlus,
+  Images,
   ListFilter,
   Maximize2,
   Minimize2,
@@ -25,6 +26,7 @@ import {
 } from 'react'
 import type { Editor, Id, Photo } from '@photobook/core'
 import { useBook } from '../book/BookContext.ts'
+import { words } from '../google/words.ts'
 import { text } from '../text.ts'
 import { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
@@ -52,7 +54,7 @@ type Props = {
 const none: ReadonlySet<Id> = new Set()
 
 export function Library({ editor, suggested = null, onShowPage, onPlace }: Props) {
-  const { readOnly, importer, sources, selection } = useBook()
+  const { readOnly, importer, google, sources, selection } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const { photos, albums, pages, cover } = book
   const [filters, setFilters] = useState(everything)
@@ -242,6 +244,12 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
         disabled={readOnly}
         onClick={() => void importer.choose('folder')}
       />
+      <IconButton
+        icon={Images}
+        label={words.add}
+        disabled={readOnly || google.stage !== null}
+        onClick={() => void google.add()}
+      />
       <span className="library-end">
         <IconButton
           icon={ListFilter}
@@ -269,6 +277,9 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
           </Button>
           <Button disabled={readOnly} onClick={() => void importer.choose('folder')}>
             {text.addFolder}
+          </Button>
+          <Button disabled={readOnly || google.stage !== null} onClick={() => void google.add()}>
+            {words.add}
           </Button>
         </EmptyState>
       ) : (

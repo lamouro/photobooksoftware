@@ -22,7 +22,7 @@ A person can draft a book from photos or start blank, change layouts, themes, ba
 Not built:
 
 - Spell check (TXT-8), "continue on the next page" (T-50), font collections and variable fonts from Windows, country flag emoji.
-- `autoEnhance` is stored and not used (T-33). Faces (T-32), Google Photos, a sample book and a fixed-page EPUB.
+- `autoEnhance` is stored and not used (T-33). Faces (T-32), a sample book and a fixed-page EPUB.
 - A drafted book without a subtitle or author keeps those empty boxes, and the check warns about each one.
 
 Never run: a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
@@ -154,6 +154,19 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - `useRun` holds the window with `holdWindow` while files are made. `BookWindow` asks `isHeld()` before it lets the window close.
 - `window.exporting` is typed in `src/shared/exports.ts`. `answerExports(library, ownProfile)` answers it, and `ownProfile` gives the color profile from Settings or null.
 - `acceptCaptions` and `placeIntro` fill `aiTexts` with the text as it was suggested, under a photo or story ID. CHK-16 uses it to find an AI text that nobody changed. A suggestion that was typed over before accepting is not recorded.
+
+## Google Photos (M8)
+
+- Route A: `importPhotos` unpacks `.zip` files when it gets `unpackIn`, inside chosen folders too. `unpack.ts` lists a zip and checks its paths, sizes and growth before it writes anything, then streams each file and checks its CRC. Videos are never written to disk. `Unpacked` in the data folder is emptied at each start.
+- `download.ts` knows Google's names: parts, side files with numbers or cut names, edited copies, year folders and `metadata.json` titles. Parts of one export are matched by the path after `Takeout`, so a side file may be in another part.
+- An outcome has `album`, the summary has `albums`, and `useImport` joins them to albums of the same name as one undo step. Inside a download, exact duplicates are always dropped, whatever the setting says. Photos from any zip count as `google` and are stored whole.
+- Route B is `main/google/`: `loopback.ts` (the only listener, one sign-in long), `sign-in.ts` (PKCE and tokens), `account.ts` (the only holder of the key and tokens), `picker.ts` (the documented requests), `adding.ts` (one run) and `requests.ts`. `main/sealed.ts` is the one encrypted file, used by the AI key too.
+- The page sees the last 4 characters of the client ID, whether there is a secret, and whether it is signed in. Paste makes the main process read the clipboard, as text or as Google's downloaded JSON.
+- Photos are downloaded and added 24 at a time. After a problem the choice is kept for that window, and `google.add()` carries on with what is left. It is deleted at Google when done, cancelled or the window closes.
+- The app cannot see that the browser was closed. The bar offers to open it again at once, and the run ends as `closedEarly` when Google's `timeoutIn` passes, or after 10 minutes on the sign-in page.
+- Google gives the same error for an expired and a revoked sign-in. An access token refused before its time counts as `revoked`, otherwise `signInEnded`.
+- `=d` keeps the photo's own date. `createTime` is written as a side file for photos without one. No screen groups photos by place yet. Until one does, the note that Google removes the place is in Settings and the guide.
+- `tests/google/stand-in.ts` is the made-up Google for unit and app tests. Its replies follow the documentation read on 25 December 2026. Never run: the real Google, its real sign-in pages, and the wording of the console pages in the guide.
 
 ## AI with the person's own key
 

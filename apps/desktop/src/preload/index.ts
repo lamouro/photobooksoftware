@@ -3,6 +3,7 @@ import { type AiBridge, aiChannels } from '../shared/ai.ts'
 import { bookChannels, type BooksBridge } from '../shared/books.ts'
 import { type Bridge, channels } from '../shared/bridge.ts'
 import { type EditingBridge, editingChannels } from '../shared/editing.ts'
+import { type GoogleBridge, googleChannels } from '../shared/google.ts'
 import { type HomeBridge, homeChannels } from '../shared/home.ts'
 import { photoChannels, type PhotosBridge } from '../shared/photos.ts'
 import { type SettingsBridge, settingsChannels } from '../shared/settings.ts'
@@ -130,7 +131,22 @@ const ai: AiBridge = {
   onChange: (work) => listen(aiChannels.changed, work),
 }
 
+const google: GoogleBridge = {
+  state: () => ipcRenderer.invoke(googleChannels.state),
+  paste: () => ipcRenderer.invoke(googleChannels.paste),
+  removeKey: () => ipcRenderer.invoke(googleChannels.removeKey),
+  test: () => ipcRenderer.invoke(googleChannels.test),
+  signOut: () => ipcRenderer.invoke(googleChannels.signOut),
+  openPage: (page) => ipcRenderer.invoke(googleChannels.openPage, page),
+  add: (id) => ipcRenderer.invoke(googleChannels.add, id),
+  openAgain: () => ipcRenderer.invoke(googleChannels.openAgain),
+  cancel: () => ipcRenderer.invoke(googleChannels.cancel),
+  onStage: (work) => listen(googleChannels.stage, work),
+  onChange: (work) => listen(googleChannels.changed, work),
+}
+
 contextBridge.exposeInMainWorld('ai', ai)
+contextBridge.exposeInMainWorld('google', google)
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
 contextBridge.exposeInMainWorld('home', home)

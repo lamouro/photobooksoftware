@@ -19,6 +19,8 @@ import { useDrafter } from '../editor/design/Drafter.tsx'
 import { Editor } from '../editor/Editor.tsx'
 import { useTextSelection } from '../editor/text/selection.ts'
 import { isHeld } from '../export/hold.ts'
+import { GoogleBar } from '../google/GoogleBar.tsx'
+import { useGoogle } from '../google/useGoogle.ts'
 import { hasFiles } from '../library/dragging.ts'
 import { Library } from '../library/Library.tsx'
 import { useSettings } from '../settings.ts'
@@ -145,6 +147,7 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   const [dropping, setDropping] = useState(false)
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
   const importer = useImport(editor, sessionId)
+  const google = useGoogle(importer, sessionId)
   const sources = useSources(editor, sessionId, Object.keys(history.book.photos).length)
   const analysis = useAnalysis(editor, sessionId, readOnly || importer.progress !== null)
   const selection = useRef<ReadonlySet<Id>>(new Set())
@@ -158,8 +161,8 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
   useEffect(() => window.books.onClosing(async () => !isHeld() && editor.flush()), [editor])
 
   const parts = useMemo<BookParts>(
-    () => ({ sessionId, readOnly, importer, sources, analysis, selection }),
-    [sessionId, readOnly, importer, sources, analysis, selection],
+    () => ({ sessionId, readOnly, importer, google, sources, analysis, selection }),
+    [sessionId, readOnly, importer, google, sources, analysis, selection],
   )
 
   function dragOver(event: DragEvent): void {
@@ -189,6 +192,7 @@ function OpenBook({ opened, compacted, onCompacted }: Props) {
         </div>
         {dropping && <p className="book-drop">{text.dropPhotos}</p>}
         <ImportBar importer={importer} />
+        <GoogleBar google={google} />
         {compacted && !isTold && (
           <Message
             kind="good"

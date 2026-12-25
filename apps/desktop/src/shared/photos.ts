@@ -9,6 +9,7 @@ export type ImportSummary = {
   cancelled: number
   failure: SaveFailure | null
   photoIds: Id[]
+  albums: { name: string; photoIds: Id[] }[]
   sentIds: Id[]
   lastPhotos: Photo[]
 }

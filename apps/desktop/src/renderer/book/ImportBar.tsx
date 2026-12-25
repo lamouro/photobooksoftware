@@ -10,13 +10,14 @@ export function ImportBar({ importer }: { importer: Importer }) {
   const { progress, summary, cancel, dismiss } = importer
   const [showing, setShowing] = useState(false)
   if (progress) {
-    const { name, waiting, done, total } = progress
+    const { name, waiting, unpacking, done, total } = progress
+    const message = waiting
+      ? text.waitingFor(name)
+      : unpacking
+        ? text.unpacking(name)
+        : text.addingPhoto(name)
     return (
-      <Message
-        key="progress"
-        kind="info"
-        message={waiting ? text.waitingFor(name) : text.addingPhoto(name)}
-      >
+      <Message key="progress" kind="info" message={message}>
         {total > 0 && <span>{text.progress(done, total)}</span>}
         <Progress label={text.adding} done={done} total={total} />
         <Button onClick={cancel}>{text.cancel}</Button>
