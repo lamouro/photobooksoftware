@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, type TestInfo } from '@playwright/test'
 import { newId } from '@photobook/core'
@@ -9,11 +9,12 @@ import {
   answerDialogs,
   bookPath,
   capture,
+  closedFiles,
   dropFiles,
+  filesIn,
   fitsWindow,
   makeBook,
   newWindow,
-  released,
   start,
   type Started,
   test as base,
@@ -129,11 +130,6 @@ async function openSettings(home: Page): Promise<void> {
   await home.getByRole('button', { name: 'AI', exact: true }).click()
 }
 
-const filesIn = (folder: string): string[] =>
-  readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .map((name) => join(folder, name))
-    .filter((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
-
 async function shoot(info: TestInfo, count: number): Promise<string[]> {
   const folder = info.outputPath('camera')
   mkdirSync(folder, { recursive: true })
@@ -224,12 +220,10 @@ test('a key is added, tested and removed, and no file or page ever holds it', as
   await home.evaluate(() => window.settings.copyDiagnostics())
   expect(await app.evaluate(({ clipboard }) => clipboard.readText())).not.toContain('sk-ant')
   await makeBook(home, 'Trip')
-  await app.close()
-  await released(info.outputPath('data'))
+  const files = await closedFiles(app, info)
 
   const secret = Buffer.from(madeUpKey)
   const forms = [secret, Buffer.from(madeUpKey, 'utf16le'), Buffer.from(secret.toString('base64'))]
-  const files = [...filesIn(info.outputPath('data')), ...filesIn(info.outputPath('documents'))]
   expect(files).toContain(info.outputPath('data', 'AI', 'key.json'))
   expect(files.filter((file) => forms.some((form) => readFileSync(file).includes(form)))).toEqual(
     [],
