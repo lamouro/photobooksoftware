@@ -111,7 +111,7 @@ export function DraftDialog(props: Props) {
         ? text.from.album(album.name)
         : text.from[source === 'favorites' ? 'favorites' : 'all']
   const isFull = place === 'end' && book.pages.length >= most
-  const looking = choices.skipPoor || best !== 'all' ? analysis.progress : null
+  const looking = analysis.progress
   const working = progress
     ? { label: text.adding, ...progress }
     : looking && { label: text.looking(looking.done, looking.total), ...looking }
