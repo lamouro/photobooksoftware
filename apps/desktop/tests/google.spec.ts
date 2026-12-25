@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page } from '@playwright/test'
 import { writeZip } from '../../../packages/photos/tests/zips.ts'
@@ -6,6 +6,7 @@ import type { GoogleBridge } from '../src/shared/google.ts'
 import {
   answerDialogs,
   capture,
+  closedFiles,
   dropFiles,
   fitsWindow,
   makeInWindow,
@@ -22,6 +23,8 @@ declare global {
 }
 
 type StandIn = Awaited<ReturnType<typeof startStandIn>>
+
+const args = process.platform === 'linux' ? ['--password-store=basic'] : []
 
 const test = base.extend<{ google: StandIn }>({
   google: async ({ started }, use, info) => {
@@ -40,7 +43,6 @@ const test = base.extend<{ google: StandIn }>({
     google.close()
   },
   started: async ({ scale }, use, info) => {
-    const args = process.platform === 'linux' ? ['--password-store=basic'] : []
     const started = await start(info, { scale, args })
     await use(started)
     await started.app.close()
@@ -97,11 +99,6 @@ async function signIn(app: ElectronApplication, page: Page): Promise<void> {
   expect(await page.evaluate(() => window.google.test())).toBeNull()
 }
 
-const filesIn = (folder: string): string[] =>
-  readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .map((name) => join(folder, name))
-    .filter((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
-
 const photosIn = (book: Page, amount: number) =>
   book.getByRole('listbox', { name: `${amount} photos`, exact: true })
 const add = (book: Page) =>
@@ -157,7 +154,7 @@ test('the key is made with a guide, tested and removed, and never leaves the mai
   )
   const tokens = [client.secret, client.id, 'ya29.', '1//']
   for (const secret of tokens) expect(page).not.toContain(secret)
-  const files = [...filesIn(info.outputPath('data')), ...filesIn(info.outputPath('documents'))]
+  const files = await closedFiles(app, info)
   expect(files).toContain(info.outputPath('data', 'Google', 'sign-in.json'))
   for (const secret of [client.secret, client.id, 'ya29.']) {
     const forms = [Buffer.from(secret), Buffer.from(secret, 'utf16le')]
@@ -166,12 +163,17 @@ test('the key is made with a guide, tested and removed, and never leaves the mai
     )
   }
 
-  await home.getByRole('button', { name: 'Sign out' }).click()
-  await expect(home.getByText('Signed out here and at Google.')).toBeVisible()
+  const again = await start(info, { args })
+  await connect(again.app, google.port)
+  await again.home.getByRole('link', { name: 'Settings' }).click()
+  await again.home.getByRole('button', { name: 'Google Photos', exact: true }).click()
+  await again.home.getByRole('button', { name: 'Sign out' }).click()
+  await expect(again.home.getByText('Signed out here and at Google.')).toBeVisible()
   expect(google.seen.at(-1)?.address).toBe('https://oauth2.googleapis.com/revoke')
-  await home.getByRole('button', { name: 'Remove key' }).click()
-  await expect(home.getByText('No key yet')).toBeVisible()
+  await again.home.getByRole('button', { name: 'Remove key' }).click()
+  await expect(again.home.getByText('No key yet')).toBeVisible()
   expect(readdirSync(info.outputPath('data', 'Google'))).toEqual([])
+  await again.app.close()
 })
 
 test('photos picked in the browser arrive whole in the book', async ({ started, google }) => {

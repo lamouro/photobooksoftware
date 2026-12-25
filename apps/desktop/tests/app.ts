@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   _electron,
@@ -41,6 +41,17 @@ export async function released(folder: string): Promise<void> {
     renameSync(folder, `${folder}-moved`)
     renameSync(`${folder}-moved`, folder)
   }).toPass({ timeout: 30_000 })
+}
+
+export const filesIn = (folder: string): string[] =>
+  readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    .map((name) => join(folder, name))
+    .filter((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
+
+export async function closedFiles(app: ElectronApplication, info: TestInfo): Promise<string[]> {
+  await app.close()
+  await released(info.outputPath('data'))
+  return [...filesIn(info.outputPath('data')), ...filesIn(info.outputPath('documents'))]
 }
 
 export const test = base.extend<{ scale: number; started: Started }>({
