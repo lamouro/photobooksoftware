@@ -7,6 +7,7 @@ import { type GoogleBridge, googleChannels } from '../shared/google.ts'
 import { type HomeBridge, homeChannels } from '../shared/home.ts'
 import { photoChannels, type PhotosBridge } from '../shared/photos.ts'
 import { type SettingsBridge, settingsChannels } from '../shared/settings.ts'
+import { textChannels, type TextsBridge } from '../shared/texts.ts'
 
 function listen(channel: string, work: (value: never) => void): () => void {
   const listener = (_event: unknown, value: unknown) => work(value as never)
@@ -145,6 +146,11 @@ const google: GoogleBridge = {
   onChange: (work) => listen(googleChannels.changed, work),
 }
 
+const texts: TextsBridge = {
+  choose: (id) => ipcRenderer.invoke(textChannels.choose, id),
+  addPictures: (id, pictures) => ipcRenderer.invoke(textChannels.addPictures, id, pictures),
+}
+
 contextBridge.exposeInMainWorld('ai', ai)
 contextBridge.exposeInMainWorld('google', google)
 contextBridge.exposeInMainWorld('photobook', bridge)
@@ -154,3 +160,4 @@ contextBridge.exposeInMainWorld('photos', photos)
 contextBridge.exposeInMainWorld('settings', settings)
 contextBridge.exposeInMainWorld('editing', editing)
 contextBridge.exposeInMainWorld('exporting', exporting)
+contextBridge.exposeInMainWorld('texts', texts)

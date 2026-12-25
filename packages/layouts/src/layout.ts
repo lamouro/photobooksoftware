@@ -14,6 +14,7 @@ import {
   pageSheet,
   type Sheet,
   coverGeometry,
+  insideMargin,
 } from '@photobook/core'
 
 type Ground = { sheet: Sheet; left: number; pageId: Id }
@@ -27,8 +28,9 @@ const usualSpacing = { gap: 9, margin: 36 }
 export const photoSlots = ({ slots }: Layout): PhotoSlot[] =>
   slots.filter((slot) => slot.kind === 'photo')
 
-export function defaultSpacing({ spec, theme, pageNumbers, header, styles }: Book): Spacing {
-  const { trim, profile } = spec
+export function defaultSpacing(book: Book): Spacing {
+  const { spec, theme, pageNumbers, header, styles } = book
+  const { trim } = spec
   const scale = Math.min(trim.width, trim.height) / usualSide
   const { gap, margin = usualSpacing.margin } = theme ?? usualSpacing
   const number = styles[pageNumbers.styleId]
@@ -38,7 +40,7 @@ export function defaultSpacing({ spec, theme, pageNumbers, header, styles }: Boo
       : 0
   return {
     gap: gap * scale,
-    margin: Math.max(margin * scale, profile.safeMargin + numberRoom),
+    margin: Math.max(margin * scale, insideMargin(book) + numberRoom),
   }
 }
 
@@ -54,8 +56,10 @@ const inside = ({ width, height }: Sheet['trim'], margin: number): Box => ({
 
 function roomFor(book: Book, pageId: Id, area: LayoutArea, asked: number): Room {
   const { trim, profile } = book.spec
+  const page = book.pages.find(({ id }) => id === pageId)
+  const least = page ? insideMargin(book) : profile.safeMargin
   const most = Math.min(trim.width, trim.height) / 3
-  const margin = Math.min(most, Math.max(asked, profile.safeMargin))
+  const margin = Math.min(most, Math.max(asked, least))
   if (area === 'front' || area === 'back' || area === 'cover') {
     const geometry = coverGeometry(book)
     const { sheet, panels } = geometry
@@ -71,7 +75,6 @@ function roomFor(book: Book, pageId: Id, area: LayoutArea, asked: number): Room 
     const bleed = { x: left, y: whole.y, width: right - left, height: whole.height }
     return { safe: geometry.safe[area], bleed, grounds }
   }
-  const page = book.pages.find(({ id }) => id === pageId)
   if (area === 'page') {
     if (!page) throw new Error('This layout is for a page')
     const sheet = pageSheet(book, page)

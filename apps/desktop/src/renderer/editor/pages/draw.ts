@@ -2,6 +2,7 @@ import {
   type Book,
   coverGeometry,
   type Id,
+  isLinked,
   type Page,
   type Photo,
   sheetOf,
@@ -169,7 +170,10 @@ export function looksSame(a: Scene, b: Scene): boolean {
         before.photos[background.photoId] === after.photos[background.photoId]) &&
       page.objects.every((object) => {
         if (object.kind === 'text')
-          return before.stories[object.storyId] === after.stories[object.storyId]
+          return (
+            before.stories[object.storyId] === after.stories[object.storyId] &&
+            (before.pages === after.pages || !isLinked(after, object.storyId))
+          )
         const id = object.kind === 'photo' && object.photoId
         return !id || before.photos[id] === after.photos[id]
       })

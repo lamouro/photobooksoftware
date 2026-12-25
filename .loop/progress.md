@@ -246,6 +246,13 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 | Whole analysis of one photo, machine busy | 141 ms in the middle, 65 to 80 ms of it for faces |
 | Added files | 195 KB, 158 KB compressed |
 
+## Long text and trade books
+
+- `packages/core/src/links.ts` lists the boxes of a story, `margins.ts` holds the fold margin and the text area.
+- `packages/text/src/flow.ts` breaks a story into boxes. It keeps the measured paragraphs, so an edit only measures what changed. `packages/render/src/flow.ts` keeps the last flow of each story.
+- `packages/layouts/src/flowing.ts` adds and removes pages, links and unlinks boxes, and turns headings into chapters. `apps/desktop/src/renderer/book/in-step.ts` runs it after every edit, in the same undo step.
+- `packages/text/src/import/` reads Word, RTF and plain text in the sandboxed window. The main process only unpacks the file, with limits.
+
 ## Tests and tools
 
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.

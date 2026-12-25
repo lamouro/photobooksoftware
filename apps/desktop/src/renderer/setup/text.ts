@@ -1,4 +1,4 @@
-import type { CoverType, Paper } from '@photobook/core'
+import type { CoverType, Inside, Paper } from '@photobook/core'
 
 export const text = {
   title: 'New book',
@@ -12,6 +12,8 @@ export const text = {
   untitled: 'Untitled book',
   size: 'Size',
   sizeHelp: 'Shapes are drawn to scale. Some books print a little smaller than their name.',
+  photoBooks: 'Photo books',
+  tradeBooks: 'Trade books, for long text',
   prints: (width: string, height: string) => `Prints ${width} × ${height}`,
   coverAndPaper: 'Cover and paper',
   cover: 'Cover',
@@ -27,14 +29,20 @@ export const text = {
     premium: 'Premium',
     layflat: 'Layflat',
   } satisfies Record<Paper, string>,
+  inside: 'Inside pages',
+  insides: {
+    color: 'Color inside',
+    mono: 'Black and white inside',
+  } satisfies Record<Inside, string>,
   limits: (least: number, most: number) => `Holds ${least} to ${most} pages, added in pairs.`,
   start: 'Start',
   theme: 'Theme',
   starts: {
     draft: ['Draft it from my photos', 'Add photos and get a first version to change.'],
     theme: ['Pick a theme', 'Begin with colors, fonts and layouts that go together.'],
-    blank: ['Blank pages', 'Begin with 20 empty pages.'],
+    blank: ['Blank pages', 'Begin with empty pages.'],
   } as const,
+  blankPages: (count: number) => `Begin with ${count} empty pages.`,
   printer: 'Printer',
   measurements: 'Printer measurements',
   profile: 'Printer profile',

@@ -27,7 +27,7 @@ export type PhotoAdder = {
     sender: WebContents,
     id: Id,
     paths: string[],
-    options?: { sourceKind: 'google'; onProgress: (progress: ImportProgress) => void },
+    options?: { sourceKind: 'google'; onProgress?: (progress: ImportProgress) => void },
   ) => Promise<ImportSummary>
   cancel: (id: Id) => void
 }

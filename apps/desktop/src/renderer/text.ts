@@ -1,10 +1,12 @@
 import type { SaveFailure, SizeId } from '@photobook/core'
+import type { LeftOut } from '@photobook/text'
 import type { NotOpened } from '../shared/books.ts'
 import type { ChangedBook } from '../shared/home.ts'
 import type { ImportSummary, SkipReason } from '../shared/photos.ts'
 
 const count = (amount: number, one: string, many = `${one}s`) =>
   `${amount.toLocaleString('en')} ${amount === 1 ? one : many}`
+const list = new Intl.ListFormat('en')
 const timeOf = (time: number | string) =>
   new Date(time).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
 const dateOf = (time: number | string) =>
@@ -17,6 +19,9 @@ const sizes: Record<SizeId, string> = {
   '10x8': '10 × 8 in',
   '12x12': '12 × 12 in',
   '13x11': '13 × 11 in',
+  'trade-5x8': '5 × 8 in',
+  'trade-6x9': '6 × 9 in',
+  'trade-8x10': '8 × 10 in',
 }
 
 const notOpened: Record<Exclude<NotOpened['reason'], 'alreadyOpen' | 'newer'>, string> = {
@@ -167,6 +172,40 @@ export const text = {
   sendToPrinter: 'Send to a printer',
   printAtHome: 'Print at home',
   completeCopy: 'Save a complete copy',
+  importTextNow: 'Import text…',
+  importText: 'Import text',
+  addText: 'Add to book',
+  addingText: 'Adding…',
+  textFound: (name: string, found: Record<'paragraphs' | 'chapters' | 'pictures', number>) =>
+    `${name} has ${list.format([
+      count(found.paragraphs, 'paragraph'),
+      ...(found.chapters ? [count(found.chapters, 'chapter')] : []),
+      ...(found.pictures ? [count(found.pictures, 'picture')] : []),
+    ])}.`,
+  textPlace: 'The text starts on the next blank page, and pages are added until it fits.',
+  staysBehind: 'These stay in the file and won’t be in the book:',
+  leftOut: {
+    tables: (amount) => count(amount, 'table'),
+    notes: (amount) => count(amount, 'footnote or endnote', 'footnotes and endnotes'),
+    comments: (amount) => count(amount, 'comment'),
+    headers: () => 'Page headers and footers',
+    pictures: (amount) =>
+      count(amount, 'picture that can’t be read', 'pictures that can’t be read'),
+    drawings: (amount) => count(amount, 'chart or drawing', 'charts and drawings'),
+    textBoxes: (amount) => count(amount, 'text box', 'text boxes'),
+    equations: (amount) => count(amount, 'equation'),
+    links: (amount) =>
+      `${count(amount, 'web address', 'web addresses')} behind linked words. The words are kept.`,
+    contents: () => 'The contents page. Add your own from the chapters.',
+    deleted: (amount) => count(amount, 'tracked deletion'),
+  } satisfies Record<LeftOut, (amount: number) => string>,
+  textProblems: {
+    old: 'This is an old Word file or it has a password. Save it as .docx without a password, then try again.',
+    unknown: 'This isn’t a Word, RTF or text file.',
+    tooLarge: 'This file is too large to import. Split it into smaller files.',
+    unreadable: 'This file is damaged or has no text.',
+    failed: 'The text couldn’t be added. The book is unchanged.',
+  },
   compactBook: 'Compact this book',
   compact: 'Compact',
   compactTitle: 'Compact this book?',

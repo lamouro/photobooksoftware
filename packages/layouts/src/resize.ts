@@ -6,6 +6,7 @@ import {
   type Command,
   coverGeometry,
   type Id,
+  isTrade,
   type Layout,
   makeSpec,
   type ObjectValues,
@@ -211,14 +212,18 @@ function captionsOn(book: Book, pages: Page[]): 'date' | 'caption' | undefined {
 
 export function resizeBook(
   book: Book,
-  choices: Pick<BookSpec, 'size' | 'cover' | 'paper'>,
+  choices: Pick<BookSpec, 'size' | 'cover' | 'paper' | 'inside'>,
   layouts: Layout[],
 ): Resized {
   const { most, reason } = pageLimits(choices)
   if (book.pages.length > most) return { problem: reason, tooMany: book.pages.length - most }
   if (choices.size === book.spec.size) {
     return {
-      commands: changeSpec(book, { cover: choices.cover, paper: choices.paper }),
+      commands: changeSpec(book, {
+        cover: choices.cover,
+        paper: choices.paper,
+        ...(isTrade(choices.size) && choices.inside && { inside: choices.inside }),
+      }),
       review: [],
     }
   }
@@ -229,7 +234,11 @@ export function resizeBook(
     spineWidth: null,
     enteredFor: null,
   }
-  const spec = makeSpec({ ...choices, profile })
+  const spec = makeSpec({
+    ...(book.spec.inside && { inside: book.spec.inside }),
+    ...choices,
+    profile,
+  })
   const isSame = isSameShape(book.spec, spec)
   const scale = smallSide(spec) / smallSide(book.spec)
   const styles = Object.values(book.styles).map((style) => scaledStyle(style, scale))

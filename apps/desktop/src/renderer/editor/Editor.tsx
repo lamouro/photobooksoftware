@@ -48,7 +48,13 @@ import {
   zoomAt,
   zoomCrop,
 } from '@photobook/core'
-import { changeSpec, growToFit, shrinkToFit } from '@photobook/layouts'
+import {
+  addPagesUntilItFits,
+  changeSpec,
+  continueOnNextPage,
+  growToFit,
+  shrinkToFit,
+} from '@photobook/layouts'
 import { captionFields, pageFields } from '@photobook/render'
 import { replaceText, type TextMatch, wholeRange } from '@photobook/text'
 import {
@@ -89,6 +95,7 @@ import { text } from './text.ts'
 import { BookPanel } from './text/BookPanel.tsx'
 import { FindPanel } from './text/FindPanel.tsx'
 import { formattingOf } from './text/formatting.ts'
+import { LinkPanel } from './text/LinkPanel.tsx'
 import { LinePanel, ShapePanel } from './text/ShapePanel.tsx'
 import { StylesPanel } from './text/StylesPanel.tsx'
 import { TextBar } from './text/TextBar.tsx'
@@ -238,6 +245,11 @@ export function Editor({
     readOnly,
     tidying: tidySettings(settings),
     commit,
+    onFollow: (pageId, boxId) => {
+      const index = spreadIndexOf(book, pageId)
+      if (index !== spreadIndex) openSpread(index)
+      select([boxId])
+    },
   })
   const formatting = formattingOf(book, free, typing, commit)
   const freeTexts = free.filter((object) => object.kind === 'text')
@@ -273,6 +285,14 @@ export function Editor({
     const box = typing.box
     const page = pages.find(({ objects }) => objects.some(({ id }) => id === box?.id))
     return Boolean(box && page && commit(work(book, page.id, box.id, fonts), name))
+  }
+  function continueText(work: typeof addPagesUntilItFits, name: string) {
+    if (!typing.box) return
+    try {
+      commit(work(book, typing.box.storyId, fonts), name)
+    } catch (error) {
+      setRefusal(error instanceof Error ? error.message : String(error))
+    }
   }
   function addField(field: FieldName) {
     const story = typing.story ?? null
@@ -564,7 +584,7 @@ export function Editor({
     pageIds,
     place,
     showPage: (pageId, objectId) => {
-      openSpread(spreadIndexOf(book, pageId))
+      openSpread(spreadIndexOf(editor.state().history.book, pageId))
       if (objectId) select([objectId])
     },
     enterSize: () => setMeasuring(true),
@@ -690,6 +710,8 @@ export function Editor({
                 )
               }
               onGrow={() => fitText(growToFit, words.steps.grow)}
+              onGoOn={() => continueText(continueOnNextPage, words.steps.goOn)}
+              onAddPages={() => continueText(addPagesUntilItFits, words.steps.addPages)}
             />
           )}
           <Tray desk={desk} onPlace={place} />
@@ -752,6 +774,9 @@ export function Editor({
                     onField={addField}
                     onEdit={() => typing.box && typing.begin(typing.box.id)}
                   />
+                )}
+                {isAll(freeTexts) && !readOnly && (
+                  <LinkPanel book={book} boxes={freeTexts} typing={typing} onCommit={commit} />
                 )}
                 {isAll(freeShapes) && (
                   <ShapePanel

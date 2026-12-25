@@ -165,8 +165,19 @@ function deletePhotos(book: Book, ids: Id[]): Book {
           }
         : page,
     )
+  const stories = Object.values(book.stories).map((story) =>
+    story.paragraphs.some(({ photoId }) => photoId && gone.has(photoId))
+      ? {
+          ...story,
+          paragraphs: story.paragraphs.map(({ photoId, ...paragraph }) =>
+            photoId && !gone.has(photoId) ? { ...paragraph, photoId } : paragraph,
+          ),
+        }
+      : story,
+  )
   return {
     ...book,
+    stories: put({}, stories),
     photos: put({}, photos),
     theme: book.theme && emptied(book.theme),
     cover: cleared(book.cover),
@@ -242,7 +253,11 @@ function withoutLostStories(before: Book, after: Book): Book {
     (id) => !shown.has(id) && Object.hasOwn(after.stories, id),
   )
   return lost.length
-    ? { ...after, stories: put({}, without(Object.values(after.stories), lost)) }
+    ? {
+        ...after,
+        stories: put({}, without(Object.values(after.stories), lost)),
+        chapters: after.chapters.filter(({ storyId }) => !storyId || !lost.includes(storyId)),
+      }
     : after
 }
 
@@ -280,7 +295,12 @@ function withoutLostPages(before: Book, after: Book): Book {
 function tidy(before: Book, after: Book, commands: Command[]): Book {
   const types = new Set(commands.map(({ type }) => type))
   const pagesDeleted = types.has('deletePages')
-  if (!pagesDeleted && !types.has('deleteObjects')) return after
+  const isRelinked = commands.some(
+    (command) =>
+      command.type === 'changeObjects' &&
+      Object.values(command.objects).some((values) => 'storyId' in values),
+  )
+  if (!pagesDeleted && !isRelinked && !types.has('deleteObjects')) return after
   const book = withoutLostStories(before, after)
   const mended = {
     ...book,

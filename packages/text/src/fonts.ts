@@ -19,6 +19,7 @@ function nearest(faces: FontFace[], { weight, italic }: FaceChoice): FontFace | 
 export class Fonts {
   #faces: FontFace[]
   #emoji: EmojiPictures | null = null
+  #version = 0
   readonly #bytes = new Map<string, Uint8Array>()
   readonly #choices = new Map<string, FontFace[]>()
   readonly #fonts = new Map<string, Font>()
@@ -31,7 +32,12 @@ export class Fonts {
     return this.#faces
   }
 
+  get version(): number {
+    return this.#version
+  }
+
   use(faces: FontFace[]): void {
+    this.#version++
     this.#faces = faces
     this.#choices.clear()
   }
@@ -127,6 +133,7 @@ export class Fonts {
           .then((bytes) => EmojiPictures.read(bytes))
           .then((pictures) => {
             this.#emoji = pictures
+            this.#version++
           }),
     ])
     if (!broken.length) return

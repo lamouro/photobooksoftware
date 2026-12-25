@@ -2,6 +2,7 @@ import type { Book, Box, Id, Page, PageObject } from './book.ts'
 import { bounds, center, union } from './boxes.ts'
 import type { Command, ObjectValues } from './commands.ts'
 import { coverGeometry, coverSheet, sheetOf } from './cover.ts'
+import { insideMargin } from './margins.ts'
 import { bleedBox, sideOf } from './sheet.ts'
 
 export type Spread = { left: Page | null; right: Page | null }
@@ -47,7 +48,14 @@ export function safeBox(book: Book, page: Page): Box {
   if (page.kind === 'cover') return coverGeometry(book).safe.front
   const { x, y, width, height } = trimBox(book, page)
   const margin = Math.min(book.spec.profile.safeMargin, width / 2, height / 2)
-  return { x: x + margin, y: y + margin, width: width - 2 * margin, height: height - 2 * margin }
+  const inside = Math.min(insideMargin(book), width - margin)
+  const left = sideOf(book, page) === 'right' ? inside : margin
+  return {
+    x: x + left,
+    y: y + margin,
+    width: width - inside - margin,
+    height: height - 2 * margin,
+  }
 }
 
 export function printedBox(book: Book, spread: Spread): Box {

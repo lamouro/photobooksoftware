@@ -82,3 +82,5 @@
 {"at": "2026-12-25T11:46:06+00:00", "milestone": "M15", "step": "check", "changed": 52, "problems": 2, "size": 913911}
 {"at": "2026-12-25T12:03:18+00:00", "milestone": "M15", "step": "check", "changed": 53, "problems": 2, "size": 913911}
 {"at": "2026-12-25T12:15:14+00:00", "milestone": "M15", "step": "check", "changed": 52, "problems": 0, "size": 913913}
+{"at": "2026-12-25T14:08:52+00:00", "milestone": "M23", "step": "start", "base": "a440c80311ab5e88dbb15b3f02f63ed462057554"}
+{"at": "2026-12-25T15:37:40+00:00", "milestone": "M23", "step": "check", "changed": 87, "problems": 0, "size": 982932}

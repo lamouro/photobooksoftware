@@ -82,6 +82,12 @@ export function textIn({ paragraphs }: Story, { from, to }: TextRange): Paragrap
   })
 }
 
+function withoutNewPage(paragraph: Paragraph): Paragraph {
+  if (!paragraph.look?.newPage) return paragraph
+  const { newPage: _newPage, ...look } = paragraph.look
+  return withParagraphLook(paragraph, look)
+}
+
 export function replaceText(
   story: Story,
   { from, to }: TextRange,
@@ -100,8 +106,10 @@ export function replaceText(
     ...(index === all.length - 1 ? after : []),
   ])
   const emptied = withLook({ text: '' }, lookBefore(story, from))
-  const made = placed.map((runs) => ({
-    ...host,
+  const { photoId: _photoId, ...plainHost } = host
+  const made = placed.map((runs, index) => ({
+    ...(index ? withoutNewPage(plainHost) : plainHost),
+    ...(!index && first.photoId && { photoId: first.photoId }),
     runs: tidyRuns(runs.length ? runs : [emptied]),
   }))
   const end = {

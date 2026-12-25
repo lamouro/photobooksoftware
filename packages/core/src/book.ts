@@ -9,7 +9,10 @@ export type Color =
 
 export type CoverType = 'softcover' | 'hardcover' | 'dustjacket' | 'layflat'
 export type Paper = 'standard' | 'premium' | 'layflat'
-export type SizeId = '5x5' | '7x7' | '8x10' | '10x8' | '12x12' | '13x11'
+export type PhotoSizeId = '5x5' | '7x7' | '8x10' | '10x8' | '12x12' | '13x11'
+export type TradeSizeId = 'trade-5x8' | 'trade-6x9' | 'trade-8x10'
+export type SizeId = PhotoSizeId | TradeSizeId
+export type Inside = 'color' | 'mono'
 
 export type PrinterProfile = {
   id: Id
@@ -37,6 +40,7 @@ export type BookSpec = {
   cover: CoverType
   paper: Paper
   profile: PrinterProfile
+  inside?: Inside
 }
 
 export type Background =
@@ -151,6 +155,7 @@ export type ParagraphLook = {
   spaceAfter: number
   firstLineIndent: number
   list: 'none' | 'bullet' | 'number'
+  newPage?: boolean
 }
 
 export type TextStyle = { id: Id; name: string; text: TextLook; paragraph: ParagraphLook }
@@ -168,8 +173,13 @@ export type FieldName =
 
 export type Run =
   { text: string; look?: Partial<TextLook> } | { field: FieldName; look?: Partial<TextLook> }
-export type Paragraph = { styleId: Id; look?: Partial<ParagraphLook>; runs: Run[] }
-export type Story = { id: Id; paragraphs: Paragraph[] }
+export type Paragraph = {
+  styleId: Id
+  look?: Partial<ParagraphLook>
+  runs: Run[]
+  photoId?: Id
+}
+export type Story = { id: Id; paragraphs: Paragraph[]; addsPages?: boolean }
 
 export type PhotoSource = 'file' | 'google' | 'phone'
 
@@ -208,7 +218,7 @@ export type PhotoAnalysis = {
 
 export type Tones = { low: number; high: number; middle: number; red: number; blue: number }
 
-export type Chapter = { id: Id; name: string; startPageId: Id }
+export type Chapter = { id: Id; name: string; startPageId: Id; storyId?: Id }
 export type Album = { id: Id; name: string; photoIds: Id[] }
 export type Note = { id: Id; pageId: Id; text: string }
 export type Order = { id: Id; number: string; placedOn: string }

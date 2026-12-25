@@ -5,6 +5,8 @@ import {
   type Command,
   type Id,
   invert,
+  isLinked,
+  linkedBoxes,
   pageLeft,
   placeBox,
   type Point,
@@ -15,8 +17,10 @@ import {
   type TextBox,
   type TextLook,
 } from '@photobook/core'
-import { layoutBox } from '@photobook/render'
+import { boxHolding, layoutBox } from '@photobook/render'
 import {
+  caretAt,
+  columnWidth,
   isEmptyRange,
   lineEdge,
   lineStep,
@@ -35,7 +39,7 @@ import {
   wholeRange,
   wordAt,
 } from '@photobook/text'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { fonts } from '../../fonts.ts'
 import { keepTextSelection } from './selection.ts'
 import { words } from './words.ts'
@@ -64,6 +68,7 @@ type Props = {
   readOnly: boolean
   tidying: Tidying
   commit: Commit
+  onFollow: (pageId: Id, boxId: Id) => void
 }
 type Unit = 'character' | 'word'
 export type Move =
@@ -87,8 +92,33 @@ function place(book: Book, spread: Spread, id: Id | undefined): Placed | null {
   return null
 }
 
+const isPastText = (book: Book, box: TextBox, { lines }: TextLayout) =>
+  !lines.length && isLinked(book, box.storyId)
+
+function lineBeside(
+  book: Book,
+  { box, layout }: Placed,
+  focus: TextPosition,
+  by: -1 | 1,
+  wanted: number | null,
+): { position: TextPosition; x: number } | null {
+  const caret = caretAt(layout, focus)
+  const line = caret && layout.lines[caret.line]
+  if (!line || layout.lines[caret.line + by]) return null
+  const links = linkedBoxes(book, box.storyId)
+  const beside = links[links.findIndex((link) => link.box.id === box.id) + by]
+  if (!beside) return null
+  const target = layoutBox(book, beside.page, beside.box, fonts)
+  if (!target.lines.length) return null
+  const x = wanted ?? caret.x - line.column * (columnWidth(box) + box.columnGap)
+  const column = by > 0 ? 0 : target.lines.at(-1)!.column
+  const across = x + column * (columnWidth(beside.box) + beside.box.columnGap)
+  const y = by > 0 ? 0 : beside.box.height
+  return { position: positionAt(target, beside.box, { x: across, y }), x }
+}
+
 export function useTyping(props: Props) {
-  const { book, drawable, spread, selection, readOnly, tidying, commit } = props
+  const { book, drawable, spread, selection, readOnly, tidying, commit, onFollow } = props
   const [state, setState] = useState<State | null>(null)
   const only = selection.length === 1 ? selection[0] : undefined
   const own = spreadPages(spread)
@@ -135,6 +165,22 @@ export function useTyping(props: Props) {
 
   const put = (values: Partial<State>) => setState((now) => now && { ...now, ...values })
 
+  const focused = ends?.focus
+  const home = useMemo(() => {
+    if (!story || !focused || composing || drawable !== book) return null
+    return isLinked(book, story.id) ? boxHolding(book, story.id, focused, fonts) : null
+  }, [book, drawable, story, focused, composing])
+  const follow = useEffectEvent(() => {
+    if (!home || home.box.id === only || home.box.locked) return
+    put({ id: home.box.id })
+    onFollow(home.page.id, home.box.id)
+  })
+  useEffect(() => {
+    if (!home) return undefined
+    const wait = requestAnimationFrame(() => follow())
+    return () => cancelAnimationFrame(wait)
+  }, [home])
+
   function begin(
     id: Id,
     options: { at?: Point; range?: TextRange; isFresh?: boolean; takesFocus?: boolean } = {},
@@ -149,7 +195,7 @@ export function useTyping(props: Props) {
     const target = found && drawable.stories[found.box.storyId]
     const page = found && allPages(book).find((each) => each.id === found.pageId)
     const from =
-      at && found && page
+      at && found && page && !isPastText(book, found.box, found.layout)
         ? positionAt(found.layout, found.box, inside(book, page, found.box, at))
         : target
           ? wholeRange(target).to
@@ -269,7 +315,9 @@ export function useTyping(props: Props) {
     if (!story || !ends || !range) return
     if (step.kind === 'line') {
       const found =
-        drawn && lineStep(drawn.layout, drawn.box, ends.focus, step.by, known?.x ?? undefined)
+        drawn &&
+        (lineBeside(book, drawn, ends.focus, step.by, known?.x ?? null) ??
+          lineStep(drawn.layout, drawn.box, ends.focus, step.by, known?.x ?? undefined))
       if (found) moveTo(found.position, extend, found.x)
     } else if (step.kind === 'edge') {
       const whole = wholeRange(story)

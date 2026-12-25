@@ -79,6 +79,7 @@ import { useColors, usePixelRatio } from './resources.ts'
 import { type EditorSettings, snapSettings } from './settings.ts'
 import { text } from './text.ts'
 import { drawnBox, emptyBoxes } from './text/boxes.ts'
+import { LinkLines } from './text/LinkLines.tsx'
 import { focusText, type TextKeys, TypingLayer } from './text/TypingLayer.tsx'
 import type { Typing } from './text/useTyping.ts'
 import { words } from './text/words.ts'
@@ -554,6 +555,9 @@ export function Canvas(props: Props) {
               })}
             {props.guidesShown && !props.trimmed && (
               <Guides book={draft} spread={draftSpread} look={look} size={size} precise={precise} />
+            )}
+            {!props.trimmed && (
+              <LinkLines {...drawn} selection={shownIds} look={look} ofAll={props.guidesShown} />
             )}
             {!props.trimmed &&
               emptyBoxes(drawn).map((box) => <Outline key={box.id} box={box} look={look} dashed />)}

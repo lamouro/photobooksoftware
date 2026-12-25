@@ -14,6 +14,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
 import { Menu } from '../ui/Menu.tsx'
 import { useBook } from './BookContext.ts'
+import { chooseText, ImportText, type TextChoice } from './ImportText.tsx'
 import { Compact, type Compacted } from './Compact.tsx'
 
 export type Screen =
@@ -26,12 +27,15 @@ type Props = {
   screen: Screen | null
   onScreen: (screen: Screen | null) => void
   onCompacted: (opened: OpenedBook, result: Compacted) => void
+  onShowPage: (pageId: Id) => void
 }
 
-export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted }: Props) {
+export function BookTools(props: Props) {
+  const { editor, pageId, check, screen, onScreen, onCompacted, onShowPage } = props
   const { sessionId, readOnly, importer } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const [files, setFiles] = useState<string[]>([])
+  const [textChoice, setTextChoice] = useState<TextChoice | null>(null)
   const [problem, setProblem] = useState<NotOpened | null>(null)
   const close = useCallback(() => onScreen(null), [onScreen])
   const shared = { book, sessionId, beforeExport: editor.flush, onClose: close }
@@ -73,6 +77,11 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
         icon={FileText}
         label={text.file}
         items={[
+          {
+            name: text.importTextNow,
+            disabled: readOnly,
+            onChoose: () => void chooseText(sessionId).then(setTextChoice),
+          },
           { name: text.sendToPrinter, disabled: readOnly, onChoose: () => onScreen('printer') },
           { name: text.printAtHome, onChoose: () => onScreen('home') },
           { name: text.completeCopy, onChoose: () => onScreen('copy') },
@@ -119,6 +128,15 @@ export function BookTools({ editor, pageId, check, screen, onScreen, onCompacted
       )}
       {screen === 'compact' && (
         <Compact editor={editor} sessionId={sessionId} onDone={onCompacted} onClose={close} />
+      )}
+      {textChoice && (
+        <ImportText
+          choice={textChoice}
+          editor={editor}
+          pageId={pageId}
+          onShowPage={onShowPage}
+          onClose={() => setTextChoice(null)}
+        />
       )}
       {problem && (
         <Dialog

@@ -49,7 +49,7 @@ export function CoverPanel({ desk, onMeasure }: { desk: Desk; onMeasure: () => v
     if (hasSpine) void writeSpine(text.steps.details, direction, key)
   }
   const setCover = (next: CoverType) => {
-    const papers = papersFor(next)
+    const papers = papersFor(next, spec.size)
     const paper = papers.includes(spec.paper) ? spec.paper : papers[0]!
     commit(changeSpec(book, { cover: next, paper }), text.steps.cover)
   }

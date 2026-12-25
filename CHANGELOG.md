@@ -23,4 +23,7 @@
 - Layouts for pages, spreads and covers, 12 themes, backgrounds, page numbers, running headers, chapters and a contents page. Save your own layouts and themes.
 - The cover: front, spine and back with guides, a view of the closed book, and a new size or cover for a finished book.
 - Type on the page and the cover, with styles, lists, columns, automatic text, emoji, the fonts installed in Windows, and find and replace.
+- Long text: linked text boxes that pass their words along, pages that come and go with the text, no stranded lines, and hyphens in justified English text.
+- Word, RTF and text files come in with their headings, lists, bold, italic and pictures. Headings become chapters, and a summary says what stayed behind.
+- Trade books: 5 × 8, 6 × 9 and 8 × 10 in, color or black and white inside, 24 to 480 pages, with a fold margin that grows with the page count.
 - Messages at the bottom show one at a time, and plain ones leave by themselves.

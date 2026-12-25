@@ -127,6 +127,8 @@ export const text = {
   endpaperColor: 'Endpaper color',
   sizeAndPaper: 'Size and paper',
   resize: 'Change size or paper',
+  inside: 'Inside pages',
+  insides: { color: 'Color', mono: 'Black and white' },
   resizeHelp: 'Photos, captions and their order stay.',
   size: 'Size',
   paper: 'Paper',

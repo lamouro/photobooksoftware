@@ -13,6 +13,9 @@ import type {
 import {
   allPages,
   coverGeometry,
+  insideMargin,
+  isLinked,
+  linkedBoxes,
   type Matrix,
   multiply,
   pageCountProblem,
@@ -208,7 +211,13 @@ function edgesOf(book: Book, { page, drawing }: Place, box: Box, isFlat = false)
     hasFacing && crosses
       ? { x: isRight ? -trim.width : 0, y: 0, width: 2 * trim.width, height: trim.height }
       : { x: 0, y: 0, ...trim }
-  const safe = shrink(cut, profile.safeMargin)
+  const whole = shrink(cut, profile.safeMargin)
+  const spareInside = crosses ? 0 : insideMargin(book) - profile.safeMargin
+  const safe = {
+    ...whole,
+    x: whole.x + (isRight ? spareInside : 0),
+    width: whole.width - spareInside,
+  }
   if (isFlat && hasFacing && !crosses) {
     const spare = safe.x - cut.x
     return {
@@ -347,7 +356,7 @@ function overflowFixes(book: Book, place: Place, fonts: Fonts, box: TextBox): Fi
     const commands = changeObject(page, box, { height })
     fixes.push({ name: fixNames.growBox, commands })
   }
-  if (!story) return fixes
+  if (!story || isLinked(book, story.id)) return fixes
   for (const share of textShares) {
     const smaller: Story = {
       ...story,
@@ -375,8 +384,12 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
   const found: Found[] = []
   const story = book.stories[box.storyId]
   const shown = item.paragraphs.flatMap(({ spans }) => spans).filter(({ text }) => text.trim())
-  if (!shown.length) return [{ check: 'CHK-11', message: messages.emptyText }]
-  if (sampleText.test(words(story))) found.push({ check: 'CHK-11', message: messages.sampleText })
+  if (!shown.length && !item.lines.some(({ picture }) => picture)) {
+    return isLinked(book, box.storyId) ? [] : [{ check: 'CHK-11', message: messages.emptyText }]
+  }
+  const isFirst = linkedBoxes(book, box.storyId)[0]?.box.id === box.id
+  if (isFirst && sampleText.test(words(story)))
+    found.push({ check: 'CHK-11', message: messages.sampleText })
   if (item.overflow) {
     const fixes = overflowFixes(book, place, fonts, box)
     found.push({ check: 'CHK-6', message: messages.overflow, level: 'stop', fixes })
@@ -440,7 +453,7 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
     const message = messages.missingCharacter(missing.join(', '))
     found.push({ ...note, key: `${box.id}:missing`, message })
   }
-  if (story && isFromAi(book, place.page, box, story)) {
+  if (isFirst && story && isFromAi(book, place.page, box, story)) {
     found.push({ check: 'CHK-16', message: messages.aiText, level: 'note' })
   }
   return found
@@ -472,6 +485,10 @@ function checkObject(input: CheckInput, place: Place, object: PageObject): Found
       if (seen && shareLosingColor(seen, printed) >= 0.25) {
         found.push({ check: 'CHK-14', message: messages.dullerPhoto })
       }
+    }
+    if (item.kind === 'photo' && object.kind === 'text') {
+      const key = `${object.id}:${item.photoId}`
+      found.push(...checkDensity(book, item, page).map((each) => ({ ...each, key })))
     }
     if (item.kind === 'text' && object.kind === 'text') {
       found.push(...checkText(input, place, item, object))

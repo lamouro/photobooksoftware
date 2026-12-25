@@ -1,3 +1,4 @@
+export { readArchive } from './archive.ts'
 export { analysePhotos, type AnalyseOptions } from './analyse.ts'
 export { shiftDate } from './dates.ts'
 export {

@@ -1,11 +1,21 @@
-import type { Book, BookSpec, CoverType, Paper, PrinterProfile, SizeId } from './book.ts'
+import type {
+  Book,
+  BookSpec,
+  CoverType,
+  Paper,
+  PhotoSizeId,
+  PrinterProfile,
+  SizeId,
+  TradeSizeId,
+} from './book.ts'
 import { newId } from './create.ts'
+import { isTrade } from './limits.ts'
 import { toPoints } from './units.ts'
 import { isProfile } from './valid.ts'
 
 type Size = { width: number; height: number }
-export type BookSize = {
-  id: SizeId
+export type BookSize<Id extends SizeId = SizeId> = {
+  id: Id
   name: string
   trim: Size
   board: Size | null
@@ -19,7 +29,9 @@ const inches = (width: number, height: number): Size => ({
 const hardCovers: CoverType[] = ['hardcover', 'dustjacket', 'layflat']
 const allCovers: CoverType[] = ['softcover', ...hardCovers]
 
-export const bookSizes: BookSize[] = [
+const tradeCovers: CoverType[] = ['softcover', 'hardcover', 'dustjacket']
+
+export const bookSizes: BookSize<PhotoSizeId>[] = [
   { id: '5x5', name: '5 × 5 in', trim: inches(5, 5), board: null, covers: ['softcover'] },
   { id: '7x7', name: '7 × 7 in', trim: inches(6.75, 6.63), board: inches(7, 7), covers: allCovers },
   {
@@ -52,10 +64,28 @@ export const bookSizes: BookSize[] = [
   },
 ]
 
-export const sizeOf = (id: SizeId): BookSize => bookSizes.find((size) => size.id === id)!
+const tradeSize = (id: TradeSizeId, width: number, height: number): BookSize<TradeSizeId> => ({
+  id,
+  name: `Trade ${width} by ${height} in`,
+  trim: inches(width, height),
+  board: inches(width + 0.25, height + 0.25),
+  covers: tradeCovers,
+})
 
-export const papersFor = (cover: CoverType): Paper[] =>
-  cover === 'layflat' ? ['layflat'] : ['standard', 'premium']
+export const tradeSizes: BookSize<TradeSizeId>[] = [
+  tradeSize('trade-5x8', 5, 8),
+  tradeSize('trade-6x9', 6, 9),
+  tradeSize('trade-8x10', 8, 10),
+]
+
+export const allSizes: BookSize[] = [...bookSizes, ...tradeSizes]
+
+export const sizeOf = (id: SizeId): BookSize => allSizes.find((size) => size.id === id)!
+
+export const papersFor = (cover: CoverType, size?: SizeId): Paper[] => {
+  if (size && isTrade(size)) return ['standard']
+  return cover === 'layflat' ? ['layflat'] : ['standard', 'premium']
+}
 
 const eighth = toPoints(0.125, 'in')
 const profile = (id: string, name: string, change: Partial<PrinterProfile>): PrinterProfile => ({
@@ -109,19 +139,21 @@ export function readProfile(text: string): PrinterProfile | null {
   }
 }
 
-export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile'>
+export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile' | 'inside'>
 
-export function makeSpec({ size, cover, paper, profile: chosen }: SpecChoices): BookSpec {
+export function makeSpec({ size, cover, paper, profile: chosen, inside }: SpecChoices): BookSpec {
   const { trim, covers, name } = sizeOf(size)
   if (!covers.includes(cover)) throw new Error(`A ${name} book has no ${cover} cover`)
-  if (!papersFor(cover).includes(paper)) throw new Error(`A ${cover} book has no ${paper} paper`)
-  return { size, trim, cover, paper, profile: chosen }
+  if (!papersFor(cover, size).includes(paper))
+    throw new Error(`A ${cover} book has no ${paper} paper`)
+  const isMono = isTrade(size) && inside === 'mono'
+  return { size, trim, cover, paper, profile: chosen, ...(isMono && { inside }) }
 }
 
 export function fitChoices<T extends Omit<SpecChoices, 'profile'>>(choices: T): T {
   const { covers } = sizeOf(choices.size)
   const cover = covers.includes(choices.cover) ? choices.cover : covers[0]!
-  const papers = papersFor(cover)
+  const papers = papersFor(cover, choices.size)
   const paper = papers.includes(choices.paper) ? choices.paper : papers[0]!
   return { ...choices, cover, paper }
 }
@@ -148,10 +180,18 @@ const boardAllowance: Record<CoverType, number> = {
   layflat: toPoints(0.2, 'in'),
 }
 
-export const spineEstimate = (
-  { cover, paper }: Pick<BookSpec, 'cover' | 'paper'>,
+const tradeSheet = toPoints(2 * 0.002252, 'in')
+const tradeBoards = toPoints(0.187, 'in')
+
+export function spineEstimate(
+  { cover, paper, size }: Pick<BookSpec, 'cover' | 'paper'> & Partial<Pick<BookSpec, 'size'>>,
   pages: number,
-): number => (pages * sheetThickness[paper]) / 2 + boardAllowance[cover]
+): number {
+  if (size && isTrade(size)) {
+    return (pages * tradeSheet) / 2 + (cover === 'softcover' ? 0 : tradeBoards)
+  }
+  return (pages * sheetThickness[paper]) / 2 + boardAllowance[cover]
+}
 
 export function coverMeasurements({ spec, pages }: Book): 'missing' | 'outOfDate' | 'current' {
   const { enteredFor, spineWidth, exportedCover } = spec.profile
