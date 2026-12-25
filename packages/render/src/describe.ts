@@ -1,0 +1,221 @@
+import type {
+  Background,
+  Book,
+  Border,
+  Box,
+  Page,
+  PageObject,
+  Paragraph,
+  PhotoFrame,
+  Shape,
+  Side,
+  TextBox,
+} from '@photobook/core'
+import { type FieldValues, type Fonts, layoutText, type TextFrame } from '@photobook/text'
+import { placePhoto } from './crop.ts'
+import {
+  bleedBox,
+  type DrawingItem,
+  type PageDrawing,
+  type ShapeItem,
+  type Sheet,
+} from './drawing.ts'
+import { captionFields, pageFields } from './fields.ts'
+import {
+  grow,
+  type Matrix,
+  move,
+  oval,
+  type Path,
+  placeBox,
+  rectangle,
+  rounded,
+} from './geometry.ts'
+import { patternItems } from './patterns.ts'
+
+const shadows = {
+  soft: { spread: 4, dx: 0, dy: 3 },
+  strong: { spread: 3, dx: 2, dy: 5 },
+}
+
+const plainLook = {
+  filter: 'none',
+  brightness: 0,
+  contrast: 0,
+  warmth: 0,
+  saturation: 0,
+  enhance: 0,
+} as const
+
+export const sideOf = (book: Book, page: Page): Side =>
+  book.pages.findIndex(({ id }) => id === page.id) % 2 === 0 ? 'right' : 'left'
+
+export function pageSheet(book: Book, page: Page): Sheet {
+  if (page.kind === 'cover') throw new Error('The cover needs its own measured sheet')
+  const { trim, profile } = book.spec
+  const { top, bottom, inside, outside } = profile.bleed
+  const [left, right] = sideOf(book, page) === 'right' ? [inside, outside] : [outside, inside]
+  return { trim, bleed: { top, right, bottom, left } }
+}
+
+function outline(object: PhotoFrame | Shape, by: number): Path {
+  const box = grow({ x: 0, y: 0, width: object.width, height: object.height }, by)
+  if (object.shape === 'oval') return oval(box)
+  if (object.kind === 'shape' || object.shape === 'rectangle') return rectangle(box)
+  const radius = (Math.min(object.width, object.height) * object.cornerRadius) / 100 + by
+  return rounded(box, Math.min(Math.max(0, radius), box.width / 2, box.height / 2))
+}
+
+function borderItems(
+  object: PhotoFrame | Shape,
+  border: Border | null,
+  matrix: Matrix,
+): ShapeItem[] {
+  if (!border?.width) return []
+  const { color, width, position } = border
+  const path = outline(object, position === 'inside' ? -width / 2 : width / 2)
+  return [
+    { kind: 'shape', objectId: object.id, matrix, path, fill: null, stroke: { color, width } },
+  ]
+}
+
+function photoItems(book: Book, frame: PhotoFrame): DrawingItem[] {
+  const matrix = placeBox(frame)
+  const placed = { objectId: frame.id, matrix }
+  const clip = outline(frame, 0)
+  const photo = frame.photoId === null ? undefined : book.photos[frame.photoId]
+  if (!photo) {
+    const box = { x: 0, y: 0, width: frame.width, height: frame.height }
+    const missingPhoto = frame.photoId !== null
+    return [{ ...placed, kind: 'emptyFrame', path: clip, box, missingPhoto, editorOnly: true }]
+  }
+  const items: DrawingItem[] = []
+  const { shadow, border, background, look, crop } = frame
+  if (shadow) {
+    const path = border?.position === 'outside' ? outline(frame, border.width) : clip
+    items.push({
+      ...placed,
+      kind: 'shadow',
+      path,
+      ...shadows[shadow.kind],
+      opacity: shadow.opacity,
+    })
+  }
+  if (background && crop.fit === 'whole') {
+    items.push({ ...placed, kind: 'shape', path: clip, fill: background, stroke: null })
+  }
+  const { picture } = placePhoto(photo, frame, crop)
+  items.push({ ...placed, kind: 'photo', photoId: photo.id, clip, picture, look, opacity: 1 })
+  return [...items, ...borderItems(frame, border, matrix)]
+}
+
+function textItems(book: Book, page: Page, box: TextBox, fonts: Fonts): DrawingItem[] {
+  const placed = { objectId: box.id, matrix: placeBox(box) }
+  const area: Box = { x: 0, y: 0, width: box.width, height: box.height }
+  const items: DrawingItem[] = []
+  if (box.background) {
+    items.push({
+      ...placed,
+      kind: 'shape',
+      path: rectangle(area),
+      fill: box.background,
+      stroke: null,
+    })
+  }
+  const story = book.stories[box.storyId]
+  if (!story) throw new Error(`There is no story ${box.storyId}`)
+  const { width, height, inset, columns, columnGap, verticalAlign } = box
+  const frame: TextFrame = { width, height, inset, columns, columnGap, verticalAlign }
+  const fields: FieldValues = { ...pageFields(book, page), ...captionFields(book, page, box) }
+  const layout = layoutText(story, book.styles, frame, fonts, fields)
+  items.push({ ...placed, kind: 'text', frame, ...layout })
+  if (layout.overflow) items.push({ ...placed, kind: 'overflow', box: area, editorOnly: true })
+  return items
+}
+
+function objectItems(book: Book, page: Page, object: PageObject, fonts: Fonts): DrawingItem[] {
+  if (object.kind === 'photo') return photoItems(book, object)
+  if (object.kind === 'text') return textItems(book, page, object, fonts)
+  const placed = { kind: 'shape' as const, objectId: object.id, matrix: placeBox(object) }
+  if (object.kind === 'shape') {
+    return [
+      { ...placed, path: outline(object, 0), fill: object.fill, stroke: null },
+      ...borderItems(object, object.border, placed.matrix),
+    ]
+  }
+  const path: Path = [
+    ['M', 0, object.height / 2],
+    ['L', object.width, object.height / 2],
+  ]
+  return [{ ...placed, path, fill: null, stroke: { color: object.color, width: object.thickness } }]
+}
+
+function backgroundItems(book: Book, background: Background | null, box: Box): DrawingItem[] {
+  if (!background) return []
+  if (background.kind === 'color') return patternItems('', [background.color], box)
+  if (background.kind === 'pattern') return patternItems(background.pattern, background.colors, box)
+  const photo = book.photos[background.photoId]
+  const placed = { objectId: null, matrix: move(box.x, box.y) }
+  const area = { ...box, x: 0, y: 0 }
+  const clip = rectangle(area)
+  if (!photo) {
+    return [
+      {
+        ...placed,
+        kind: 'emptyFrame',
+        path: clip,
+        box: area,
+        missingPhoto: true,
+        editorOnly: true,
+      },
+    ]
+  }
+  const { picture } = placePhoto(photo, box, background.crop)
+  const opacity = 1 - background.fade
+  return [{ ...placed, kind: 'photo', photoId: photo.id, clip, picture, look: plainLook, opacity }]
+}
+
+function pageNumberItems(book: Book, page: Page, trim: Sheet['trim'], fonts: Fonts): DrawingItem[] {
+  const { shown, position, edge, styleId } = book.pageNumbers
+  if (!shown || page.numberHidden || page.kind === 'cover') return []
+  const margin = book.spec.profile.safeMargin
+  const frame: TextFrame = {
+    width: trim.width - 2 * margin,
+    height: trim.height - 2 * margin,
+    inset: 0,
+    columns: 1,
+    columnGap: 0,
+    verticalAlign: edge,
+  }
+  const align = position === 'center' ? position : sideOf(book, page)
+  const paragraphs: Paragraph[] = [{ styleId, look: { align }, runs: [{ field: 'pageNumber' }] }]
+  const layout = layoutText(
+    { id: '', paragraphs },
+    book.styles,
+    frame,
+    fonts,
+    pageFields(book, page),
+  )
+  return [{ kind: 'text', objectId: null, matrix: move(margin, margin), frame, ...layout }]
+}
+
+export function describePage(
+  book: Book,
+  page: Page,
+  fonts: Fonts,
+  sheet: Sheet = pageSheet(book, page),
+): PageDrawing {
+  const { trim, bleed } = sheet
+  return {
+    pageId: page.id,
+    trim,
+    bleed,
+    items: [
+      ...backgroundItems(book, page.background ?? book.theme?.background ?? null, bleedBox(sheet)),
+      ...page.objects
+        .filter(({ hidden }) => !hidden)
+        .flatMap((object) => objectItems(book, page, object, fonts)),
+      ...pageNumberItems(book, page, trim, fonts),
+    ],
+  }
+}

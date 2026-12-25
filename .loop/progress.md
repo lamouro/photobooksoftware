@@ -30,6 +30,20 @@ Nothing has run on Windows yet. The GitHub Windows job is where that happens.
 ## Finished items
 
 T-03, T-04 and T-05 are built in M2 and wait for their audit. The kill test in the real app lost 214 ms at worst over 50 kills. It has not run on Windows yet.
+### M4, built and waiting for its audit: T-08 text engine, T-09 page description
+
+- `packages/text` breaks lines and places glyphs. `packages/render` turns a page into one flat list of drawing instructions. The canvas, the PDF and the Illustrator script draw that list and never break a line or work out a crop themselves.
+- A place in text is a paragraph and an offset. The offset counts characters of the stored runs, before capitals, and a field counts as one.
+- Lines that do not fit stay in `lines` with `fits: false`, and `overflow` says how much is missing. `lineSpacing` times the text size is the full line height. Space before is ignored at the top of a column.
+- An angle or a flip in `Crop` applies to what is seen: quarter turns, then flips, then the free angle. `placePhoto` keeps the crop point where the frame stays covered, and returns the point it used.
+- A line object runs along the middle of its box, from left to right.
+- Items with `editorOnly` are never exported. `printedItems` leaves them out.
+- The cover needs a `Sheet` with its trim and bleed, passed as the last argument of `describePage`.
+- Photo fields fill in only for the text box that a frame names in `captionId`.
+- `applyLook` covers the filters and four sliders, on screen and in print. It ignores `enhance`, which T-33 adds there.
+- `pagesPdf` is a plain RGB proof with transparency. T-10 extends it to PDF/X-3, using `shadowPicture` to flatten shadows.
+- Fonts are in `packages/text/fonts` and are copied to `renderer/fonts` in the app. The page window fetches them from `/fonts/`, which needed `connect-src 'self'` and fetch on the `app:` scheme.
+- `apps/desktop/tests/drawing.spec.ts` compares the canvas with the PDF inside the app. pdf.js draws the PDF from its embedded glyph outlines, so the result does not depend on the system's text smoothing.
 
 ## Shared shapes
 

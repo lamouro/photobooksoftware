@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { licenseProblems, lockedPackages, notices } from './notices.ts'
+import { fontsFolder, licenseProblems, lockedPackages, notices } from './notices.ts'
 import { privateDetails } from './private-details.ts'
 
 const quotesOthers = new Set(['THIRD-PARTY-NOTICES.md', 'apps/desktop/installer/nsis-license.txt'])
@@ -8,7 +8,10 @@ const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'
   encoding: 'utf8',
 })
   .split('\0')
-  .filter((path) => path && existsSync(path) && !quotesOthers.has(path))
+  .filter(
+    (path) =>
+      path && existsSync(path) && !quotesOthers.has(path) && !path.startsWith(`${fontsFolder}/`),
+  )
 
 const problems = [
   ...licenseProblems(lockedPackages()),

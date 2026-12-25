@@ -1,0 +1,12 @@
+{
+  "name": "@photobook/export",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@photobook/render": "*",
+    "@photobook/text": "*",
+    "pdfkit": "0.21.0"
+  }
+}

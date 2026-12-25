@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from 'node:fs'
+import { cpSync, rmSync, writeFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import react from '@vitejs/plugin-react'
 import { build, type InlineConfig } from 'vite'
@@ -46,6 +46,7 @@ export async function bundleApp(version: string): Promise<void> {
   await build(node('main', 'es', 'index.js'))
   await build(node('preload', 'cjs', 'index.cjs'))
   await build(renderer)
+  cpSync('packages/text/fonts', `${appFolder}/renderer/fonts`, { recursive: true })
   const manifest = {
     name: product.fileName.toLowerCase(),
     productName: product.name,

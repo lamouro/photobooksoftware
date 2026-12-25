@@ -7,5 +7,10 @@
     "@photobook/core": "*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@photobook/export": "*",
+    "@photobook/render": "*",
+    "@photobook/text": "*"
   }
 }
