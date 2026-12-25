@@ -66,6 +66,11 @@ function buildBook(book) {
     return path
   }
 
+  function clip(group, origin, outline) {
+    addPath(group, origin, outline).clipping = true
+    group.clipped = true
+  }
+
   function addShape(layer, origin, item) {
     var holder = item.outlines.length > 1 ? layer.groupItems.add() : layer
     for (var i = 0; i < item.outlines.length; i++) {
@@ -101,9 +106,7 @@ function buildBook(book) {
     var group = layer.groupItems.add()
     group.name = item.name
     var placed = place(group, origin, item)
-    var mask = addPath(group, origin, item.mask)
-    mask.clipping = true
-    group.clipped = true
+    clip(group, origin, item.mask)
     if (book.embed) placed.embed()
   }
 
@@ -238,8 +241,14 @@ function buildBook(book) {
       addGuide(layers.Guides, origin, page)
       for (var j = 0; j < page.items.length; j++) {
         var item = page.items[j]
+        var holder = layers[item.layer]
+        if (item.cut) holder = holder.groupItems.add()
         try {
-          builders[item.kind](layers[item.layer], origin, item)
+          try {
+            builders[item.kind](holder, origin, item)
+          } finally {
+            if (item.cut) clip(holder, origin, item.cut)
+          }
         } catch (error) {
           problems.push(page.name + ': ' + error.message)
         }

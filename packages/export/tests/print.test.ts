@@ -272,6 +272,8 @@ test('crop marks sit outside the bleed and only when asked for', async () => {
   expect(bleed).toEqual([27, 27, 536, 465])
   expect(trim).toEqual([27, 36, 527, 456])
   expect(strokes).toEqual(['0 0 0 1 K'])
+  const bookPrinter = withProfile(book, { cropMarks: true, bookPrinter: true })
+  expect(pageOf(await printed(bookPrinter)).strokes).toEqual([])
 })
 
 test('the printer’s own color profile can be loaded, and anything else is refused', async () => {

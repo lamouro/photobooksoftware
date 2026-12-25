@@ -36,6 +36,7 @@ import type {
   Theme,
 } from './book.ts'
 import type { Change } from './change.ts'
+import { points } from './units.ts'
 import {
   either,
   type Guard,
@@ -85,44 +86,44 @@ const isBackground: Guard<Background> = either(
   ),
 )
 
-const size = isShape({ width: length, height: length })
-const isEdges: Guard<Edges> = isShape({
-  top: length,
-  bottom: length,
-  outside: length,
-  inside: length,
-})
+export const measureLimits = { page: 20 * points.in, cover: 60 * points.in, part: 10 * points.in }
+const pageSide = isNumber(0, measureLimits.page)
+const coverSide = isNumber(0, measureLimits.cover)
+const part = isNumber(0, measureLimits.part)
+const pageSize = isShape({ width: pageSide, height: pageSide })
+const isEdges: Guard<Edges> = isShape({ top: part, bottom: part, outside: part, inside: part })
 const isPaper = isOneOf('standard', 'premium', 'layflat')
 
 const isSize = isOneOf('5x5', '7x7', '8x10', '10x8', '12x12', '13x11')
 const isCover = isOneOf('softcover', 'hardcover', 'dustjacket', 'layflat')
 
-export const isProfile: Guard<PrinterProfile> = isShape(
-  {
-    id: isId,
-    name,
-    exportedPage: orNull(size),
-    bleed: isEdges,
-    safeMargin: length,
-    hardcoverSafeMargin: length,
-    exportedCover: orNull(size),
-    spineWidth: orNull(length),
-    flapWidth: orNull(length),
-    hingeWidth: orNull(length),
-    coverWrap: orNull(length),
-    enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
-    color: isOneOf('cmyk', 'rgb'),
-    pageFileLimit: length,
-    coverFileLimit: length,
-    spreads: isFlag,
-    cropMarks: isFlag,
-  },
-  { measuredFor: isShape({ size: isSize, cover: isCover }) },
-)
+const profile = {
+  id: isId,
+  name,
+  exportedPage: orNull(pageSize),
+  bleed: isEdges,
+  safeMargin: length,
+  hardcoverSafeMargin: length,
+  exportedCover: orNull(isShape({ width: coverSide, height: coverSide })),
+  spineWidth: orNull(part),
+  flapWidth: orNull(part),
+  hingeWidth: orNull(part),
+  coverWrap: orNull(part),
+  enteredFor: orNull(isShape({ pages: isWhole(0), paper: isPaper })),
+  color: isOneOf('cmyk', 'rgb'),
+  pageFileLimit: length,
+  coverFileLimit: length,
+  spreads: isFlag,
+  cropMarks: isFlag,
+}
+export const isProfile: Guard<PrinterProfile> = isShape(profile, {
+  bookPrinter: isFlag,
+  measuredFor: isShape({ size: isSize, cover: isCover }),
+})
 
 export const isSpec: Guard<BookSpec> = isShape({
   size: isSize,
-  trim: size,
+  trim: pageSize,
   cover: isCover,
   paper: isPaper,
   profile: isProfile,

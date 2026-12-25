@@ -47,6 +47,7 @@ export {
   type CoverGeometry,
   coverGeometry,
   coverSheet,
+  isCoverReady,
   panelAt,
   type PanelName,
   printedCoverSheet,
@@ -86,6 +87,7 @@ export {
   isText,
   isWhole,
   orNull,
+  shorten,
 } from './guards.ts'
 export {
   addObject,
@@ -163,7 +165,10 @@ export {
   duplicateProfile,
   exportedPage,
   fitChoices,
+  hasCropMarks,
   includedProfiles,
+  isBookPrinter,
+  isMeasuredFor,
   makeSpec,
   profileFor,
   papersFor,
@@ -203,7 +208,7 @@ export {
   facingPages,
 } from './spread.ts'
 export { fromPoints, points, toPoints, type Unit } from './units.ts'
-export { isBook, isChange, isCustomLayout, isSpec, isTheme } from './valid.ts'
+export { isBook, isChange, isCustomLayout, isSpec, isTheme, measureLimits } from './valid.ts'
 export {
   crisp,
   fitView,

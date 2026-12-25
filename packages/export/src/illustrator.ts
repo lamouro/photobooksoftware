@@ -1,12 +1,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  bleedBox,
   type Book,
+  type Box,
+  identity,
   type Page,
   type Matrix,
   multiply,
   pageSheet,
   printedCoverSheet,
+  shorten,
 } from '@photobook/core'
 import {
   describePage,
@@ -14,7 +18,9 @@ import {
   type Path,
   type PhotoItem,
   type PrintedItem,
+  overlap,
   printedItems,
+  rectangle,
   shadowPicture,
   type ShadowItem,
   type TextItem,
@@ -23,6 +29,7 @@ import { type FontFace, type Fonts, shifts, textSize } from '@photobook/text'
 import sharp from 'sharp'
 import { apply, bounds } from '@photobook/render'
 import type { Ink } from './inks.ts'
+import { cutOutline, type Outline, type Point } from './cut.ts'
 import { colorsOf } from './leaves.ts'
 import { type Picture, preparePicture } from './pictures.ts'
 import { pagesIn } from './leaves.ts'
@@ -30,9 +37,6 @@ import type { PageRange } from './messages.ts'
 import type { Output } from './raster.ts'
 import { scriptData } from './script-data.ts'
 
-type Point = [x: number, y: number]
-type Anchor = [...Point, ...Point, ...Point]
-type Outline = { points: Anchor[]; closed: boolean }
 type Placement = {
   link: string
   name: string
@@ -70,7 +74,7 @@ type BuiltPage = {
   width: number
   height: number
   safeMargin: number
-  items: (Built & { layer: 'Background' | 'Photos' | 'Text' })[]
+  items: (Built & { layer: 'Background' | 'Photos' | 'Text'; cut?: Outline })[]
 }
 type BuiltFile = { name: string; bleed: number; pages: BuiltPage[] }
 
@@ -134,12 +138,11 @@ class Links {
   }
 
   #next(name: string, extension: string): string {
-    const clean = name
+    const words = name
       .replace(/\.[^.]*$/, '')
       .replaceAll(/[^\p{L}\p{N} _-]+/gu, ' ')
       .trim()
-      .slice(0, 60)
-      .trim()
+    const clean = shorten(words, 60).trim()
     const number = String(this.#known.size + 1).padStart(4, '0')
     return `photos/${[number, clean].filter(Boolean).join(' ')}.${extension}`
   }
@@ -271,33 +274,60 @@ function textOf(item: TextItem, { inks, fonts }: Output): BuiltText | null {
   }
 }
 
+function cutAt(box: Box, area: Box): { cut?: Outline } | null {
+  if (!overlap(box, area)) return null
+  const reach = Math.max(
+    area.x - box.x,
+    area.y - box.y,
+    box.x + box.width - area.x - area.width,
+    box.y + box.height - area.y - area.height,
+  )
+  const [cut] = reach > 0.01 ? outlinesOf(rectangle(area), identity) : []
+  return cut ? { cut } : {}
+}
+
 async function buildItem(
   item: PrintedItem,
+  area: Box,
   output: Output,
   links: Links,
 ): Promise<BuiltPage['items']> {
   const layer = item.objectId === null ? 'Background' : 'Photos'
   switch (item.kind) {
     case 'text': {
-      const text = textOf(item, output)
-      return text ? [{ kind: 'text', layer: 'Text', ...text }] : []
+      const { width, height } = item.frame
+      const cut = cutAt(bounds(rectangle({ x: 0, y: 0, width, height }), item.matrix), area)
+      const text = cut && textOf(item, output)
+      return text ? [{ kind: 'text', layer: 'Text', ...cut, ...text }] : []
     }
-    case 'shadow':
-      return [{ kind: 'shadow', layer, ...(await links.shadow(item)) }]
+    case 'shadow': {
+      const placed = await links.shadow(item)
+      const { center, width, height } = placed
+      const box = { x: center[0] - width / 2, y: center[1] - height / 2, width, height }
+      const cut = cutAt(box, area)
+      return cut ? [{ kind: 'shadow', layer, ...cut, ...placed }] : []
+    }
     case 'photo': {
-      const [mask] = outlinesOf(item.clip, item.matrix)
+      const [frame] = outlinesOf(item.clip, item.matrix)
+      const mask = frame && cutOutline(frame, area)
       return mask ? [{ kind: 'photo', layer, mask, ...(await links.photo(item)) }] : []
     }
     default: {
       const { path, matrix, fill, stroke } = item
+      const { x, y, width, height } = bounds(path, matrix)
+      const line = stroke?.width ?? 0
+      const outer = { x: x - line, y: y - line, width: width + 2 * line, height: height + 2 * line }
+      const cut = cutAt(outer, area)
+      if (!cut) return []
       return [
         {
           kind: 'shape',
           layer: item.inText ? 'Text' : layer,
+          ...cut,
           outlines: outlinesOf(path, matrix),
           fill: fill && output.inks.area(fill, bounds(path, matrix)),
           stroke: stroke && output.inks.line(stroke.color),
-          strokeWidth: stroke?.width ?? 0,
+          strokeWidth: line,
         },
       ]
     }
@@ -313,7 +343,10 @@ async function buildPage(
 ): Promise<BuiltPage> {
   await output.inks.learn(colorsOf([drawing]))
   const items: BuiltPage['items'] = []
-  for (const item of printedItems(drawing)) items.push(...(await buildItem(item, output, links)))
+  const area = bleedBox(drawing)
+  for (const item of printedItems(drawing)) {
+    items.push(...(await buildItem(item, area, output, links)))
+  }
   return { name, ...drawing.trim, safeMargin, items }
 }
 

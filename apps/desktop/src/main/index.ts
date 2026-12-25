@@ -96,10 +96,11 @@ function start(): void {
   answerEditing(library, installedFonts)
   const profileFile = join(data, 'print-profile.icc')
   answerSettings(settings, log, { booksFolder, profileFile })
-  answerExports(library, installedFonts, () => {
+  const ownProfile = () => {
     const name = settings.current.colorProfile
     return name === null ? null : { bytes: readFileSync(profileFile), name }
-  })
+  }
+  answerExports(library, ownProfile, installedFonts)
   answerAi(library, log, {
     folder: join(data, 'AI'),
     isOffline: () => settings.current.offline,

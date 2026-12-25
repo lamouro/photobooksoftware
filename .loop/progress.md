@@ -79,7 +79,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 
 ### Cover
 
-- `coverGeometry(book)` gives the sheet, the panels, their safe areas, the hinge, the barcode and `measurements`: `entered`, `estimate`, `outOfDate` or `impossible`. `coverSheet(book)` is its sheet, for the last argument of `describePage`. `printedCoverSheet(book)` is for export: nothing without an entered cover size, and it throws when the sizes cannot be right.
+- `coverGeometry(book)` gives the sheet, the panels, their safe areas, the hinge, the barcode and `measurements`: `entered`, `estimate`, `outOfDate` or `impossible`. `coverSheet(book)` is its sheet, for the last argument of `describePage`. `printedCoverSheet(book)` is for export: nothing without an entered cover size or when it is out of date, and it throws when the sizes cannot be right. `isCoverReady(book)` says whether a cover can be printed at all.
 - `profileFor` in core empties the numbers entered for another size or cover type. `PrinterProfile.measuredFor` says what a saved profile was measured for.
 - An entered cover size always keeps its exact total. Without a spine width, the estimate is used for the spine and the panels take the rest.
 - Board, flap, hinge and wrap sizes are estimates when the profile has no value.
@@ -107,7 +107,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Saving stores the original of every placed photo. `originalsMissing()` lists what could not be found. An original that is no longer placed goes after 30 days, only if its source file is still there.
 - Work that takes time on an open book goes through `library.using(id, work)`. A window that closes meanwhile lets go of the book, and it is closed when the work ends. A person who opens it meanwhile takes it over.
 - Photo paths enter a book only through the main process. An import, a relink and a paste call `session.allowPaths`, and `withoutStrangePaths` empties any other path in a change from a page.
-- `main/places.ts` keeps the network folders this person has added or chosen photos from, in `network-places.json` in the data folder. Read a source file only through `session.readSource`, or after `session.mayReach(path)`: any other network or device path in a book is never contacted and is listed as `unchecked`.
+- `main/places.ts` keeps the network folders this person has added or chosen photos from, in `network-places.json` in the data folder. The one rule is `sourcePathOf(photo, session.knowsPlace)` in `main/books/copy.ts`, which `readSource`, opening, saving, copies, sources and exports all use: any other network or device path in a book is never contacted and is listed as `unchecked`.
 - After `window.books.compact`, `BookWindow` starts a new editor, because undo could ask for photos that are gone.
 
 ## Photos (packages/photos)
@@ -158,7 +158,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - Export stops while a warning has `blocks: 'print'`. A new book with estimated sizes is blocked until the printer's numbers are entered. `blocks: 'cover'` only leaves the cover out.
 - The main process exports the saved book, so every export goes through `beforeExport`, which is `editor.flush`.
 - `useRun` holds the window with `holdWindow` while files are made. `BookWindow` asks `isHeld()` before it lets the window close.
-- `window.exporting` is typed in `src/shared/exports.ts`. `answerExports(library, ownProfile)` answers it, and `ownProfile` gives the color profile from Settings or null.
+- `window.exporting` is typed in `src/shared/exports.ts`. `answerExports(library, ownProfile, fonts)` answers it, and `ownProfile` gives the color profile from Settings or null.
 - `acceptCaptions` and `placeIntro` fill `aiTexts` with the text as it was suggested, under a photo or story ID. CHK-16 uses it to find an AI text that nobody changed. A suggestion that was typed over before accepting is not recorded.
 
 ## Google Photos (M8)
@@ -253,6 +253,7 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 
 ## Tests and tools
 
+- `.loop/repros/M9-audit-1/stale-spine.spec.ts` cannot pass as written: it clicks the crop marks switch, which book printers no longer have. `new-book.spec.ts` covers the finding with another printer profile.
 - App tests share `apps/desktop/tests/app.ts`. Start the app with its `start`. Never call `app.evaluate` before the first window has loaded: it can leave that window blank. `capture(page, name)` puts pictures in `dist/screens`, and `layouts.spec.ts` draws every layout, cover and theme there.
 - The editor tests run in `tests/editor/harness.html`, and the check, preview and export tests in `tests/check/harness.html`. Neither is shipped. `desk.ts` opens a real book file in it.
 - Vitest files with heavy tests set `testTimeout` to 60 seconds or more, because GitHub's Windows machines are up to five times slower. Speed targets take the best of several tries.

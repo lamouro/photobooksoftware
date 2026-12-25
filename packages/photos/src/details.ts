@@ -1,4 +1,4 @@
-import type { Photo } from '@photobook/core'
+import { type Photo, shorten } from '@photobook/core'
 import { parse, sidecar } from 'exifr/dist/full.esm.mjs'
 import sharp, { type Metadata } from 'sharp'
 import { dateInPhoto } from './dates.ts'
@@ -61,10 +61,10 @@ const withoutCodes = (text: string) =>
 export async function details(source: Source): Promise<Details> {
   const found: Record<string, unknown> = Object.assign({}, ...(await tags(source)))
   const rating = Number(found.Rating)
-  const camera = cameraName(found.Make, found.Model).slice(0, 200)
+  const camera = shorten(cameraName(found.Make, found.Model), 200)
   const keywords = [found.subject ?? found.Keywords]
     .flat()
-    .map((tag) => withoutCodes(words(tag)).slice(0, 200))
+    .map((tag) => shorten(withoutCodes(words(tag)), 200))
     .filter(Boolean)
     .slice(0, mostTags)
   return {

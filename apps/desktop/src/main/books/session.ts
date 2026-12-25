@@ -12,18 +12,10 @@ import {
   type Photo,
   type SaveReply,
 } from '@photobook/core'
-import { isLocal } from '../places.ts'
 import type { Backup, MovedReply, NotOpened, OpenedBook, Viewing } from '../../shared/books.ts'
 import { BackupFolder, newestFirst, outdated, pack, timeAfter, unpack } from './backups.ts'
 import { BookFile, NewerBook, NotABook, photosNeeded } from './book-file.ts'
-import {
-  copyStored,
-  hasSource,
-  readSource,
-  storeOriginal,
-  type Watched,
-  writeCopy,
-} from './copy.ts'
+import { copyStored, readSource, storeOriginal, type Watched, writeCopy } from './copy.ts'
 import { type Lock, takeLock } from './lock.ts'
 import { fileNameFor, freePath, nameOf } from './paths.ts'
 import type { PhotoKey, PhotoStore } from './photo-store.ts'
@@ -152,12 +144,8 @@ export class BookSession {
     return { ...change, photos: Object.fromEntries(photos) as Change['photos'] }
   }
 
-  mayReach(path: string): boolean {
-    return isLocal(path) || this.shelf.knowsPlace(path)
-  }
-
-  async readSource(photo: Photo): Promise<Uint8Array | undefined> {
-    return photo.sourcePath && this.mayReach(photo.sourcePath) ? readSource(photo) : undefined
+  get knowsPlace(): Shelf['knowsPlace'] {
+    return this.shelf.knowsPlace
   }
 
   private prepare(): void {
@@ -219,7 +207,8 @@ export class BookSession {
       const photo = Object.values(this.book.photos).find(
         ({ fingerprint }) => fingerprint === key.fingerprint,
       )
-      const isOnlyCopy = key.kind === 'original' && photo && !(await hasSource(photo))
+      const isOnlyCopy =
+        key.kind === 'original' && photo && !(await readSource(photo, this.knowsPlace))
       if (this.isClosed) return kept
       if (isOnlyCopy) kept += 1
       else if (!isNeeded(key)) this.photos.forget(key)
@@ -352,12 +341,7 @@ export class BookSession {
 
   async storeOriginal(photoId: Id): Promise<boolean> {
     const photo = this.book.photos[photoId]
-    if (!photo) return false
-    return storeOriginal(
-      () => this.photos,
-      photo,
-      () => this.readSource(photo),
-    )
+    return photo ? storeOriginal(() => this.photos, photo, this.knowsPlace) : false
   }
 
   storeOriginals(tryAgain = false): Promise<void> {

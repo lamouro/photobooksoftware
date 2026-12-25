@@ -5,6 +5,7 @@ import {
   blankPage,
   type Book,
   type BookSpec,
+  coverGeometry,
   createBook,
   type Page,
   type Photo,
@@ -556,4 +557,43 @@ test('a layflat photo may have a face at the fold, but text may not touch it', (
   expect(check(layflat(withObject(clean, 2, 'text2', { x: 10 })))).toMatchObject([
     { check: 'CHK-9' },
   ])
+})
+
+test('words and faces on the spine are measured against the spine', () => {
+  const wide = withProfile(clean, { spineWidth: 36, exportedCover: { width: 1206, height: 738 } })
+  const { panels, safe } = coverGeometry(wide)
+  const { x, width } = panels.spine
+  const messagesAt = (left: number) => {
+    const title = text('title', {
+      storyId: 'story-text0',
+      x: left + 12 - 200,
+      y: 300,
+      width: 400,
+      height: 24,
+      angle: 90,
+      verticalAlign: 'middle',
+    })
+    const book = { ...wide, cover: { ...wide.cover, objects: [title] } }
+    return check(book).flatMap(({ objectId, message }) => (objectId === 'title' ? [message] : []))
+  }
+  const middle = x + width / 2 - 12
+  expect(safe.spine.width).toBeGreaterThan(20)
+  expect(messagesAt(middle)).toEqual([])
+  expect(messagesAt(middle - 11)).toEqual(['This text runs into the fold.'])
+  expect(messagesAt(middle + 11)).toEqual(['This text runs into the fold.'])
+  expect(messagesAt(x + width + 6)).toEqual(['This text runs into the fold.'])
+
+  const faceAt = (at: number) => {
+    const face = { x: at / 1000, y: 0.5, width: 0.012, height: 0.03 }
+    const analysis = { sharpness: 1, brightness: 0.5, lookalike: '', faces: [face] }
+    const whole = frame('sky', 'photo0', { x: panels.back.x, y: 0, width: 1000, height: 750 })
+    return check({
+      ...wide,
+      photos: { ...wide.photos, photo0: { ...photo('photo0'), analysis } },
+      cover: { ...wide.cover, objects: [whole] },
+    }).filter(({ check: id, objectId }) => id === 'CHK-9' && objectId === 'sky').length
+  }
+  expect(faceAt(x + width / 2 - 6)).toBe(0)
+  expect(faceAt(x - 6)).toBe(1)
+  expect(faceAt(x + width + 4)).toBe(1)
 })

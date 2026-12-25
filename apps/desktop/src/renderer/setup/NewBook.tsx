@@ -278,7 +278,7 @@ export function NewBook({ units, onBack, onCreated }: Props) {
           units={units}
           onClose={() => setMeasuring(false)}
           onSave={(next) => {
-            keepProfile({ ...next, measuredFor: { size, cover } })
+            keepProfile(next)
             setMeasuring(false)
           }}
         />

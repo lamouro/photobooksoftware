@@ -9,27 +9,31 @@ import { fingerprintOf, type PhotoKey, type PhotoStore } from './photo-store.ts'
 import { isLocal } from '../places.ts'
 import { attempt } from './sqlite.ts'
 
-export async function readSource({
-  sourcePath,
-  fingerprint,
-}: Photo): Promise<Uint8Array | undefined> {
+type KnowsPlace = (path: string) => boolean
+
+export const sourcePathOf = (
+  { sourcePath }: Photo,
+  knowsPlace: KnowsPlace = () => false,
+): string | null =>
+  sourcePath && (isLocal(sourcePath) || knowsPlace(sourcePath)) ? sourcePath : null
+
+export async function readSource(
+  photo: Photo,
+  knowsPlace?: KnowsPlace,
+): Promise<Uint8Array | undefined> {
+  const sourcePath = sourcePathOf(photo, knowsPlace)
   if (!sourcePath) return undefined
   const original = await readFile(sourcePath).catch(() => undefined)
-  return original && fingerprintOf(original) === fingerprint ? original : undefined
+  return original && fingerprintOf(original) === photo.fingerprint ? original : undefined
 }
-
-const isNearby = ({ sourcePath }: Photo) => sourcePath !== null && isLocal(sourcePath)
-
-export const hasSource = async (photo: Photo): Promise<boolean> =>
-  isNearby(photo) && (await readSource(photo)) !== undefined
 
 export async function storeOriginal(
   photos: () => PhotoStore,
   photo: Photo,
-  read = () => readSource(photo),
+  knowsPlace: KnowsPlace,
 ): Promise<boolean> {
   if (photos().read(photo.fingerprint, 'original')) return true
-  const original = await read()
+  const original = await readSource(photo, knowsPlace)
   if (original) photos().put(photo.fingerprint, { original })
   return original !== undefined
 }
@@ -50,7 +54,7 @@ async function copyPhotos(
   source: BookFile | undefined,
   target: BookFile,
   book: Book,
-  { signal, onProgress }: Watched,
+  { signal, onProgress, knowsPlace }: Watched & { knowsPlace: KnowsPlace },
 ) {
   const needed = photosNeeded(book)
   const stored = attempt(() => source?.photos.keys()) ?? []
@@ -72,7 +76,7 @@ async function copyPhotos(
     const { fingerprint, name } = photo
     const isFound = needed.has(`${fingerprint}/original`)
       ? target.photos.has(fingerprint, 'original') ||
-        (isNearby(photo) && (await storeOriginal(() => target.photos, photo)))
+        (await storeOriginal(() => target.photos, photo, knowsPlace))
       : target.photos.has(fingerprint, 'thumbnail') || target.photos.has(fingerprint, 'preview')
     if (!isFound) lost.add(name)
   }
@@ -90,7 +94,7 @@ export async function writeCopy(
   source: BookFile | undefined,
   book: Book,
   path: string,
-  { format, version }: { format: number; version: string },
+  { format, version, knowsPlace }: { format: number; version: string; knowsPlace: KnowsPlace },
   watched: Watched = {},
 ): Promise<string[]> {
   const lock = takeLock(path)
@@ -103,7 +107,7 @@ export async function writeCopy(
     const newest = Math.max(0, ...backups.map((backup) => backup.changedAt))
     const changedAt = newest > Date.parse(book.changedAt) ? timeAfter(newest) : book.changedAt
     target = BookFile.create(partial, { ...book, id: newId(), changedAt }, format, version)
-    const lost = await copyPhotos(source, target, book, watched)
+    const lost = await copyPhotos(source, target, book, { ...watched, knowsPlace })
     copyBackups(source, target)
     target.close()
     const handle = openSync(partial, 'r+')

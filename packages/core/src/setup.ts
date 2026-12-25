@@ -57,6 +57,7 @@ export const sizeOf = (id: SizeId): BookSize => bookSizes.find((size) => size.id
 export const papersFor = (cover: CoverType): Paper[] =>
   cover === 'layflat' ? ['layflat'] : ['standard', 'premium']
 
+const blurbStyle = 'blurb-style'
 const eighth = toPoints(0.125, 'in')
 const profile = (id: string, name: string, change: Partial<PrinterProfile>): PrinterProfile => ({
   id,
@@ -80,7 +81,7 @@ const profile = (id: string, name: string, change: Partial<PrinterProfile>): Pri
 })
 
 export const includedProfiles: PrinterProfile[] = [
-  profile('blurb-style', 'Blurb-style photo book', {}),
+  profile(blurbStyle, 'Blurb-style photo book', { bookPrinter: true }),
   profile('generic', 'Generic print shop', {
     bleed: { top: eighth, bottom: eighth, outside: eighth, inside: eighth },
   }),
@@ -90,6 +91,12 @@ export const includedProfiles: PrinterProfile[] = [
   }),
   profile('custom', 'Custom', {}),
 ]
+
+export const isBookPrinter = ({ id, bookPrinter = false }: PrinterProfile): boolean =>
+  bookPrinter || id === blurbStyle
+
+export const hasCropMarks = (from: PrinterProfile): boolean =>
+  from.cropMarks && !isBookPrinter(from)
 
 export const duplicateProfile = (from: PrinterProfile): PrinterProfile => ({
   ...from,
@@ -113,15 +120,18 @@ export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile'>
 
 type Measured = NonNullable<PrinterProfile['measuredFor']>
 
+const isSameBook = (from: Measured | undefined, { size, cover }: Measured): boolean =>
+  !from || (from.size === size && from.cover === cover)
+
 export function profileFor(
   chosen: PrinterProfile,
   { size, cover }: Measured,
   from: Measured | undefined = chosen.measuredFor,
 ): PrinterProfile {
-  if (!from || (from.size === size && from.cover === cover)) return chosen
+  if (isSameBook(from, { size, cover })) return chosen
   return {
     ...chosen,
-    ...(from.size !== size && { exportedPage: null }),
+    ...(from?.size !== size && { exportedPage: null }),
     exportedCover: null,
     spineWidth: null,
     enteredFor: null,
@@ -171,12 +181,16 @@ export const spineEstimate = (
   pages: number,
 ): number => (pages * sheetThickness[paper]) / 2 + boardAllowance[cover]
 
+export function isMeasuredFor(spec: BookSpec, pages: number): boolean {
+  const { enteredFor, measuredFor } = spec.profile
+  const isSameBlock = enteredFor?.pages === pages && enteredFor.paper === spec.paper
+  return isSameBook(measuredFor, spec) && (!enteredFor || isSameBlock)
+}
+
 export function coverMeasurements({ spec, pages }: Book): 'missing' | 'outOfDate' | 'current' {
   const { enteredFor, spineWidth, exportedCover } = spec.profile
   if (!enteredFor || spineWidth === null || !exportedCover) return 'missing'
-  return enteredFor.pages === pages.length && enteredFor.paper === spec.paper
-    ? 'current'
-    : 'outOfDate'
+  return isMeasuredFor(spec, pages.length) ? 'current' : 'outOfDate'
 }
 
 export const coverParts: Record<CoverType, ('flapWidth' | 'hingeWidth' | 'coverWrap')[]> = {

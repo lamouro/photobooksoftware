@@ -10,13 +10,27 @@ export function periodText({ from, to }: { from: string | null; to: string | nul
   return [...new Set(ends)].join(' to ')
 }
 
-const wordsOf = (text: string): string[] =>
+const phrasesOf = (text: string): string[][] =>
   text
     .normalize('NFC')
     .toLowerCase()
-    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+    .split(/[^\p{L}\p{M}\p{N}\s'’-]+/u)
+    .map((phrase) => phrase.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
+
+const isNumber = (word: string) => /\p{N}/u.test(word)
+const nameIn = (words: string[]) =>
+  ` ${words
+    .filter((word) => !isNumber(word))
+    .map((word) => `${word} `)
+    .join('')}`
 
 export function isKnown(mention: string, facts: string[]): boolean {
-  const known = new Set(facts.flatMap(wordsOf))
-  return wordsOf(mention).every((word) => known.has(word))
+  const known = facts.flatMap(phrasesOf)
+  const names = known.map(nameIn)
+  const numbers = new Set(known.flat().filter(isNumber))
+  return phrasesOf(mention).every(
+    (words) =>
+      words.every((word) => !isNumber(word) || numbers.has(word)) &&
+      names.some((name) => name.includes(nameIn(words))),
+  )
 }

@@ -4,6 +4,9 @@ import {
   coverParts,
   type Edges,
   exportedPage,
+  isBookPrinter,
+  isMeasuredFor,
+  measureLimits,
   type PrinterProfile,
   spineEstimate,
   writeMeasure,
@@ -44,8 +47,8 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
   const estimated = exportedPage({ ...spec, profile: { ...profile, exportedPage: null } })
   const guess = (length: number) => text.estimates(writeMeasure(length, units))
   const { enteredFor } = spec.profile
-  const isOutOfDate =
-    enteredFor !== null && (enteredFor.pages !== pages || enteredFor.paper !== spec.paper)
+  const isOutOfDate = !isMeasuredFor(spec, pages)
+  const [isConfirmed, setConfirmed] = useState(false)
 
   const optional = (
     key: 'spineWidth' | 'flapWidth' | 'hingeWidth' | 'coverWrap',
@@ -56,6 +59,7 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
       label={text.fields[key]}
       unit={units}
       least={0}
+      most={measureLimits.part}
       value={profile[key]}
       empty={empty}
       onChange={(length) => set({ [key]: length })}
@@ -74,6 +78,7 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
   const side = (
     pair: Pair,
     setPair: (pair: Pair) => void,
+    most: number,
     key: keyof Pair,
     label: string,
     empty: string,
@@ -82,6 +87,7 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
       label={label}
       unit={units}
       least={1}
+      most={most}
       value={pair[key]}
       empty={empty}
       onChange={(length) => setPair({ ...pair, [key]: length })}
@@ -101,13 +107,20 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
   )
 
   function save() {
-    const isMeasured = whole(cover) !== null || profile.spineWidth !== null
+    const exportedCover = whole(cover)
+    const isMeasured = exportedCover !== null || profile.spineWidth !== null
+    const isChanged =
+      exportedCover?.width !== spec.profile.exportedCover?.width ||
+      exportedCover?.height !== spec.profile.exportedCover?.height ||
+      profile.spineWidth !== spec.profile.spineWidth
+    const isCurrent = !isOutOfDate || isChanged || isConfirmed
     onSave({
       ...profile,
       name: profile.name.trim() || spec.profile.name,
       exportedPage: whole(page),
-      exportedCover: whole(cover),
-      enteredFor: isMeasured ? { pages, paper: spec.paper } : null,
+      exportedCover,
+      enteredFor: !isMeasured ? null : isCurrent ? { pages, paper: spec.paper } : enteredFor,
+      ...(isCurrent && { measuredFor: { size: spec.size, cover: spec.cover } }),
     })
   }
 
@@ -144,11 +157,46 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
             : text.enteredFor(enteredFor.pages, text.papers[enteredFor.paper])
           : text.estimateWarning}
       </p>
+      {isOutOfDate && (
+        <Switch
+          label={text.confirm(pages, text.papers[spec.paper])}
+          checked={isConfirmed}
+          onChange={setConfirmed}
+        />
+      )}
       <div className="printer-fields">
-        {side(page, setPage, 'width', text.fields.pageWidth, guess(estimated.width))}
-        {side(page, setPage, 'height', text.fields.pageHeight, guess(estimated.height))}
-        {side(cover, setCover, 'width', text.fields.coverWidth, text.notEntered)}
-        {side(cover, setCover, 'height', text.fields.coverHeight, text.notEntered)}
+        {side(
+          page,
+          setPage,
+          measureLimits.page,
+          'width',
+          text.fields.pageWidth,
+          guess(estimated.width),
+        )}
+        {side(
+          page,
+          setPage,
+          measureLimits.page,
+          'height',
+          text.fields.pageHeight,
+          guess(estimated.height),
+        )}
+        {side(
+          cover,
+          setCover,
+          measureLimits.cover,
+          'width',
+          text.fields.coverWidth,
+          text.notEntered,
+        )}
+        {side(
+          cover,
+          setCover,
+          measureLimits.cover,
+          'height',
+          text.fields.coverHeight,
+          text.notEntered,
+        )}
         {optional('spineWidth', guess(spineEstimate(spec, pages)))}
         {coverParts[spec.cover].map((key) => optional(key))}
         {edges.map((edge) => (
@@ -157,6 +205,7 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
             label={text.fields[edge]}
             unit={units}
             least={0}
+            most={measureLimits.part}
             value={profile.bleed[edge]}
             onChange={(length) => set({ bleed: { ...profile.bleed, [edge]: length } })}
           />
@@ -173,11 +222,13 @@ export function PrinterDialog({ spec, pages, units, onSave, onClose }: Props) {
         {limit('coverFileLimit', text.coverLimit)}
       </div>
       <p className="hint">{text.bleedHelp}</p>
-      <Switch
-        label={text.cropMarks}
-        checked={profile.cropMarks}
-        onChange={(cropMarks) => set({ cropMarks })}
-      />
+      {!isBookPrinter(profile) && (
+        <Switch
+          label={text.cropMarks}
+          checked={profile.cropMarks}
+          onChange={(cropMarks) => set({ cropMarks })}
+        />
+      )}
     </Dialog>
   )
 }

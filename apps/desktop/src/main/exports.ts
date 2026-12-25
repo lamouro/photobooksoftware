@@ -11,6 +11,7 @@ import {
   isOneOf,
   isShape,
   isText,
+  isCoverReady,
   isWhole,
   orderNotes,
   orNull,
@@ -33,10 +34,11 @@ import {
   type HomeChoices,
   type PrintReply,
 } from '../shared/exports.ts'
+import { readSource } from './books/copy.ts'
 import type { Library } from './books/library.ts'
 import { fileNameFor, freePath } from './books/paths.ts'
 import type { BookSession } from './books/session.ts'
-import type { InstalledFonts } from './installed-fonts.ts'
+import { InstalledFonts, windowsFontFolders } from './installed-fonts.ts'
 import { printSheets } from './printing.ts'
 import { handle } from './requests.ts'
 
@@ -117,14 +119,15 @@ async function saveCopy(
 
 function runExport(request: ExportRequest, choices: Exclude<ExportChoices, { kind: 'copy' }>) {
   const { book } = request
+  const printed = isCoverReady(book) ? book : withoutCover(book)
   switch (choices.kind) {
     case 'print': {
-      const chosen = choices.cover ? book : withoutCover(book)
+      const chosen = choices.cover ? printed : withoutCover(book)
       const notes = orderNotes(chosen, chosen.spec.profile.exportedCover !== null)
       return exportPrint({ ...request, book: chosen, notes })
     }
     case 'illustrator':
-      return exportForIllustrator({ ...request, ...choices })
+      return exportForIllustrator({ ...request, ...choices, book: printed })
     case 'share':
       return exportShared({ ...request, ...choices })
     default:
@@ -134,8 +137,8 @@ function runExport(request: ExportRequest, choices: Exclude<ExportChoices, { kin
 
 export function answerExports(
   library: Library,
-  fonts: InstalledFonts,
   ownProfile: () => OwnProfile | null,
+  fonts = new InstalledFonts(windowsFontFolders()),
 ): void {
   const running = new Map<Id, { stop: AbortController; ended: Promise<unknown> }>()
   const places = new WeakMap<BookSession, Place>()
@@ -171,7 +174,10 @@ export function answerExports(
       readPhoto: async (fingerprint, kind) => {
         const photo = byPrint.get(fingerprint)
         const stored = photos.read(fingerprint, kind)
-        return stored ?? (kind === 'original' && photo ? session.readSource(photo) : undefined)
+        return (
+          stored ??
+          (kind === 'original' && photo ? readSource(photo, session.knowsPlace) : undefined)
+        )
       },
       onProgress: (progress) => {
         if (!sender.isDestroyed()) sender.send(channels.progress, progress)
@@ -190,7 +196,7 @@ export function answerExports(
     const missing: Id[] = []
     const session = library.own(sender, id)
     for (const photo of session.originalsMissing()) {
-      if (!(await session.readSource(photo))) missing.push(photo.id)
+      if (!(await readSource(photo, session.knowsPlace))) missing.push(photo.id)
     }
     return missing
   })

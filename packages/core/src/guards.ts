@@ -40,6 +40,9 @@ export const isListOf =
   (value): value is T[] =>
     Array.isArray(value) && value.length <= limit && value.every(guard)
 
+export const shorten = (text: string, most: number): string =>
+  text.slice(0, most).replace(/[\uD800-\uDBFF]$/, '')
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 

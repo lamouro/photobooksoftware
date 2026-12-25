@@ -30,6 +30,7 @@ export type PrinterProfile = {
   coverFileLimit: number
   spreads: boolean
   cropMarks: boolean
+  bookPrinter?: boolean
 }
 
 export type BookSpec = {

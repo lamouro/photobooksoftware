@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises'
 import type { Photo } from '@photobook/core'
 import { importPhotos } from '@photobook/photos'
 import type { PhotoChanges, SourceState } from '../../shared/photos.ts'
+import { sourcePathOf } from '../books/copy.ts'
 import type { BookSession } from '../books/session.ts'
 import { stampOf } from './importing.ts'
 
@@ -43,8 +44,10 @@ export async function checkSources(session: BookSession): Promise<SourceState> {
       .keys()
       .flatMap(({ fingerprint, kind }) => (kind === 'original' ? [fingerprint] : [])),
   )
-  await eachAtOnce(photos, async ({ id, fingerprint, sourcePath, sourceFile }) => {
-    if (sourcePath && !session.mayReach(sourcePath)) {
+  await eachAtOnce(photos, async (photo) => {
+    const { id, fingerprint, sourceFile } = photo
+    const sourcePath = sourcePathOf(photo, session.knowsPlace)
+    if (photo.sourcePath && !sourcePath) {
       if (!stored.has(fingerprint)) state.unchecked.push(id)
       return
     }
@@ -106,10 +109,11 @@ export async function readNewVersion(
   photo: Photo | undefined,
   worker: string,
 ): Promise<Partial<Photo> | null> {
-  if (!photo?.sourcePath || !session.mayReach(photo.sourcePath)) return null
+  const sourcePath = photo && sourcePathOf(photo, session.knowsPlace)
+  if (!sourcePath) return null
   let changes: Partial<Photo> | null = null
-  const sourceFile = await stampOf(photo.sourcePath)
-  await importPhotos([photo.sourcePath], {
+  const sourceFile = await stampOf(sourcePath)
+  await importPhotos([sourcePath], {
     worker,
     has: () => false,
     add: ({ photo: { fingerprint, width, height }, preview, thumbnail, fromRawPreview }) => {

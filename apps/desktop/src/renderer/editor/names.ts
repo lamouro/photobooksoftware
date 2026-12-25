@@ -3,6 +3,7 @@ import {
   bounds,
   center,
   type PageObject,
+  shorten,
   type Spread,
   spreadObjects,
   spreadPages,
@@ -18,14 +19,13 @@ export function nameOf(book: Book, object: PageObject): string {
     return photo?.name.replace(/\.\w+$/, '') ?? text.emptyFrame
   }
   if (object.kind === 'text') {
-    const content = book.stories[object.storyId]?.paragraphs
+    const content = (book.stories[object.storyId]?.paragraphs ?? [])
       .flatMap(({ runs }) =>
         runs.map((run) => ('text' in run ? run.text : words.fields[run.field])),
       )
       .join(' ')
       .trim()
-      .slice(0, 40)
-    return content || text.kinds.text
+    return shorten(content, 40) || text.kinds.text
   }
   return text.kinds[object.kind]
 }

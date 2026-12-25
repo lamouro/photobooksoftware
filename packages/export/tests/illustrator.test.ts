@@ -1,8 +1,8 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { type Book, multiply } from '@photobook/core'
-import { describePage, type PhotoItem, printedItems } from '@photobook/render'
+import { bleedBox, type Book, multiply } from '@photobook/core'
+import { bounds, describePage, type PhotoItem, printedItems } from '@photobook/render'
 import { parse } from 'acorn'
 import sharp from 'sharp'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -99,8 +99,24 @@ async function run(
   })
 }
 
+function uncut(item: Item): Item {
+  const [, inside] = (item.items ?? []) as Item[]
+  const isCut = item.clipped && inside && (inside.kind !== 'placed' || inside.name === 'Shadow')
+  return isCut ? inside : item
+}
+
 const layerOf = ({ documents }: StandIn, name: string, index = 0): Item[] =>
-  documents[index]?.layers.find((layer) => layer.name === name)?.items ?? []
+  (documents[index]?.layers.find((layer) => layer.name === name)?.items ?? []).map(uncut)
+
+const masksIn = (items: Item[]): Item[] =>
+  items.flatMap((item) => [
+    ...(item.clipping ? [item] : []),
+    ...masksIn((item.items ?? []) as Item[]),
+  ])
+const reachOf = (points: unknown) => {
+  const xs = (points as { anchor: [number, number] }[]).map(({ anchor }) => anchor[0])
+  return [Math.min(...xs), Math.max(...xs)] as const
+}
 
 function cornersOf({ position, width, height, angle }: Item): [number, number][] {
   const [left = 0, top = 0] = position as number[]
@@ -189,6 +205,22 @@ test('every object is built in the right place, on the right layer', async () =>
         expect(Math.min(...gaps)).toBeLessThan(0.01)
       }
       const points = mask.points as { anchor: [number, number] }[]
+      const shown = bounds(item.clip, item.matrix)
+      const area = bleedBox(describePage(book, book.pages[index]!, fonts))
+      const isInside =
+        shown.x >= area.x &&
+        shown.y >= area.y &&
+        shown.x + shown.width <= area.x + area.width &&
+        shown.y + shown.height <= area.y + area.height
+      for (const {
+        anchor: [x, y],
+      } of points) {
+        expect(x - left).toBeGreaterThan(area.x - 0.02)
+        expect(x - left).toBeLessThan(area.x + area.width + 0.02)
+        expect(top - y).toBeGreaterThan(area.y - 0.02)
+        expect(top - y).toBeLessThan(area.y + area.height + 0.02)
+      }
+      if (!isInside) continue
       const [, first = 0, second = 0] = item.clip[0] ?? []
       const [x, y] = apply(item.matrix, first, second)
       expect(points[0]?.anchor[0]).toBeCloseTo(left + x, 5)
@@ -307,6 +339,49 @@ test('any value written into the script reads back the same', () => {
   const written = scriptData({ every })
   expect(written).toMatch(/^[ -~]*$/)
   expect(JSON.parse(written)).toEqual({ every })
+})
+
+test('what crosses the fold is cut at each page', async () => {
+  const wide = { x: 40, width: 920, height: 300 }
+  const border = { width: 4, color: black, position: 'inside' as const }
+  const crossing = [
+    frame({ ...wide, id: 'plain', shadow: { kind: 'soft', opacity: 0.5 } }),
+    frame({ ...wide, id: 'oval', shape: 'oval' }),
+    frame({ ...wide, id: 'turned', angle: 20, shape: 'rounded', cornerRadius: 30, border }),
+    rectangle('block', black, 300, 350),
+    textBox({ ...wide, y: 100 }),
+  ]
+  const book = bookWith([[], crossing, []], 'Low tide at the harbour '.repeat(12).trim())
+  const seen = await run(book, await build(book))
+  const [document] = seen.documents
+  const [, left, right] = document?.artboards.map(({ artboardRect }) => artboardRect) ?? []
+  const masks = masksIn(document?.layers.flatMap(({ items }) => items) ?? [])
+  const cuts = masks.map(({ points }) => reachOf(points))
+  const on = (board: number[] | undefined) =>
+    cuts.filter(([from, to]) => from >= board![0]! - 9.01 && to <= board![2]! + 9.01)
+  const onEach = crossing.length + 2
+  expect(cuts).toHaveLength(2 * onEach)
+  expect(on(left)).toHaveLength(onEach)
+  expect(on(right)).toHaveLength(onEach)
+  const inside = book.spec.profile.bleed.inside
+  expect(on(left).every(([, to]) => Math.abs(to - left![2]! - inside) < 0.02)).toBe(true)
+  expect(on(right).every(([from]) => Math.abs(right![0]! - inside - from) < 0.02)).toBe(true)
+  const ovals = masks.filter(({ points }) => (points as unknown[]).length === 4)
+  expect(ovals.length).toBeGreaterThan(0)
+})
+
+test('long names are never cut inside a character', async () => {
+  const book = bookWith([[frame({})]])
+  const photo = book.photos.photo0!
+  for (const start of [59, 60]) {
+    const name = `${'a'.repeat(start)}\u{20BB7}\u{20BB7}.jpg`
+    const title = `${'b'.repeat(start + 20)}\u{20BB7}\u{20BB7}`
+    const named = { ...book, title, photos: { ...book.photos, photo0: { ...photo, name } } }
+    const seen = await run(named, await build(named))
+    expect(seen.error).toBeNull()
+    expect(seen.alerts[0]).not.toContain('To check')
+    expect(seen.documents[0]?.savedAs).toBe(`/package/${'b'.repeat(start + 20)}.ai`)
+  }
 })
 
 test('a missing font, a missing photo and other line breaks are listed at the end', async () => {

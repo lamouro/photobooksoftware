@@ -98,3 +98,15 @@
 {"at": "2026-12-25T13:15:32+00:00", "milestone": "M7", "step": "fixed", "file": ".loop/audits/M7-audit-1.json", "still_failing": 0}
 {"at": "2026-12-25T13:15:57+00:00", "milestone": "M9", "step": "fixed", "file": ".loop/audits/M9-audit-1.json", "still_failing": 1}
 {"at": "2026-12-25T13:16:51+00:00", "milestone": "M10", "step": "fixed", "file": ".loop/audits/M10-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T12:56:01+00:00", "milestone": "M5", "step": "fixed", "file": ".loop/audits/M5-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T12:56:02+00:00", "milestone": "M5", "step": "fixed", "file": ".loop/audits/M5-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T12:56:08+00:00", "milestone": "M17", "step": "fixed", "file": ".loop/audits/M17-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T12:56:10+00:00", "milestone": "M17", "step": "fixed", "file": ".loop/audits/M17-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T12:56:13+00:00", "milestone": "M18", "step": "fixed", "file": ".loop/audits/M18-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T12:56:13+00:00", "milestone": "M18", "step": "fixed", "file": ".loop/audits/M18-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T13:07:18+00:00", "milestone": "M5", "step": "fixed", "file": ".loop/audits/M5-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T13:07:19+00:00", "milestone": "M5", "step": "fixed", "file": ".loop/audits/M5-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T13:07:28+00:00", "milestone": "M17", "step": "fixed", "file": ".loop/audits/M17-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T13:07:30+00:00", "milestone": "M17", "step": "fixed", "file": ".loop/audits/M17-redteam-1.json", "still_failing": 0}
+{"at": "2026-12-25T13:07:33+00:00", "milestone": "M18", "step": "fixed", "file": ".loop/audits/M18-audit-1.json", "still_failing": 0}
+{"at": "2026-12-25T13:07:34+00:00", "milestone": "M18", "step": "fixed", "file": ".loop/audits/M18-redteam-1.json", "still_failing": 0}

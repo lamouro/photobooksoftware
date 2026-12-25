@@ -15,7 +15,7 @@ export type RunResult = { ending: RunEnding; skipped: Skipped[] }
 type Options = {
   task: Task
   model: ModelId
-  provider: Provider
+  provider: Pick<Provider, 'ask'>
   picture: (id: Id) => Promise<Picture | undefined>
   budget: () => number
   onSpent: (cost: number) => void

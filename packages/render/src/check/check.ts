@@ -13,6 +13,8 @@ import type {
 import {
   allPages,
   coverGeometry,
+  isBookPrinter,
+  isMeasuredFor,
   type Matrix,
   multiply,
   pageCountProblem,
@@ -150,15 +152,15 @@ const throws = (work: () => unknown): boolean => {
 
 function checkSetup(book: Book): Found[] {
   const { spec, pages } = book
-  const { profile, paper } = spec
-  const { id, exportedPage, exportedCover, spineWidth, enteredFor } = profile
+  const { profile } = spec
+  const { exportedPage, exportedCover, spineWidth } = profile
   const found: Found[] = []
   const count = pageCountProblem(book)
   if (count) {
     found.push({ check: 'CHK-1', message: messages.pageCount(count), level: 'stop' })
   }
   const estimate = { check: 'CHK-4', help: 'enterSize', about: profile } as const
-  const isStrict = id === 'blurb-style'
+  const isStrict = isBookPrinter(profile)
   const [first] = pages
   if (first && throws(() => printedPageSheet(book, first))) {
     const message = messages.pagesWrong
@@ -168,9 +170,8 @@ function checkSetup(book: Book): Found[] {
     found.push({ ...estimate, key: 'pages', message, ...(isStrict ? { level: 'stop' } : {}) })
   }
   const cover = { check: 'CHK-3', level: 'stop', blocks: 'cover', help: 'enterSize' } as const
-  const isStale =
-    enteredFor && (enteredFor.pages !== pages.length || enteredFor.paper !== paper) && exportedCover
-  if (isStale) found.push({ ...cover, message: messages.coverOutOfDate })
+  if (exportedCover && !isMeasuredFor(spec, pages.length))
+    found.push({ ...cover, message: messages.coverOutOfDate })
   else if (throws(() => printedCoverSheet(book)))
     found.push({ ...cover, message: messages.coverWrong })
   else if (!exportedCover || spineWidth === null) {
@@ -184,20 +185,25 @@ function checkSetup(book: Book): Found[] {
   return found
 }
 
-type Edges = { cut: Box; safe: Box; folds: number[] }
+type Edges = { cut: Box; safe: Box; folds: number[]; spine?: Box }
 
 function edgesOf(book: Book, { page, drawing }: Place, box: Box, isFlat = false): Edges {
   const { trim } = drawing
   const { cover, profile } = book.spec
   if (page.kind === 'cover') {
-    const { panels } = coverGeometry(book)
+    const { panels, safe } = coverGeometry(book)
     const isWrapped = cover === 'hardcover' || cover === 'layflat'
     const margin = isWrapped ? profile.hardcoverSafeMargin : profile.safeMargin
     const cut = { x: 0, y: 0, ...trim }
     const folds = [panels.back, panels.spine, panels.front, panels.frontFlap]
       .map(({ x }) => x)
       .filter((x) => x > near && x < trim.width - near)
-    return { cut, safe: shrink(cut, margin), folds }
+    return {
+      cut,
+      safe: shrink(cut, margin),
+      folds,
+      spine: { ...safe.spine, y: 0, height: trim.height },
+    }
   }
   const isRight = sideOf(book, page) === 'right'
   const index = book.pages.indexOf(page)
@@ -231,8 +237,11 @@ const isOutside = (box: Box, safe: Box): boolean =>
   right(box) > right(safe) + near ||
   bottom(box) > bottom(safe) + near
 
-const touchesFold = (box: Box, folds: number[], reach: number): boolean =>
+const crossesFold = (box: Box, { folds }: Edges, reach = 0): boolean =>
   folds.some((fold) => box.x < fold + reach - near && right(box) > fold - reach + near)
+
+const isNearFold = (box: Box, edges: Edges): boolean =>
+  (!edges.spine || isOutside(box, edges.spine)) && crossesFold(box, edges, foldLoss)
 
 function changeObject(page: Page, object: PageObject, values: Partial<Box>): Command[] {
   return [{ type: 'changeObjects', pageId: page.id, objects: { [object.id]: values } }]
@@ -304,15 +313,15 @@ function checkFaces(book: Book, place: Place, item: PhotoItem, frame: PhotoFrame
   })
   const visible = found.map(({ seen }) => seen)
   const isFlat = book.spec.cover === 'layflat' && place.page.kind === 'page'
-  const { safe, folds } = edgesOf(book, place, shown, isFlat)
-  if (visible.some((face) => touchesFold(face, folds, foldLoss))) {
+  const edges = edgesOf(book, place, shown, isFlat)
+  if (visible.some((face) => isNearFold(face, edges))) {
     return [{ check: 'CHK-9', message: messages.faceAtFold }]
   }
-  if (visible.some((face) => isOutside(face, safe))) {
+  if (visible.some((face) => isOutside(face, edges.safe))) {
     return [{ check: 'CHK-9', message: messages.faceAtEdge }]
   }
   const isCut = found.some(({ share }) => share > cutFace.least && share < cutFace.most)
-  return isCut && !touchesFold(shown, folds, near)
+  return isCut && !crossesFold(shown, edges, near)
     ? [{ check: 'CHK-9', message: messages.faceCut }]
     : []
 }
@@ -399,10 +408,11 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
   const ink = inkBox(item)
   const inked = ink && boxIn(ink, item.matrix)
   if (inked) {
-    const { safe, folds } = edgesOf(book, place, inked)
-    if (touchesFold(inked, folds, 0)) found.push({ check: 'CHK-9', message: messages.textAtFold })
-    else if (isOutside(inked, safe)) found.push({ check: 'CHK-9', message: messages.textAtEdge })
-    else if (touchesFold(inked, folds, foldLoss)) {
+    const edges = edgesOf(book, place, inked)
+    if (crossesFold(inked, edges)) found.push({ check: 'CHK-9', message: messages.textAtFold })
+    else if (isOutside(inked, edges.safe))
+      found.push({ check: 'CHK-9', message: messages.textAtEdge })
+    else if (isNearFold(inked, edges)) {
       found.push({ check: 'CHK-9', message: messages.textAtFold })
     }
   }

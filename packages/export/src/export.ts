@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmdirSync, renameSync, rmSync } fro
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
-import type { Book } from '@photobook/core'
+import { type Book, shorten } from '@photobook/core'
 import { bundledFaces, type FontFace, Fonts } from '@photobook/text'
 import type {
   Failure,
@@ -54,12 +54,11 @@ function isPrinterProfile(bytes: Uint8Array): boolean {
 }
 
 function fileName(title: string): string {
-  const name = title
+  const words = title
     .replaceAll(/[^\p{L}\p{N} _,()'&-]+/gu, ' ')
     .replaceAll(/\s+/g, ' ')
     .trim()
-    .slice(0, 80)
-    .trim()
+  const name = shorten(words, 80).trim()
   return /^(con|prn|aux|nul|com\d|lpt\d)?$/i.test(name) ? `Book ${name}`.trim() : name
 }
 

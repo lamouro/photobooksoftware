@@ -1,5 +1,5 @@
 import type { Book, Box, Page } from './book.ts'
-import { sizeOf, spineEstimate } from './setup.ts'
+import { isMeasuredFor, sizeOf, spineEstimate } from './setup.ts'
 import { pageSheet, type Sheet } from './sheet.ts'
 import { points } from './units.ts'
 
@@ -29,10 +29,6 @@ function spineOf({ spec, pages }: Book): number {
   const then = spineEstimate({ ...spec, paper: enteredFor.paper }, enteredFor.pages)
   return Math.max(1, spineWidth + now - then)
 }
-
-const isCurrent = ({ spec, pages }: Book) =>
-  !spec.profile.enteredFor ||
-  (spec.profile.enteredFor.pages === pages.length && spec.profile.enteredFor.paper === spec.paper)
 
 const inset = ({ x, y, width, height }: Box, across: number, down: number): Box => ({
   x: x + across,
@@ -100,11 +96,11 @@ export function coverGeometry(book: Book): CoverGeometry {
       ? 'estimate'
       : !possible
         ? 'impossible'
-        : profile.spineWidth === null
-          ? 'estimate'
-          : isCurrent(book)
-            ? 'entered'
-            : 'outOfDate',
+        : !isMeasuredFor(book.spec, book.pages.length)
+          ? 'outOfDate'
+          : profile.spineWidth === null
+            ? 'estimate'
+            : 'entered',
   }
 }
 
@@ -118,7 +114,13 @@ export function printedCoverSheet(book: Book): Sheet | null {
   const { sheet, measurements } = coverGeometry(book)
   if (measurements === 'impossible')
     throw new Error('The exported cover is too small for its parts')
-  return sheet
+  return measurements === 'outOfDate' ? null : sheet
+}
+
+export function isCoverReady(book: Book): boolean {
+  const { measurements } = coverGeometry(book)
+  const isWrong = measurements === 'outOfDate' || measurements === 'impossible'
+  return book.spec.profile.exportedCover !== null && !isWrong
 }
 
 export function panelAt({ panels }: CoverGeometry, x: number): PanelName {

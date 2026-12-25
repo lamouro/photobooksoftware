@@ -1,4 +1,4 @@
-import type { Book, Id } from '@photobook/core'
+import { type Book, type Id, isCoverReady } from '@photobook/core'
 import { useEffect, useState } from 'react'
 import type { ExportChoices } from '../../shared/exports.ts'
 import { Banner } from '../ui/Banner.tsx'
@@ -76,7 +76,8 @@ export function ExportWindow(props: Props) {
   const blocks = (what: 'print' | 'cover') =>
     (check.warnings ?? []).filter(({ blocks: found }) => found === what).length
   const problems = blocks('print')
-  const choices = choicesFor(kind, options, blocks('cover') === 0)
+  const hasCover = isCoverReady(book) && blocks('cover') === 0
+  const choices = choicesFor(kind, options, hasCover)
   const { run, closing, start, reset } = useRun(beforeExport, () =>
     window.exporting.start(sessionId, choices),
   )
@@ -84,6 +85,8 @@ export function ExportWindow(props: Props) {
   const isPrint = kind === 'print'
   const isChecking = isPrint && !check.failed && (check.busy || !check.warnings)
   const hasRange = kind === 'illustrator' || kind === 'share' || kind === 'pictures'
+  const wantsCover =
+    (isPrint && !problems && !isChecking) || (kind === 'illustrator' && !options.range)
   const isBad = hasRange && !isRange(options.range, pages)
 
   useEffect(() => {
@@ -195,7 +198,7 @@ export function ExportWindow(props: Props) {
           <Button onClick={onShowCheck}>{text.showCheck}</Button>
         </Banner>
       )}
-      {isPrint && !problems && !isChecking && blocks('cover') > 0 && (
+      {wantsCover && !(isPrint ? hasCover : isCoverReady(book)) && (
         <Banner kind="warn" message={text.noCover}>
           <Button onClick={onShowCheck}>{text.showCheck}</Button>
         </Banner>

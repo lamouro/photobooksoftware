@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import type { Book, Command, Id } from '@photobook/core'
+import { type Book, type Command, type Id, shorten } from '@photobook/core'
 import {
   mostPhotosToChoose,
   type Task,
@@ -164,7 +164,7 @@ export function AiTools(props: Props) {
           value={box.id}
           options={boxes.map(({ id, storyId }, index) => {
             const whole = wholeStory(book, storyId)
-            const beginning = whole ? textOf(book, whole).join(' ').trim().slice(0, 40) : ''
+            const beginning = whole ? shorten(textOf(book, whole).join(' ').trim(), 40) : ''
             return [id, beginning || words.boxNumber(index + 1)]
           })}
           onChange={setBoxId}

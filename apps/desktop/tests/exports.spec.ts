@@ -171,6 +171,19 @@ test('a book without cover measurements exports its pages', async ({ desk }) => 
   expect(readdirSync(exportsIn(documents)).toSorted()).toEqual(['order-notes.txt', 'pages.pdf'])
 })
 
+test('the summary never promises a cover that cannot be made', async ({ desk }) => {
+  const { page } = desk
+  const generic = { ...estimated, profile: { ...estimated.profile, id: 'generic' } }
+  await desk.open({ name: 'export' }, { spec: generic })
+  const summary = page.getByText('and order-notes.txt, without the cover.')
+  await expect(summary).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('The cover will be left out')).toBeVisible()
+  await choose(page, 'Open in Illustrator')
+  await expect(page.getByText('The cover will be left out')).toBeVisible()
+  await choose(page, 'Share or proof')
+  await expect(page.getByText('The cover will be left out')).toHaveCount(0)
+})
+
 test('the main process refuses what the window should never send', async ({ desk }) => {
   const { page } = desk
   const id = await desk.open({ name: 'none' })

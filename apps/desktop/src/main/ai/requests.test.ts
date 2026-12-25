@@ -1,0 +1,104 @@
+import { createBook, includedProfiles, makeSpec } from '@photobook/core'
+import { expect, test, vi } from 'vitest'
+import { temporaryFolder } from '../../../tests/books/testing.ts'
+import { aiChannels, type AiResult } from '../../shared/ai.ts'
+import { answerAi } from './requests.ts'
+
+type Work = (event: object, ...values: unknown[]) => Promise<unknown>
+const { handlers } = vi.hoisted(() => ({ handlers: new Map<string, unknown>() }))
+vi.mock('electron', () => ({
+  ipcMain: { handle: (channel: string, work: unknown) => handlers.set(channel, work) },
+  BrowserWindow: { getAllWindows: () => [] },
+  clipboard: { readText: () => ['sk', 'ant', 'made-up-for-tests-only-0000-wxyz'].join('-') },
+  shell: {},
+  safeStorage: {
+    isAsyncEncryptionAvailable: () => Promise.resolve(true),
+    encryptStringAsync: (text: string) => Promise.resolve(Buffer.from(text)),
+    decryptStringAsync: (bytes: Buffer) =>
+      Promise.resolve({ result: bytes.toString(), shouldReEncrypt: false }),
+  },
+}))
+
+const sender = { once: () => {}, off: () => {}, send: () => {}, isDestroyed: () => false }
+const ask = (channel: keyof typeof aiChannels, ...values: unknown[]) =>
+  (handlers.get(aiChannels[channel]) as Work)(
+    { sender, senderFrame: { url: 'app://photobook/index.html' } },
+    ...values,
+  )
+
+const answer = {
+  items: Array.from({ length: 8 }, (_, index) => ({
+    number: index + 1,
+    options: ['By the lake', 'Long days', 'Home again'].map((text) => ({ text, mentions: [] })),
+    confidence: 'sure',
+  })),
+}
+const wording = { style: 'plain', length: 'one', language: 'English', notes: '', examples: [] }
+const chapters = Array.from({ length: 16 }, (_, index) => ({
+  id: `chapter${index}`,
+  name: '',
+  from: '2026-07-01',
+  to: '2026-07-02',
+  photoIds: [],
+}))
+
+async function runTwoBatches(duringFirst: () => Promise<unknown>, start = {}) {
+  const book = createBook(
+    makeSpec({
+      size: '8x10',
+      cover: 'softcover',
+      paper: 'standard',
+      profile: includedProfiles[0]!,
+    }),
+  )
+  let isOffline = false
+  answerAi(
+    { own: () => ({ book, photos: { read: () => undefined } }) } as never,
+    { write: () => {} } as never,
+    { folder: temporaryFolder(), isOffline: () => isOffline },
+  )
+  await ask('pasteKey')
+  await ask('change', start)
+  let sent = 0
+  vi.stubGlobal('fetch', async () => {
+    sent += 1
+    if (sent === 1) isOffline = (await duringFirst()) === 'offline'
+    return Response.json({
+      id: 'msg_1',
+      type: 'message',
+      role: 'assistant',
+      model: 'claude-opus-5-6',
+      content: [{ type: 'text', text: JSON.stringify(answer) }],
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 100_000, output_tokens: 5000 },
+    })
+  })
+  try {
+    const task = { kind: 'chapters', chapters, wording }
+    const { ending, suggestions } = (await ask('run', 'session', {
+      task,
+      startOver: false,
+    })) as AiResult
+    return { sent, ending, kept: suggestions.length }
+  } finally {
+    vi.unstubAllGlobals()
+  }
+}
+
+test('a run follows the limit, the key and the connection as they are now', async () => {
+  const stopped = { sent: 1, kept: 8 }
+  expect(await runTwoBatches(() => ask('change', { limit: 0.1 }))).toEqual({
+    ...stopped,
+    ending: 'limit',
+  })
+  expect(await runTwoBatches(() => ask('removeKey'))).toEqual({ ...stopped, ending: 'noKey' })
+  expect(await runTwoBatches(() => Promise.resolve('offline'))).toEqual({
+    ...stopped,
+    ending: 'offline',
+  })
+  expect(await runTwoBatches(() => ask('change', { limit: null }), { limit: 0.1 })).toEqual({
+    sent: 2,
+    kept: 16,
+    ending: 'finished',
+  })
+})

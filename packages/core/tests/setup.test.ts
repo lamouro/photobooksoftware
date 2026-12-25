@@ -9,12 +9,16 @@ import {
   duplicateProfile,
   exportedPage,
   fitChoices,
+  hasCropMarks,
   includedProfiles,
+  isBookPrinter,
+  isCoverReady,
   isSpec,
   makeSpec,
   pageCountProblem,
   type Paper,
   papersFor,
+  printedCoverSheet,
   readProfile,
   type SizeId,
   spineEstimate,
@@ -93,19 +97,84 @@ test('the exported page is an estimate until it is entered', () => {
   })
 })
 
-test('cover measurements go out of date with the page count or the paper', () => {
+test('cover measurements go out of date with the page count, paper, size or cover', () => {
   const measured = {
     ...profile,
     exportedCover: { width: 1300, height: 760 },
     spineWidth: 20,
     enteredFor: { pages: 20, paper: 'standard' as const },
+    measuredFor: { size: '8x10' as const, cover: 'softcover' as const },
   }
   const spec = makeSpec({ size: '8x10', cover: 'softcover', paper: 'standard', profile: measured })
   const book = createBook(spec)
   expect(coverMeasurements(book)).toBe('current')
   expect(coverMeasurements(withPages(book, 22))).toBe('outOfDate')
   expect(coverMeasurements({ ...book, spec: { ...spec, paper: 'premium' } })).toBe('outOfDate')
+  expect(coverMeasurements({ ...book, spec: { ...spec, cover: 'hardcover' } })).toBe('outOfDate')
+  expect(coverMeasurements({ ...book, spec: { ...spec, size: '7x7' } })).toBe('outOfDate')
   expect(coverMeasurements({ ...book, spec: { ...spec, profile } })).toBe('missing')
+})
+
+test('a cover whose size is out of date or impossible is not ready to print', () => {
+  const measured = {
+    ...profile,
+    exportedCover: { width: 1300, height: 760 },
+    spineWidth: 20,
+    enteredFor: { pages: 20, paper: 'standard' as const },
+  }
+  const bookOf = (change: Partial<typeof profile>) =>
+    createBook(
+      makeSpec({
+        size: '8x10',
+        cover: 'softcover',
+        paper: 'standard',
+        profile: { ...measured, ...change },
+      }),
+    )
+  expect(isCoverReady(bookOf({}))).toBe(true)
+  expect(isCoverReady(bookOf({ spineWidth: null }))).toBe(true)
+  expect(isCoverReady(bookOf({ exportedCover: null }))).toBe(false)
+  expect(isCoverReady(bookOf({ exportedCover: { width: 200, height: 760 } }))).toBe(false)
+  for (const book of [bookOf({}), bookOf({ spineWidth: null })]) {
+    expect(printedCoverSheet(book)).not.toBeNull()
+    expect(isCoverReady(withPages(book, 22))).toBe(false)
+    expect(printedCoverSheet(withPages(book, 22))).toBeNull()
+  }
+})
+
+test('a book printer never gets crop marks, and neither does a copy of its profile', () => {
+  const marked = includedProfiles.map((each) => ({ ...each, cropMarks: true }))
+  const all = [...marked, ...marked.map(duplicateProfile)]
+  expect(all.map(isBookPrinter)).toEqual([true, false, false, false, true, false, false, false])
+  expect(all.map(hasCropMarks)).toEqual(all.map((each) => !isBookPrinter(each)))
+  expect(readProfile(writeProfile(all[4]!))).toEqual(all[4])
+})
+
+test('sizes far beyond any book are refused', () => {
+  const spec = makeSpec({ size: '13x11', cover: 'dustjacket', paper: 'premium', profile })
+  const huge = { width: 400_000, height: 400_000 }
+  const changed = (change: Partial<typeof profile>) => ({
+    ...spec,
+    profile: { ...profile, ...change },
+  })
+  const largest = {
+    exportedPage: { width: 1000, height: 800 },
+    exportedCover: { width: 2700, height: 900 },
+    flapWidth: 288,
+  }
+  expect(isSpec(changed(largest))).toBe(true)
+  expect(isSpec({ ...spec, trim: huge })).toBe(false)
+  for (const change of [
+    { exportedPage: huge },
+    { exportedCover: huge },
+    { bleed: { ...profile.bleed, outside: 400_000 } },
+    { spineWidth: 400_000 },
+    { flapWidth: 400_000 },
+    { hingeWidth: 400_000 },
+    { coverWrap: 400_000 },
+  ]) {
+    expect(isSpec(changed(change))).toBe(false)
+  }
 })
 
 const spine = (pages: number) => spineEstimate({ cover: 'hardcover', paper: 'standard' }, pages)

@@ -60,6 +60,38 @@ test('a key from another account reads as no key, and an old one is encrypted ag
   expect(readFileSync(path, 'utf8')).not.toBe(before)
 })
 
+test('a key removed or replaced while the old one is being handled stays that way', async () => {
+  const other = `${madeUpKey}-second`
+  for (const next of [null, other]) {
+    const path = keyFile()
+    const opened = Promise.withResolvers<{ result: string; shouldReEncrypt: boolean }>()
+    let isWaiting = true
+    const usual = vault()
+    const keys = new KeyStore(path, {
+      ...usual,
+      decryptStringAsync: (encrypted) => {
+        if (!isWaiting) return usual.decryptStringAsync(encrypted)
+        isWaiting = false
+        return opened.promise
+      },
+    })
+    await keys.put(madeUpKey)
+    const reading = keys.read()
+    if (next) await keys.put(next)
+    else keys.remove()
+    opened.resolve({ result: madeUpKey, shouldReEncrypt: true })
+    expect(await reading).toBe(next)
+    expect(await keys.read()).toBe(next)
+    expect(existsSync(path)).toBe(next !== null)
+  }
+  const path = keyFile()
+  const keys = new KeyStore(path, vault())
+  const putting = keys.put(madeUpKey)
+  keys.remove()
+  await putting
+  expect(existsSync(path)).toBe(false)
+})
+
 test('choices start with the plan and survive a damaged file', () => {
   const folder = temporaryFolder()
   const store = new AiStore(folder)

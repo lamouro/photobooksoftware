@@ -1,15 +1,12 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { product } from '@photobook/core'
+import { product, shorten } from '@photobook/core'
 
 export const nameOf = (path: string): string => basename(path, product.bookExtension)
 
 export function fileNameFor(title: string): string {
-  const name = title
-    .replace(/[<>:"/\\|?*\p{Cc}\p{Cs}]+/gu, ' ')
-    .trim()
-    .slice(0, 100)
-    .replace(/[. ]+$/, '')
+  const words = title.replace(/[<>:"/\\|?*\p{Cc}\p{Cs}]+/gu, ' ').trim()
+  const name = shorten(words, 100).replace(/[. ]+$/, '')
   return /^(?:con|prn|aux|nul|com\d|lpt\d)?(?:\..*)?$/i.test(name) ? `Book ${name}`.trim() : name
 }
 

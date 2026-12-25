@@ -13,6 +13,7 @@ const isStored = isShape({ encrypted: isText(100_000), end: isText(4) })
 export class Sealed {
   private readonly path: string
   private readonly vault: Vault
+  private changes = 0
 
   constructor(path: string, vault: Vault) {
     this.path = path
@@ -29,31 +30,38 @@ export class Sealed {
   }
 
   async put(text: string, end: string): Promise<boolean> {
+    const change = ++this.changes
     try {
       if (!(await this.vault.isAsyncEncryptionAvailable())) return false
-      const encrypted = await this.vault.encryptStringAsync(text)
-      writeJson(this.path, { encrypted: encrypted.toString('base64'), end })
+      await this.write(text, end, change)
       return true
     } catch {
       return false
     }
   }
 
+  private async write(text: string, end: string, change: number): Promise<void> {
+    const encrypted = await this.vault.encryptStringAsync(text)
+    if (change !== this.changes) return
+    writeJson(this.path, { encrypted: encrypted.toString('base64'), end })
+  }
+
   async read(): Promise<string | null> {
-    const { stored } = this
+    const { stored, changes } = this
     if (!stored) return null
     try {
       const { result, shouldReEncrypt } = await this.vault.decryptStringAsync(
         Buffer.from(stored.encrypted, 'base64'),
       )
-      if (shouldReEncrypt) await this.put(result, stored.end)
-      return result
+      if (shouldReEncrypt) await this.write(result, stored.end, changes).catch(() => {})
+      return changes === this.changes ? result : await this.read()
     } catch {
       return null
     }
   }
 
   remove(): void {
+    this.changes += 1
     rmSync(this.path, { force: true })
   }
 }

@@ -117,17 +117,16 @@ export function answerAi(
     running.set(id, controller)
     sender.once('destroyed', stop)
     try {
-      const { model, limit } = store.choices
       const result = await runTask({
         task,
-        model,
-        provider: await provider(),
+        model: store.choices.model,
+        provider: { ask: async (model, question) => (await provider()).ask(model, question) },
         picture: async (photoId) => {
           const photo = book.photos[photoId]
           const preview = photo && session.photos.read(photo.fingerprint, 'preview')
           return preview && shrinker.small(preview)
         },
-        budget: () => (limit === null ? Infinity : limit - store.spentOn(book.id)),
+        budget: () => (store.choices.limit ?? Infinity) - store.spentOn(book.id),
         onSpent: (cost) => {
           store.spend(cost, book.id)
           changed()

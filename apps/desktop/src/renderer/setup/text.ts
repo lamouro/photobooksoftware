@@ -52,6 +52,8 @@ export const text = {
   estimateWarning: 'Estimates are fine to design with. Enter the real numbers before you order.',
   enteredFor: (pages: number, paper: string) => `Entered for ${pages} pages on ${paper} paper.`,
   outOfDate: 'The page count or paper has changed since these numbers were entered.',
+  confirm: (pages: number, paper: string) =>
+    `These numbers are right for ${pages} pages on ${paper} paper`,
   fields: {
     pageWidth: 'Exported page width',
     pageHeight: 'Exported page height',

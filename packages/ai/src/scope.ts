@@ -1,4 +1,4 @@
-import type { Book, Id, Page, Photo } from '@photobook/core'
+import { type Book, type Id, type Page, type Photo, shorten } from '@photobook/core'
 import { type ChapterFacts, mostChapterPhotos, mostKeyPhotos } from './task.ts'
 
 export type ChapterScope = ChapterFacts & { photoIds: Id[] }
@@ -57,4 +57,4 @@ export function keyPhotos(book: Book): Id[] {
 }
 
 export const writtenCaptions = ({ photos }: Book): string[] =>
-  Object.values(photos).flatMap(({ caption }) => caption.trim().slice(0, 1000) || [])
+  Object.values(photos).flatMap(({ caption }) => shorten(caption.trim(), 1000) || [])

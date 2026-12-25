@@ -8,22 +8,27 @@ import {
   spec,
 } from '../../../../packages/core/tests/sample-book.ts'
 import { desk, run, temporaryFolder } from '../../tests/books/testing.ts'
+import { readSource } from './books/copy.ts'
 import { openBook } from './books/session.ts'
+import { fingerprintOf } from './books/photo-store.ts'
 import { checkSources, readNewVersion } from './photos/sources.ts'
 import { isLocal, Places } from './places.ts'
 
-const { asked, refuse } = vi.hoisted(() => {
+const { asked, shared, find } = vi.hoisted(() => {
   const paths = new Set<string>()
-  const refused = (path: unknown) => {
+  const files = new Map<string, Buffer>()
+  const look = (path: unknown) => {
     paths.add(String(path))
-    return Promise.reject(new Error('Not there'))
+    const bytes = files.get(String(path))
+    return bytes ? Promise.resolve(bytes) : Promise.reject(new Error('Not there'))
   }
-  return { asked: paths, refuse: refused }
+  return { asked: paths, shared: files, find: look }
 })
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:fs/promises')>()
-  return { ...real, readFile: refuse, stat: refuse }
+  const stat = async (path: unknown) => ({ size: (await find(path)).length, mtimeMs: 1000 })
+  return { ...real, readFile: find, stat }
 })
 
 beforeEach(() => asked.clear())
@@ -51,7 +56,7 @@ test.each([
   await again.saveCompleteCopy(join(at.settings.booksFolder, 'Copy.pbook'))
   expect(await checkSources(again)).toEqual({ missing: [], changed: [], unchecked: [photo.id] })
   expect(await readNewVersion(again, photo, '')).toBeNull()
-  expect(await again.readSource(photo)).toBeUndefined()
+  expect(await readSource(photo, again.knowsPlace)).toBeUndefined()
   expect([...asked]).not.toContain(sourcePath)
   again.close()
 
@@ -62,6 +67,34 @@ test.each([
   await known.storeOriginals()
   expect(await checkSources(known)).toEqual({ missing: [photo.id], changed: [], unchecked: [] })
   expect([...asked]).toContain(sourcePath)
+})
+
+test('photos in a known network folder are stored, copied and checked', async () => {
+  const sourcePath = String.raw`\\nas\photos\2024\beach.jpg`
+  const original = Buffer.from('A photo on the home server')
+  shared.set(sourcePath, original)
+  const places = new Places(join(temporaryFolder(), 'places.json'))
+  places.remember([String.raw`\\NAS\Photos\2023\first.jpg`])
+  const at = desk()
+  const settings = { ...at.settings, knowsPlace: (path: string) => places.knows(path) }
+  const session = await at.create(createBook(spec))
+  const photo = photoRecord(fingerprintOf(original), {
+    sourcePath,
+    sourceFile: { bytes: original.length, modified: 1000 },
+  })
+  run(session, [
+    { type: 'putPhotos', photos: [photo] },
+    { type: 'addObjects', pageId: pageId(session.book, 1), objects: [photoFrame(photo.id)] },
+  ])
+  session.close()
+  asked.clear()
+  const known = await at.opened(openBook(session.path, settings))
+  await known.storeOriginals()
+  expect([...asked]).toContain(sourcePath)
+  expect(known.originalsMissing()).toEqual([])
+  expect(await checkSources(known)).toEqual({ missing: [], changed: [], unchecked: [] })
+  const copy = join(at.settings.booksFolder, 'Copy.pbook')
+  expect(await known.saveCompleteCopy(copy)).toMatchObject({ saved: true, lostPhotos: [] })
 })
 
 test('a network folder is known by its server and share, also after a restart', () => {

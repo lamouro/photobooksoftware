@@ -250,6 +250,27 @@ test('a place that the notes do not have is marked', async () => {
   }
   expect(await marks('')).toEqual([true, false, true])
   expect(await marks('A week in LISBON with ana.')).toEqual([false, false, false])
+  const apart = answerWith((request) =>
+    captionsFor(request, {
+      options: [
+        { text: 'New York', mentions: ['New York'] },
+        { text: 'York in 2024', mentions: ['York', '2 July 2024'] },
+        { text: 'York, England', mentions: ['York, England'] },
+      ],
+    }),
+  )
+  const placed = async (notes: string) => {
+    const [first] = (await run(captions(1, { notes }), [apart])).found
+    return first?.kind === 'caption' && first.options.map(({ check }) => check)
+  }
+  const dated = 'July 2, 2024.'
+  expect(await placed(`The new boat, then England and York. ${dated}`)).toEqual([
+    true,
+    false,
+    false,
+  ])
+  expect(await placed(`Something new. York, in England. ${dated}`)).toEqual([true, false, false])
+  expect(await placed(`Two days in New York. ${dated}`)).toEqual([false, false, true])
   const unsure = answerWith((request) => captionsFor(request, { confidence: 'unsure' }))
   const [first] = (await run(captions(1), [unsure])).found
   expect(first?.kind === 'caption' && first.options.every(({ check }) => check)).toBe(true)

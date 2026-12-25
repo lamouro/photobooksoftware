@@ -6,6 +6,7 @@ import {
   bleedBox,
   coverGeometry,
   printedPageSheet,
+  hasCropMarks,
   printedCoverSheet,
 } from '@photobook/core'
 import { describePage, type PageDrawing, printedItems } from '@photobook/render'
@@ -65,8 +66,8 @@ function inGroups(book: Book, range: PageRange | null, spreads: boolean): Page[]
 }
 
 export function pageLeaves(book: Book, fonts: Fonts, range: PageRange | null = null): Leaves {
-  const { spreads, cropMarks } = book.spec.profile
-  const groups = inGroups(book, range, spreads)
+  const { profile } = book.spec
+  const groups = inGroups(book, range, profile.spreads)
   const describe = (page: Page, index: number, group: Page[]): PageDrawing => {
     const sheet = printedPageSheet(book, page)
     if (group.length === 1) return describePage(book, page, fonts, sheet)
@@ -75,7 +76,7 @@ export function pageLeaves(book: Book, fonts: Fonts, range: PageRange | null = n
   }
   return {
     count: groups.length,
-    at: (index) => leafOf((groups[index] ?? []).map(describe), cropMarks),
+    at: (index) => leafOf((groups[index] ?? []).map(describe), hasCropMarks(profile)),
   }
 }
 
@@ -140,10 +141,10 @@ export function homeLeaves(
 export function coverLeaves(book: Book, fonts: Fonts): Leaves | null {
   const sheet = printedCoverSheet(book)
   if (!sheet) return null
-  const { cropMarks } = book.spec.profile
   return {
     count: 1,
-    at: () => leafOf([describePage(book, book.cover, fonts, sheet)], cropMarks),
+    at: () =>
+      leafOf([describePage(book, book.cover, fonts, sheet)], hasCropMarks(book.spec.profile)),
   }
 }
 
