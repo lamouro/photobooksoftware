@@ -163,8 +163,8 @@ test('a book that was killed 50 times loses at most a second each time', async (
     }
     const editor = editorFor(page, book)
     made = [{ at: Date.now(), book: book.book }]
-    const process = app.process()
-    const exited = new Promise((resolve) => process.once('exit', resolve))
+    const pid = await app.evaluate(() => process.pid)
+    const exited = new Promise((resolve) => app.process().once('exit', resolve))
     const end = Date.now() + 100 + random() * 1100
     while (Date.now() < end) {
       editor.edit(randomEdit(editor.state().history.book, random))
@@ -172,7 +172,7 @@ test('a book that was killed 50 times loses at most a second each time', async (
       await new Promise((resolve) => setTimeout(resolve, random() * 30))
     }
     killedAt = Date.now()
-    process.kill('SIGKILL')
+    process.kill(pid, 'SIGKILL')
     await exited
     await released(info.outputPath('data'))
   }
