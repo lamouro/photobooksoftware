@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0, not released
+## 0.2.0, not released
 
 - Home lists recent books with their covers, and makes, opens, renames, duplicates and removes them. Each book opens in its own window.
 - Settings for units, theme, size, folders, color profile, storage and working offline.
