@@ -10,13 +10,7 @@ import {
 import { type Book, createEditor, type Id, wholeBook } from '@photobook/core'
 import { randomEdit, randomFrom } from '../../../packages/core/tests/random-edits.ts'
 import { spec } from '../../../packages/core/tests/sample-book.ts'
-import type { BooksBridge, OpenedBook, OpenReply } from '../src/shared/books.ts'
-
-declare global {
-  interface Window {
-    books: BooksBridge
-  }
-}
+import type { OpenedBook, OpenReply } from '../src/shared/books.ts'
 
 type Started = { app: ElectronApplication; page: Page }
 

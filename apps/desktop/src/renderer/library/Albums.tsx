@@ -7,7 +7,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { Field } from '../ui/Field.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
 import { Menu } from '../ui/Menu.tsx'
-import { draggedPhotos, photoDragType } from './dragging.ts'
+import { draggedPhotos, hasPhotos } from './dragging.ts'
 
 type Props = {
   albums: Album[]
@@ -63,7 +63,7 @@ export function Albums({ albums, total, chosen, readOnly, editor, onChoose }: Pr
 
   const dropping = (id: Id) => ({
     onDragOver: (event: DragEvent) => {
-      if (readOnly || !event.dataTransfer.types.includes(photoDragType)) return
+      if (readOnly || !hasPhotos(event)) return
       event.preventDefault()
       setOver(id)
     },

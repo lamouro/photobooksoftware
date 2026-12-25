@@ -1,9 +1,8 @@
-export { type Canvas, type CanvasOptions, drawPage } from './canvas.ts'
+export { type Canvas, type CanvasOptions, drawItems, drawPage } from './canvas.ts'
 export { toRgb } from './color.ts'
-export { type PlacedPhoto, placePhoto } from './crop.ts'
-export { describePage, pageSheet, sideOf } from './describe.ts'
+export { bleedBox, pageSheet, type PlacedPhoto, placePhoto, sideOf } from '@photobook/core'
+export { describePage } from './describe.ts'
 export {
-  bleedBox,
   type DrawingItem,
   type EditorItem,
   type PageDrawing,

@@ -128,10 +128,6 @@ export const text = {
   loading: 'Loading',
   restore: 'Open this backup',
 
-  size: 'Size',
-  untitled: 'Untitled book',
-  createBook: 'Create book',
-
   savedStatus: { saved: 'Saved', saving: 'Saving', failed: 'Not saved' },
   notSaved: (reason: SaveFailure) => notSaved[reason],
   crashed: (time: string) =>
@@ -152,7 +148,6 @@ export const text = {
   lostInCopy: (amount: number) => `${count(amount, 'photo')} couldn’t be copied.`,
 
   photos: 'Photos',
-  resizePhotos: 'Resize the photos panel',
   addPhotos: 'Add photos',
   addFolder: 'Add folder',
   noPhotos: 'Add photos to get started. You can drop a folder here.',
@@ -220,6 +215,7 @@ export const text = {
   hidden: 'Hidden',
   hide: 'Hide or show',
   preview: 'Large preview',
+  placeOnPage: 'Place on this page',
   removePhotos: 'Remove from book',
   remove: 'Remove',
   keep: 'Keep',
@@ -260,9 +256,6 @@ export const text = {
   printSize: 'Largest good print',
   usedOn: 'Used on',
   notUsed: 'Not used',
-
-  previousSpread: 'Previous pages',
-  nextSpread: 'Next pages',
 
   sections: {
     general: 'General',

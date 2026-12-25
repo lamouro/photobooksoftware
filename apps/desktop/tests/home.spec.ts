@@ -9,14 +9,7 @@ import {
   test as base,
 } from '@playwright/test'
 import { product } from '@photobook/core'
-import type { Bridge } from '../src/shared/bridge.ts'
 import root from '../../../package.json' with { type: 'json' }
-
-declare global {
-  interface Window {
-    photobook: Bridge
-  }
-}
 
 type Fixtures = {
   scale: number

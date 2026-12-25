@@ -1,115 +1,629 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { type DragEvent, useState, useSyncExternalStore } from 'react'
-import { type Editor as Edits, type Id, newId, type Page, type PhotoFrame } from '@photobook/core'
-import { useBook } from '../book/BookContext.ts'
-import { PagePicture } from '../book/PagePicture.tsx'
-import { draggedPhotos } from '../library/dragging.ts'
-import { Library } from '../library/Library.tsx'
-import { text } from '../text.ts'
-import { IconButton } from '../ui/IconButton.tsx'
+import {
+  addObject,
+  align,
+  boxOf,
+  center,
+  changeOnSpread,
+  type Clip,
+  type Command,
+  copyObjects,
+  copyStyle,
+  distribute,
+  dropPhotos,
+  type Editor as BookEditor,
+  type EditOptions,
+  fillWith,
+  fitView,
+  freePasteStep,
+  fullSize,
+  type Id,
+  matchSize,
+  moveObjects,
+  newId,
+  type NewKind,
+  type ObjectChanges,
+  panCrop,
+  type Photo,
+  pasteObjects,
+  pasteStep,
+  pasteStyle,
+  type Point,
+  printedBox,
+  reorder,
+  safeBox,
+  type Spread,
+  spreadIndexOf,
+  spreadPages,
+  spreadsOf,
+  type StyleClip,
+  swapPhotos,
+  trimBox,
+  type View,
+  linkCaption,
+  withCaptions,
+  zoomAt,
+  zoomCrop,
+} from '@photobook/core'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { photoAddress } from '../book/address.ts'
+import { PrinterDialog } from '../setup/PrinterDialog.tsx'
+import { type Actions, ArrangePanel } from './ArrangePanel.tsx'
+import { Canvas, type Cropping, type Size } from './Canvas.tsx'
+import { clipType, readClip } from './clip.ts'
+import './Editor.css'
+import { FramePanel } from './FramePanel.tsx'
+import { movable, objectsOn } from './gestures.ts'
+import { LayersPanel } from './LayersPanel.tsx'
+import { describeObjects } from './names.ts'
+import { PagePanel } from './PagePanel.tsx'
+import { PageStrip } from './PageStrip.tsx'
+import { type Preview, useLive } from './preview.ts'
+import type { EditorSettings } from './settings.ts'
+import { StatusBar } from './StatusBar.tsx'
+import { text } from './text.ts'
+import { TopBar } from './TopBar.tsx'
+import { Banner } from '../ui/Banner.tsx'
+import { Button } from '../ui/Button.tsx'
 import { Panel } from '../ui/Panel.tsx'
 import { Tabs } from '../ui/Tabs.tsx'
-import './Editor.css'
 
-const frameFor = (photoId: Id, box: Pick<Page['objects'][number], 'x' | 'y'>): PhotoFrame => ({
-  ...box,
-  id: newId(),
-  kind: 'photo',
-  photoId,
-  width: 240,
-  height: 180,
-  angle: 0,
-  groupId: null,
-  locked: false,
-  hidden: false,
-  name: null,
-  crop: {
-    x: 0.5,
-    y: 0.5,
-    zoom: 1,
-    angle: 0,
-    quarterTurns: 0,
-    flipX: false,
-    flipY: false,
-    fit: 'cover',
-  },
-  shape: 'rectangle',
-  cornerRadius: 0,
-  border: null,
-  shadow: null,
-  look: { filter: 'none', brightness: 0, contrast: 0, warmth: 0, saturation: 0, enhance: 0 },
-  background: null,
-  captionId: null,
-})
+type StepName = keyof typeof text.steps
+type Tab = { name: string; content: ReactNode }
+type Props = {
+  editor: BookEditor
+  sessionId: Id
+  settings: EditorSettings
+  readOnly?: boolean
+  renderLibrary: (tools: {
+    place: (photoIds: Id[]) => void
+    showPage: (pageId: Id) => void
+  }) => ReactNode
+  onFiles: (files: FileList) => Promise<Id[]>
+  tabs?: Tab[]
+  actions?: ReactNode
+  onHome?: () => void
+}
 
-export function Editor({ editor }: { editor: Edits }) {
-  const { sessionId, readOnly, importer } = useBook()
-  const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
-  const [spread, setSpread] = useState(0)
-  const { pages } = book
-  const last = pages.length / 2
-  const shown = spread ? pages.slice(spread * 2 - 1, spread * 2 + 1) : pages.slice(0, 1)
+const fitMargin = 44
+const isTyping = (target: EventTarget | null) =>
+  target instanceof Element &&
+  target.closest('input:not([type=range], [type=checkbox]), select, textarea') !== null
+const isOnControl = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('button, input, select, [popover], dialog') !== null
+const arrows: Record<string, Point> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+}
 
-  async function drop(event: DragEvent, page: Page): Promise<void> {
+export function Editor({
+  editor,
+  sessionId,
+  settings,
+  readOnly = false,
+  renderLibrary,
+  onFiles,
+  tabs = [],
+  actions: topActions,
+  onHome,
+}: Props) {
+  const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
+  const { book } = history
+  const spreads = spreadsOf(book)
+  const [wantedIndex, setWantedIndex] = useState(0)
+  const spreadIndex = Math.min(wantedIndex, spreads.length - 1)
+  const spread: Spread = spreads[spreadIndex]!
+  const [wantedIds, setWantedIds] = useState<Id[]>([])
+  const [inside, setInside] = useState<Id | null>(null)
+  const [cropping, setCropping] = useState<Cropping | null>(null)
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 })
+  const [freeView, setFreeView] = useState<View | null>(null)
+  const [fit, setFit] = useState<'spread' | 'page'>('spread')
+  const [guidesToggled, setGuidesToggled] = useState(false)
+  const [trimmed, setTrimmed] = useState(false)
+  const [precise, setPrecise] = useState(false)
+  const [guidesForAll, setGuidesForAll] = useState(false)
+  const [panelShown, setPanelShown] = useState(true)
+  const [styleClip, setStyleClip] = useState<StyleClip | null>(null)
+  const [lostPhotos, setLostPhotos] = useState(0)
+  const [isMeasuring, setMeasuring] = useState(false)
+  const [isPastingInPlace, setPastingInPlace] = useState(false)
+  const live = useLive<Preview | null>(null)
+  const guidesShown = settings.showGuides !== guidesToggled
+
+  const scene = { book, spread }
+  const pages = spreadPages(spread)
+  const chosen = objectsOn(scene, wantedIds).toSorted(
+    (a, b) => wantedIds.indexOf(a.id) - wantedIds.indexOf(b.id),
+  )
+  const selection = chosen.map(({ id }) => id)
+  const free = chosen.filter(({ locked }) => !locked)
+  const frames = chosen.filter((object) => object.kind === 'photo')
+  const freeFrames = frames.filter(({ locked }) => !locked)
+  const homePage =
+    pages.find(({ objects }) => objects.some(({ id }) => id === selection[0])) ?? null
+  const fitBox =
+    fit === 'spread'
+      ? printedBox(book, spread)
+      : trimBox(book, homePage ?? spread.right ?? pages[0]!)
+  const view = freeView ?? fitView(fitBox, size, fitMargin)
+  const crop = cropping && selection.includes(cropping.id) ? cropping : null
+
+  const select = (ids: Id[], group: Id | null = null) => {
+    setWantedIds(ids)
+    setInside(group)
+  }
+  const commit = (
+    commands: Command[],
+    name: StepName | (string & {}),
+    { ids, ...options }: EditOptions & { ids?: Id[] } = {},
+  ) => {
+    if (readOnly || !commands.length) return
+    const known = text.steps[name as StepName] ?? name
+    if (editor.edit(commands, { name: known, ...options }) && ids) select(ids)
+  }
+  const change = (changes: ObjectChanges, name: StepName, merge?: string) =>
+    commit(changeOnSpread(book, spread, changes), name, {
+      ...(merge && { merge: { key: `${merge} ${selection.join()}`, pause: 1000 } }),
+    })
+  const changeAll = (values: ObjectChanges[string], name: StepName, objects = chosen) =>
+    change(Object.fromEntries(objects.map(({ id }) => [id, values])), name)
+
+  function openSpread(index: number) {
+    setWantedIndex(Math.min(spreads.length - 1, Math.max(0, index)))
+    select([])
+    setCropping(null)
+  }
+  function zoomTo(scale: number) {
+    setFreeView(zoomAt(view, { x: size.width / 2, y: size.height / 2 }, scale))
+  }
+  function fitTo(what: 'spread' | 'page') {
+    setFit(what)
+    setFreeView(null)
+  }
+  function acceptCrop() {
+    if (crop) change({ [crop.id]: { crop: crop.crop } }, 'crop')
+    setCropping(null)
+  }
+  function add(kind: NewKind) {
+    const { commands, ids } = addObject(book, spread, kind)
+    commit(commands, text.added[kind], { ids })
+  }
+  function drop(photoIds: Id[], at: Point) {
+    const { commands, ids } = dropPhotos(book, spread, photoIds, at)
+    commit(commands, 'place', { ids })
+  }
+  async function dropFiles(files: FileList, at: Point) {
     if (readOnly) return
+    const photoIds = await onFiles(files)
+    const now = editor.state().history.book
+    const current = spreadsOf(now)[spreadIndexOf(now, pages[0]!.id)]
+    if (!current) return
+    const { commands, ids } = dropPhotos(now, current, photoIds, at)
+    commit(commands, 'place', { ids })
+  }
+  function place(photoIds: Id[]) {
+    const empty = objectsOn(scene).find(
+      (object) => object.kind === 'photo' && !object.photoId && !object.locked && !object.hidden,
+    )
+    const target = (freeFrames[0] ?? empty)?.id ?? null
+    const middle = center(safeBox(book, spread.right ?? pages[0]!))
+    const { commands, ids } = dropPhotos(book, spread, photoIds, middle, target)
+    commit(commands, 'place', { ids })
+  }
+
+  async function paste(
+    { sessionId: from, clip }: { sessionId: Id | null; clip: Clip },
+    inPlace: boolean,
+  ) {
+    const known = new Set(Object.values(book.photos).map(({ fingerprint }) => fingerprint))
+    const wanted = clip.photos
+      .map(({ fingerprint }) => fingerprint)
+      .filter((print) => !known.has(print))
+    const lost =
+      wanted.length && from ? await window.editing.copyPhotos(from, sessionId, wanted) : wanted
+    const lostIds = new Set(
+      clip.photos.filter(({ fingerprint }) => lost.includes(fingerprint)).map(({ id }) => id),
+    )
+    setLostPhotos(lostIds.size)
+    const kept: Clip = {
+      ...clip,
+      photos: clip.photos.filter(({ id }) => !lostIds.has(id)),
+      objects: clip.objects.map(({ side, object }) => ({
+        side,
+        object:
+          object.kind === 'photo' && object.photoId && lostIds.has(object.photoId)
+            ? { ...object, photoId: null }
+            : object,
+      })),
+    }
+    const by = inPlace ? 0 : freePasteStep(spread, kept)
+    const { commands, ids } = pasteObjects(editor.state().history.book, spread, kept, {
+      x: by,
+      y: by,
+    })
+    commit(commands, 'paste', { ids })
+  }
+  function duplicate() {
+    const clip = copyObjects(book, spread, withCaptions(book, selection))
+    const { commands, ids } = pasteObjects(book, spread, clip, { x: pasteStep, y: pasteStep })
+    if (ids.length) commit(commands, 'duplicate', { ids })
+  }
+  const deletion = () =>
+    pages.flatMap((page): Command[] => {
+      const objectIds = page.objects
+        .filter(({ id, locked }) => selection.includes(id) && !locked)
+        .map(({ id }) => id)
+      return objectIds.length ? [{ type: 'deleteObjects', pageId: page.id, objectIds }] : []
+    })
+  const groupAll = (groupId: Id | null) =>
+    pages.flatMap((page): Command[] => {
+      const objectIds = page.objects.filter(({ id }) => selection.includes(id)).map(({ id }) => id)
+      return objectIds.length ? [{ type: 'groupObjects', pageId: page.id, objectIds, groupId }] : []
+    })
+  const pair = frames.length === 1 && chosen.find(({ kind }) => kind === 'text')
+
+  const actions: Actions = {
+    align: (edge, to) => {
+      const page = homePage ?? pages[0]!
+      const within = {
+        selection: boxOf(chosen),
+        page: trimBox(book, page),
+        safe: safeBox(book, page),
+      }[to]
+      change(align(free, edge, within), 'align')
+    },
+    distribute: (axis, gap) => change(distribute(free, axis, gap), 'distribute'),
+    matchSize: (what) => change(matchSize(free, what), 'size'),
+    place: change,
+    group: () => {
+      if (selection.length > 1) commit(groupAll(newId()), 'group')
+    },
+    ungroup: () => {
+      if (chosen.some(({ groupId }) => groupId)) commit(groupAll(null), 'ungroup')
+      setInside(null)
+    },
+    reorder: (step) =>
+      commit(
+        pages.flatMap((page) => reorder(page, selection, step)),
+        'order',
+      ),
+    toggleLock: () => {
+      const locked = !chosen.every((object) => object.locked)
+      changeAll({ locked }, locked ? 'lock' : 'unlock')
+    },
+    toggleHidden: () => {
+      const hidden = !chosen.every((object) => object.hidden)
+      changeAll({ hidden }, hidden ? 'hide' : 'show')
+    },
+    copy: () => document.execCommand('copy'),
+    cut: () => document.execCommand('cut'),
+    paste: () => void window.editing.paste(),
+    duplicate,
+    remove: () => commit(deletion(), 'delete', { ids: [] }),
+    copyStyle: () => setStyleClip(chosen[0] ? copyStyle(book, chosen[0]) : null),
+    pasteStyle: () => {
+      if (styleClip) commit(pasteStyle(book, spread, selection, styleClip), 'style')
+    },
+    linkCaption: () => {
+      if (pair && frames[0]) commit(linkCaption(book, spread, frames[0].id, pair.id), 'caption')
+    },
+    unlinkCaption: () => changeAll({ captionId: null }, 'unlink', frames),
+    swap: () => {
+      const [a, b] = freeFrames
+      if (a && b) commit(swapPhotos(book, spread, a.id, b.id), 'swap')
+    },
+  }
+
+  function escape() {
+    if (crop) setCropping(null)
+    else if (inside)
+      select(
+        objectsOn(scene)
+          .filter(({ groupId }) => groupId === inside)
+          .map(({ id }) => id),
+      )
+    else select([])
+  }
+
+  const ctrlKeys: Record<string, () => void> = {
+    z: () => (crop ? setCropping(null) : void editor.undo()),
+    y: () => void editor.redo(),
+    d: duplicate,
+    g: actions.group,
+    l: actions.toggleLock,
+    a: () =>
+      select(
+        objectsOn(scene)
+          .filter(({ hidden, locked }) => !hidden && !locked)
+          .map(({ id }) => id),
+      ),
+    ']': () => actions.reorder('forward'),
+    '[': () => actions.reorder('backward'),
+    '0': () => fitTo('spread'),
+    '1': () => zoomTo(fullSize),
+    ';': () => setGuidesToggled((isToggled) => !isToggled),
+    '\\': () => setPanelShown((isShown) => !isShown),
+  }
+  const ctrlShiftKeys: Record<string, () => void> = {
+    z: () => void editor.redo(),
+    g: actions.ungroup,
+    v: () => {
+      setPastingInPlace(true)
+      void window.editing.paste()
+    },
+  }
+  const plainKeys: Record<string, () => void> = {
+    Delete: actions.remove,
+    Backspace: actions.remove,
+    PageUp: () => openSpread(spreadIndex - 1),
+    PageDown: () => openSpread(spreadIndex + 1),
+    Escape: escape,
+    t: () => add('text'),
+    p: () => add('photo'),
+    w: () => setTrimmed((isTrimmed) => !isTrimmed),
+    Enter: () => {
+      if (crop) acceptCrop()
+      else if (
+        frames.length === 1 &&
+        chosen.length === 1 &&
+        frames[0]?.photoId &&
+        !frames[0].locked
+      ) {
+        setCropping({ id: frames[0].id, crop: frames[0].crop })
+      }
+    },
+  }
+
+  function cropByKey(event: KeyboardEvent, arrow: Point | undefined): boolean {
+    const [frame] = frames
+    const photo = frame?.photoId ? book.photos[frame.photoId] : undefined
+    if (!crop || !frame || !photo) return false
+    const step = event.shiftKey ? 10 : 1
+    const zoom = { '+': 1.05, '=': 1.05, '-': 1 / 1.05 }[event.key]
+    if (arrow) {
+      const by = { x: arrow.x * step, y: arrow.y * step }
+      setCropping({ id: crop.id, crop: panCrop(photo, frame, crop.crop, by) })
+    } else if (zoom) {
+      setCropping({ id: crop.id, crop: zoomCrop(photo, frame, crop.crop, crop.crop.zoom * zoom) })
+    }
+    return Boolean(arrow ?? zoom)
+  }
+
+  function runKey(event: KeyboardEvent): boolean {
+    const isCtrl = event.ctrlKey || event.metaKey
+    if (isCtrl) {
+      const work = (event.shiftKey ? ctrlShiftKeys : ctrlKeys)[event.key.toLowerCase()]
+      work?.()
+      return Boolean(work)
+    }
+    if (isOnControl(event.target) && !/^(Page|Escape|.$)/.test(event.key)) return false
+    const arrow = arrows[event.key]
+    if (cropByKey(event, arrow)) return true
+    if (arrow) {
+      const objects = movable(scene, withCaptions(book, selection))
+      const step = settings.nudge * (event.shiftKey ? 10 : 1)
+      change(moveObjects(objects, { x: arrow.x * step, y: arrow.y * step }), 'move', 'nudge')
+      return objects.length > 0
+    }
+    const work = plainKeys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
+    work?.()
+    return Boolean(work)
+  }
+
+  const press = useEffectEvent((event: KeyboardEvent) => {
+    const isInDialog = document.querySelector('dialog[open]') !== null
+    if (isInDialog || isTyping(event.target) || event.defaultPrevented || event.altKey) return
+    if (runKey(event)) event.preventDefault()
+  })
+  const useClipboard = useEffectEvent((event: ClipboardEvent) => {
+    if (isTyping(event.target) || !event.clipboardData) return
+    if (event.type === 'paste') {
+      const found = readClip(event.clipboardData.getData(clipType))
+      setPastingInPlace(false)
+      if (!found) return
+      event.preventDefault()
+      void paste(found, isPastingInPlace)
+      return
+    }
+    if (!selection.length) return
+    const clip = copyObjects(book, spread, withCaptions(book, selection))
     event.preventDefault()
-    event.stopPropagation()
-    const dragged = draggedPhotos(event)
-    const ids = dragged.length ? dragged : await importer.drop(event.dataTransfer.files)
-    if (!ids.length) return
-    const objects = ids.map((id, index) => frameFor(id, { x: 36 + index * 18, y: 36 + index * 18 }))
-    editor.edit([{ type: 'addObjects', pageId: page.id, objects }])
+    event.clipboardData.setData(clipType, JSON.stringify({ sessionId, clip }))
+    if (event.type === 'cut') commit(deletion(), 'cut', { ids: [] })
+  })
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => press(event)
+    const onClip = (event: ClipboardEvent) => useClipboard(event)
+    window.addEventListener('keydown', onKey)
+    for (const type of ['copy', 'cut', 'paste'] as const) document.addEventListener(type, onClip)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      for (const type of ['copy', 'cut', 'paste'] as const)
+        document.removeEventListener(type, onClip)
+    }
+  }, [])
+
+  const address = useCallback(
+    (photo: Photo, kind: 'thumbnail' | 'preview') => photoAddress(sessionId, photo, kind),
+    [sessionId],
+  )
+
+  const photosTab: Tab = {
+    name: text.photosTab,
+    content: renderLibrary({ place, showPage: (id) => openSpread(spreadIndexOf(book, id)) }),
   }
 
   return (
     <div className="editor">
-      <Panel label={text.photos} resizeLabel={text.resizePhotos}>
-        <Tabs
-          label={text.photos}
-          tabs={[
-            {
-              name: text.photos,
-              content: (
-                <Library
-                  editor={editor}
-                  onShowPage={(id) =>
-                    setSpread(Math.ceil(pages.findIndex((page) => page.id === id) / 2))
-                  }
-                />
-              ),
-            },
-          ]}
-        />
-      </Panel>
-      <main className="editor-canvas">
-        <IconButton
-          icon={ChevronLeft}
-          label={text.previousSpread}
-          disabled={spread === 0}
-          onClick={() => setSpread(spread - 1)}
-        />
-        {shown.map((page) => (
-          <div
-            key={page.id}
-            className="editor-page"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => void drop(event, page)}
+      <TopBar
+        title={book.title}
+        status={status}
+        history={history}
+        precise={precise}
+        actions={topActions}
+        onHome={onHome}
+        onPanel={() => setPanelShown((isShown) => !isShown)}
+        onUndo={() => editor.undo()}
+        onRedo={() => editor.redo()}
+        onJump={(to) => editor.jump(to)}
+        onAdd={add}
+        onPrecise={setPrecise}
+      />
+      <div className="editor-middle">
+        {panelShown && (
+          <Panel label={text.leftPanel} resizeLabel={text.resizePanel}>
+            <Tabs label={text.leftPanel} tabs={[photosTab, ...tabs]} />
+          </Panel>
+        )}
+        <main className="editor-center">
+          <Canvas
+            book={book}
+            spread={spread}
+            view={view}
+            size={size}
+            selection={selection}
+            inside={inside}
+            cropping={crop}
+            settings={settings}
+            guidesShown={guidesShown}
+            precise={precise}
+            trimmed={trimmed}
+            guidesForAll={guidesForAll}
+            live={live}
+            address={address}
+            onSize={setSize}
+            onView={setFreeView}
+            onSelect={select}
+            onCrop={setCropping}
+            onAcceptCrop={acceptCrop}
+            onCommit={(commands, name, ids) => commit(commands, name, ids ? { ids } : {})}
+            onDrop={drop}
+            onDropFiles={(files, at) => void dropFiles(files, at)}
           >
-            <PagePicture
+            <ul className="for-readers" aria-label={text.objects}>
+              {describeObjects(book, spread).map(({ id, words }) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    aria-pressed={selection.includes(id)}
+                    onFocus={() => select([id])}
+                    onClick={() => select([id])}
+                  >
+                    {words}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Canvas>
+        </main>
+        <aside className="settings-panel" aria-label={text.settingsPanel}>
+          {chosen.length ? (
+            <>
+              {freeFrames.length > 0 && freeFrames.length === chosen.length && (
+                <FramePanel
+                  book={book}
+                  spread={spread}
+                  frames={freeFrames}
+                  cropping={crop}
+                  onChange={(values, name, slide) =>
+                    change(
+                      Object.fromEntries(freeFrames.map((frame) => [frame.id, values(frame)])),
+                      name,
+                      slide,
+                    )
+                  }
+                  onCrop={setCropping}
+                  onAcceptCrop={acceptCrop}
+                  onFill={(area) => {
+                    const [frame] = freeFrames
+                    if (frame) commit(fillWith(book, spread, frame.id, area), 'fill')
+                  }}
+                />
+              )}
+              {!crop && (
+                <ArrangePanel
+                  book={book}
+                  page={homePage}
+                  objects={chosen}
+                  settings={settings}
+                  precise={precise}
+                  isStyleReady={chosen.some(({ kind }) => kind === styleClip?.kind)}
+                  actions={actions}
+                />
+              )}
+            </>
+          ) : (
+            <PagePanel
               book={book}
-              page={page}
-              sessionId={sessionId}
-              label={text.onPage(pages.indexOf(page) + 1)}
+              spread={spread}
+              settings={settings}
+              precise={precise}
+              guidesForAll={guidesForAll}
+              onGuidesForAll={setGuidesForAll}
+              onChange={(commands, slide) =>
+                commit(commands, 'guide', slide ? { merge: { key: slide, pause: 1000 } } : {})
+              }
+              onMeasurements={() => setMeasuring(true)}
             />
-          </div>
-        ))}
-        <IconButton
-          icon={ChevronRight}
-          label={text.nextSpread}
-          disabled={spread >= last}
-          onClick={() => setSpread(spread + 1)}
+          )}
+          {precise && !crop && (
+            <LayersPanel
+              book={book}
+              pages={pages}
+              selection={selection}
+              onSelect={(id) => select([id])}
+              onReorder={(page, id, step) => commit(reorder(page, [id], step), 'order')}
+              onChange={(id, values, name) => change({ [id]: values }, name)}
+            />
+          )}
+        </aside>
+      </div>
+      <PageStrip book={book} spreadIndex={spreadIndex} onOpen={openSpread} />
+      <StatusBar
+        book={book}
+        spread={spread}
+        spreadIndex={spreadIndex}
+        view={view}
+        live={live}
+        cropping={crop}
+        guidesShown={guidesShown}
+        trimmed={trimmed}
+        onTurn={(by) => openSpread(spreadIndex + by)}
+        onScale={zoomTo}
+        onFit={fitTo}
+        onGuides={ctrlKeys[';']!}
+        onTrimmed={plainKeys.w!}
+      />
+      {lostPhotos > 0 && (
+        <Banner kind="warn" message={text.lostPhotos(lostPhotos)}>
+          <Button onClick={() => setLostPhotos(0)}>{text.close}</Button>
+        </Banner>
+      )}
+      {isMeasuring && (
+        <PrinterDialog
+          spec={book.spec}
+          pages={book.pages.length}
+          units={settings.units}
+          onClose={() => setMeasuring(false)}
+          onSave={(profile) => {
+            commit(
+              [{ type: 'changeBook', values: { spec: { ...book.spec, profile } } }],
+              text.measurements,
+            )
+            setMeasuring(false)
+          }}
         />
-      </main>
+      )}
     </div>
   )
 }

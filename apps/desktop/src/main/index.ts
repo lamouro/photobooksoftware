@@ -4,6 +4,7 @@ import { app, Menu, net, protocol } from 'electron'
 import { product } from '@photobook/core'
 import { channels } from '../shared/bridge.ts'
 import { Library } from './books/library.ts'
+import { answerEditing } from './editing.ts'
 import { fileFor } from './files.ts'
 import { answerHome } from './home.ts'
 import { Log } from './log.ts'
@@ -74,6 +75,7 @@ function start(): void {
   handle(channels.version, [], () => app.getVersion())
   answerHome(library, recent, windows)
   answerPhotos(library, settings)
+  answerEditing(library)
   answerSettings(settings, log, { booksFolder, profileFile: join(data, 'print-profile.icc') })
 
   const open = (path: string | undefined) => {

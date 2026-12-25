@@ -1,9 +1,17 @@
 .new-book {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.new-book main {
+  flex: 1;
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--column);
-  margin: 0 auto;
+  overflow-y: auto;
   padding: var(--space-6);
+  padding-inline: max(var(--space-6), calc((100% - var(--setup-column)) / 2));
 }
 
 .new-book h1 {
@@ -12,13 +20,120 @@
   font-weight: 600;
 }
 
-.new-book form {
-  display: grid;
-  gap: var(--space-4);
+.new-book h2 {
+  margin: 0;
+  font-size: var(--type-20);
+  font-weight: 600;
 }
 
-.new-book-actions {
+.new-book ol {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-6) 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.new-book li {
+  display: grid;
+  gap: var(--space-3);
+  counter-increment: step;
+}
+
+.new-book li h2::before {
+  content: counter(step) '. ';
+}
+
+.new-book p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.new-book footer {
   display: flex;
   gap: var(--space-2);
   justify-content: end;
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sizes,
+.starts {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.covers {
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-card), max-content));
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.choice:has(:checked) {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.choice input {
+  position: absolute;
+  inset: var(--space-3) var(--space-3) auto auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.choice input:focus-visible {
+  outline: none;
+}
+
+.choice-name {
+  padding-inline-end: var(--space-6);
+  font-weight: 600;
+}
+
+.choice-details {
+  color: var(--text-2);
+  font-size: var(--type-12);
+}
+
+.size-shape {
+  width: var(--size-picture);
+  height: var(--size-picture);
+  overflow: visible;
+}
+
+.size-shape rect {
+  fill: var(--page);
+  stroke: var(--control-line);
+  vector-effect: non-scaling-stroke;
+}
+
+.printer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.printer .field {
+  flex: 1;
 }

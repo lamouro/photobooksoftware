@@ -11,18 +11,7 @@ import {
 } from '@playwright/test'
 import { type Book, type Command, createEditor } from '@photobook/core'
 import { spec } from '../../../packages/core/tests/sample-book.ts'
-import type { HomeBridge } from '../src/shared/home.ts'
-import type { PhotosBridge } from '../src/shared/photos.ts'
-import type { SettingsBridge } from '../src/shared/settings.ts'
 import type { OpenedBook, OpenReply } from '../src/shared/books.ts'
-
-declare global {
-  interface Window {
-    home: HomeBridge
-    photos: PhotosBridge
-    settings: SettingsBridge
-  }
-}
 
 export type Started = { app: ElectronApplication; home: Page }
 type Options = { scale?: number; args?: string[]; data?: string }

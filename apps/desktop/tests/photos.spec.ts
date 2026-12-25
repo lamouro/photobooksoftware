@@ -78,7 +78,11 @@ test('photos are added by window, folder and drop, and duplicates are counted', 
   await capture(book, 'photos-not-added')
   await book.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   const more = await shoot(info.outputPath('second'), 8)
-  await dropFiles(book, book.getByRole('complementary'), more.slice(6))
+  await dropFiles(
+    book,
+    book.getByRole('complementary', { name: 'Photos and layouts' }),
+    more.slice(6),
+  )
   await expect(book.getByText('2 added', { exact: true })).toBeVisible()
   await expectPhotos(book, 8)
   await expect(book).toHaveTitle('Trip – Saved')
@@ -94,7 +98,7 @@ test('photos dropped on a page are added and placed, and survive losing their fo
   const folder = info.outputPath('camera')
   const paths = await shoot(folder, 3)
   const book = await makeInWindow(started, 'Trip')
-  await dropFiles(book, book.getByRole('img', { name: 'Page 1' }), paths.slice(0, 1))
+  await dropFiles(book, book.getByRole('application'), paths.slice(0, 1))
   await expect(book.getByRole('button', { name: 'Used 1 time. Show the page' })).toBeVisible()
   await answerDialogs(app, paths)
   await book.getByRole('button', { name: 'Add photos' }).click()
@@ -120,7 +124,7 @@ test('a dropped photo is placed even when its record arrives after the summary',
       setTimeout(() => send(channel, ...values), channel === 'photos:added' ? 1500 : 0)
     }
   })
-  await dropFiles(book, book.getByRole('img', { name: 'Page 1' }), paths)
+  await dropFiles(book, book.getByRole('application'), paths)
   await expect(book.getByRole('button', { name: 'Used 1 time. Show the page' })).toHaveCount(12)
 })
 
@@ -302,15 +306,16 @@ for (const scale of [1, 2]) {
         'Beach',
       ])
 
-      await options(book)
-        .nth(3)
-        .dragTo(book.getByRole('img', { name: 'Page 1' }))
+      await options(book).nth(3).dragTo(book.getByRole('application'))
+      const firstPage = book
+        .getByRole('navigation', { name: 'Pages' })
+        .getByRole('button', { name: 'Page 1', exact: true })
       const used = book.getByRole('button', { name: 'Used 1 time. Show the page' })
       await expect(used).toBeVisible()
       await book.getByRole('button', { name: 'Next pages' }).click()
-      await expect(book.getByRole('img', { name: 'Page 1' })).toHaveCount(0)
+      await expect(firstPage).not.toHaveAttribute('aria-current')
       await used.click()
-      await expect(book.getByRole('img', { name: 'Page 1' })).toBeVisible()
+      await expect(firstPage).toHaveAttribute('aria-current', 'page')
       await capture(book, 'library')
 
       await options(book).nth(3).click()

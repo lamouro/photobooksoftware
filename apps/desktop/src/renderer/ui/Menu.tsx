@@ -30,7 +30,7 @@ export function Menu({ icon, label, items, button }: Props) {
       <div id={id} popover="auto" role="menu" tabIndex={-1} className="menu" onKeyDown={move}>
         {items.map(({ name, disabled, onChoose }, index) => (
           <button
-            key={name}
+            key={index}
             type="button"
             role="menuitem"
             autoFocus={index === 0}

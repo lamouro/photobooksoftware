@@ -19,3 +19,7 @@ One per line: what the spec leaves open, what was assumed, which items wait on i
 - A photo counts as blurry below a sharpness of 0.3 until T-31 measures it. T-14, T-31.
 - Albums are put in order from their menu, not by dragging. T-14. Nothing waits.
 - The temporary files limit applies to the browser engine's cache from the next start, because the app has no other cache. T-07. Nothing waits.
+- The spine estimate needs sheet and board thickness, which the plan does not give. Assumed: 0.0055 in standard, 0.0078 in premium, 0.016 in layflat, 0.02 in extra for softcover and 0.2 in for the others. T-18, T-27. Nothing waits.
+- Paste moves the copy by 12 pt only when its place is taken. Paste in place never moves it. T-21. Nothing waits.
+- Dragging a filled frame moves it, so swapping two photos starts from the round handle in the middle of a selected frame. T-20. Nothing waits.
+- “One level of nesting” is read as groups that cannot hold other groups. T-21. Nothing waits.

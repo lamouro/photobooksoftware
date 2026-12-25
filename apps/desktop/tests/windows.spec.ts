@@ -297,7 +297,9 @@ for (const scale of [1, 2]) {
       const photo = info.outputPath('photo.png')
       const create = { width: 900, height: 600, channels: 3, background: 'teal' } as const
       await sharp({ create }).toFile(photo)
-      await dropFiles(book, book.getByRole('complementary'), [photo])
+      await dropFiles(book, book.getByRole('complementary', { name: 'Photos and layouts' }), [
+        photo,
+      ])
       await expect(book.getByText('There’s no space left on this drive')).toBeVisible()
       await capture(book, 'book-not-saved')
       await answerDialogs(app, [info.outputPath('Elsewhere.pbook')])

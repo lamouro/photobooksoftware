@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { bookChannels, type BooksBridge } from '../shared/books.ts'
 import { type Bridge, channels } from '../shared/bridge.ts'
+import { type EditingBridge, editingChannels } from '../shared/editing.ts'
 import { type HomeBridge, homeChannels } from '../shared/home.ts'
 import { photoChannels, type PhotosBridge } from '../shared/photos.ts'
 import { type SettingsBridge, settingsChannels } from '../shared/settings.ts'
@@ -11,6 +12,13 @@ function listen(channel: string, work: (value: never) => void): () => void {
   return () => {
     ipcRenderer.off(channel, listener)
   }
+}
+
+const editing: EditingBridge = {
+  paste: () => ipcRenderer.invoke(editingChannels.paste),
+  copyPhotos: (from, to, fingerprints) =>
+    ipcRenderer.invoke(editingChannels.copyPhotos, from, to, fingerprints),
+  openCalculator: () => ipcRenderer.invoke(editingChannels.openCalculator),
 }
 
 const bridge: Bridge = {
@@ -91,3 +99,4 @@ contextBridge.exposeInMainWorld('books', books)
 contextBridge.exposeInMainWorld('home', home)
 contextBridge.exposeInMainWorld('photos', photos)
 contextBridge.exposeInMainWorld('settings', settings)
+contextBridge.exposeInMainWorld('editing', editing)

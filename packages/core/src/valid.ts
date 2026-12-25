@@ -8,6 +8,8 @@ import type {
   Color,
   Crop,
   Edges,
+  Guide,
+  Guides,
   Line,
   Look,
   Note,
@@ -85,7 +87,7 @@ const isEdges: Guard<Edges> = isShape({
 })
 const isPaper = isOneOf('standard', 'premium', 'layflat')
 
-const isProfile: Guard<PrinterProfile> = isShape({
+export const isProfile: Guard<PrinterProfile> = isShape({
   id: isId,
   name,
   exportedPage: orNull(size),
@@ -179,21 +181,37 @@ const isLine: Guard<Line> = isShape({
   color: isColor,
   thickness: length,
 })
-const isPageObject: Guard<PageObject> = either(
+export const isPageObject: Guard<PageObject> = either(
   either(isFrame, isTextBox),
   either(isDrawnShape, isLine),
 )
 
-const isPage: Guard<Page> = isShape({
-  id: isId,
-  kind: isOneOf('page', 'cover'),
-  order: isWhole(0),
-  layoutId: orNull(isId),
-  background: orNull(isBackground),
+const isGuide: Guard<Guide> = isShape({ axis: isOneOf('x', 'y'), at: isNumber() })
+const isGuides: Guard<Guides> = isShape({
+  all: isListOf(isGuide, 1000),
   locked: isFlag,
-  numberHidden: isFlag,
-  objects: isListOf(isPageObject, 10_000),
+  grid: isShape({
+    shown: isFlag,
+    columns: isWhole(1, 100),
+    rows: isWhole(1, 100),
+    gap: length,
+    margin: length,
+  }),
 })
+
+const isPage: Guard<Page> = isShape(
+  {
+    id: isId,
+    kind: isOneOf('page', 'cover'),
+    order: isWhole(0),
+    layoutId: orNull(isId),
+    background: orNull(isBackground),
+    locked: isFlag,
+    numberHidden: isFlag,
+    objects: isListOf(isPageObject, 10_000),
+  },
+  { guides: isListOf(isGuide, 1000) },
+)
 
 const textLook = {
   family: name,
@@ -216,7 +234,7 @@ const paragraphLook = {
 }
 const isTextLook: Guard<TextLook> = isShape(textLook)
 const isParagraphLook: Guard<ParagraphLook> = isShape(paragraphLook)
-const isStyle: Guard<TextStyle> = isShape({
+export const isStyle: Guard<TextStyle> = isShape({
   id: isId,
   name,
   text: isTextLook,
@@ -244,7 +262,7 @@ const isParagraph: Guard<Paragraph> = isShape(
   { styleId: isId, runs: isListOf(isRun) },
   { look: isPart(paragraphLook) },
 )
-const isStory: Guard<Story> = isShape({ id: isId, paragraphs: isListOf(isParagraph) })
+export const isStory: Guard<Story> = isShape({ id: isId, paragraphs: isListOf(isParagraph) })
 
 const photo = {
   id: isId,
@@ -316,7 +334,7 @@ const values = {
 }
 
 export const isChange: Guard<Change> = isShape({
-  values: isPart(values),
+  values: isPart({ ...values, guides: isGuides }),
   styles: isRecordOf(orNull(isStyle)),
   stories: isRecordOf(orNull(isStory)),
   photos: isRecordOf(orNull(isPart({ ...photo, ...photoExtras }))),
@@ -324,13 +342,16 @@ export const isChange: Guard<Change> = isShape({
   pageIds: orNull(isListOf(isId, 10_000)),
 })
 
-export const isBook: Guard<Book> = isShape({
-  ...values,
-  id: isId,
-  createdAt: isText(100),
-  changedAt: isText(100),
-  styles: isRecordOf(isStyle),
-  stories: isRecordOf(isStory),
-  photos: isRecordOf(isPhoto),
-  pages: isListOf(isPage, 10_000),
-})
+export const isBook: Guard<Book> = isShape(
+  {
+    ...values,
+    id: isId,
+    createdAt: isText(100),
+    changedAt: isText(100),
+    styles: isRecordOf(isStyle),
+    stories: isRecordOf(isStory),
+    photos: isRecordOf(isPhoto),
+    pages: isListOf(isPage, 10_000),
+  },
+  { guides: isGuides },
+)

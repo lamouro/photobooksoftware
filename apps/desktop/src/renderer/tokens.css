@@ -13,6 +13,15 @@
   --warn: light-dark(#8a5300, #f0b45a);
   --bad: light-dark(#b3261e, #f2938c);
   --page: #ffffff;
+  --guide-bleed: #c92a2a;
+  --guide-trim: #1b1b1b;
+  --guide-safe: #1e7a3c;
+  --guide-fold: #6b6b6b;
+  --guide-own: #0b6b6b;
+  --guide-grid: #9a9a9a;
+  --guide-label: #ffffff;
+  --snap: #d6248a;
+  --binding: rgb(0 0 0 / 0.28);
   --backdrop: rgb(0 0 0 / 0.4);
   --shadow: 0 8px 24px rgb(0 0 0 / 0.24);
   --font: 'Segoe UI Variable', 'Segoe UI', system-ui;
@@ -39,6 +48,9 @@
   --panel-width: 300px;
   --section-list: 180px;
   --column: 560px;
+  --setup-column: 760px;
+  --size-card: 150px;
+  --size-picture: 96px;
   --dialog-width: 480px;
   --dialog-wide: 880px;
 }

@@ -1,20 +1,247 @@
 .editor {
   display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
 }
 
-.editor-canvas {
+.top-bar,
+.status-bar {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-2);
+}
+
+.top-bar {
+  border-bottom: 1px solid var(--line);
+}
+
+.top-bar h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--type-15);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-bar {
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.space {
+  flex: 1;
+}
+
+.save-status,
+.quality {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.quality-good {
+  color: var(--good);
+}
+
+.quality-fair {
+  color: var(--warn);
+}
+
+.quality-poor {
+  color: var(--bad);
+}
+
+.editor-middle {
   display: flex;
   flex: 1;
-  align-items: center;
-  justify-content: center;
+  min-height: 0;
+}
+
+.editor-center {
+  position: relative;
+  flex: 1;
   min-width: 0;
   background: var(--canvas);
 }
 
-.editor-page .page-picture {
-  height: 55vh;
-  max-width: 28vw;
-  object-fit: contain;
+.editor-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.editor-canvas:focus-visible {
+  outline-offset: -2px;
+}
+
+.editor-canvas[data-cursor='move'] {
+  cursor: move;
+}
+
+.editor-canvas[data-cursor='grab'] {
+  cursor: grab;
+}
+
+.editor-canvas[data-cursor='ew'] {
+  cursor: ew-resize;
+}
+
+.editor-canvas[data-cursor='ns'] {
+  cursor: ns-resize;
+}
+
+.editor-canvas[data-cursor='nwse'] {
+  cursor: nwse-resize;
+}
+
+.editor-canvas[data-cursor='nesw'] {
+  cursor: nesw-resize;
+}
+
+.for-readers {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}
+
+.settings-panel {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--panel-width);
+  overflow-y: auto;
+  border-inline-start: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.section h2 {
+  margin: 0;
+  font-size: var(--type-15);
+  font-weight: 600;
+}
+
+.section p {
+  margin: 0;
+}
+
+.section .button {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-self: start;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.tab-panel > .hint {
+  padding: var(--space-3);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.layers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layers li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+}
+
+.layers li[aria-current='true'] {
+  background: var(--surface-2);
+}
+
+.layers input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.layers input:hover {
+  border-color: var(--control-line);
+}
+
+.page-strip {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding: var(--space-2);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.page-strip button {
+  flex: none;
+  min-width: calc(var(--target) * 2);
+  height: var(--control-height);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.page-strip button[aria-current] {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  font-weight: 600;
+}
+
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.icon-button[aria-pressed='true'] {
+  background: var(--surface);
+  outline: 1px solid var(--accent);
 }

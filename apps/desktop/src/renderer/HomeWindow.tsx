@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { NewBook as Choices, OpenReply } from '../shared/books.ts'
+import type { OpenedBook, OpenReply } from '../shared/books.ts'
 import type { HomeState } from '../shared/home.ts'
 import { Home } from './Home.tsx'
+import { useSettings } from './settings.ts'
 import { Settings } from './settings/Settings.tsx'
 import { NewBook } from './setup/NewBook.tsx'
 import { text } from './text.ts'
@@ -18,6 +19,7 @@ const goHome = () => {
 }
 
 export function HomeWindow({ version }: { version: string }) {
+  const { units } = useSettings()
   const place = useSyncExternalStore(onMove, () => location.hash)
   const [{ books, problem }, setState] = useState<Partial<HomeState>>({})
 
@@ -42,14 +44,16 @@ export function HomeWindow({ version }: { version: string }) {
     else setState((old) => ({ ...old, problem: reply }))
   }
 
-  async function create(choices: Choices): Promise<void> {
-    await show(await window.books.create(choices))
+  async function showNew(opened: OpenedBook): Promise<void> {
+    await window.books.show(opened.sessionId)
     goHome()
   }
 
   return (
     <>
-      {place === '#new-book' && <NewBook onBack={goHome} onCreate={create} />}
+      {place === '#new-book' && (
+        <NewBook units={units} onBack={goHome} onCreated={(opened) => void showNew(opened)} />
+      )}
       {place === '#settings' && <Settings />}
       {(!place || place === '#home') && books && (
         <Home version={version} books={books} onOpen={show} />

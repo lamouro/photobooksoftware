@@ -1,8 +1,7 @@
-import type { Box, Color } from '@photobook/core'
+import { bleedBox, type Box, type Color } from '@photobook/core'
 import type { Fonts, GlyphRun } from '@photobook/text'
 import { toRgb } from './color.ts'
 import {
-  bleedBox,
   type DrawingItem,
   type PageDrawing,
   type PhotoItem,
@@ -10,7 +9,7 @@ import {
   type ShadowItem,
   type TextItem,
 } from './drawing.ts'
-import { type Path, rectangle } from './geometry.ts'
+import { oval, type Path, rectangle, rounded } from './geometry.ts'
 
 export type Canvas<Picture> = {
   fillStyle: unknown
@@ -45,6 +44,7 @@ export type CanvasOptions<Picture> = {
 
 const farAway = 100_000
 const waiting: Color = { space: 'rgb', r: 226, g: 228, b: 231 }
+const faint: Color = { space: 'rgb', r: 150, g: 155, b: 162 }
 const marker: Color = { space: 'rgb', r: 201, g: 42, b: 42 }
 const paper: Color = { space: 'rgb', r: 255, g: 255, b: 255 }
 
@@ -112,6 +112,23 @@ function drawShadow<Picture>(
   context.fill()
 }
 
+function drawPhotoIcon<Picture>(context: Canvas<Picture>, { width, height }: Box): void {
+  const size = Math.min(36, width / 2, height / 2)
+  context.transform(size / 24, 0, 0, size / 24, (width - size) / 2, (height - size) / 2)
+  context.strokeStyle = css(faint)
+  context.lineWidth = 1.5
+  trace(context, rounded({ x: 3, y: 3, width: 18, height: 18 }, 2))
+  context.stroke()
+  trace(context, oval({ x: 7, y: 7, width: 4, height: 4 }))
+  context.stroke()
+  trace(context, [
+    ['M', 6, 21],
+    ['L', 15, 12],
+    ['L', 21, 18],
+  ])
+  context.stroke()
+}
+
 function drawItem<Picture>(
   context: Canvas<Picture>,
   item: DrawingItem,
@@ -159,6 +176,7 @@ function drawItem<Picture>(
       context.strokeStyle = css(item.missingPhoto ? marker : paper)
       context.lineWidth = 1
       context.stroke()
+      drawPhotoIcon(context, item.box)
       break
     case 'overflow': {
       const { width, height } = item.box
@@ -167,6 +185,18 @@ function drawItem<Picture>(
       fillBox(context, { x: width - 5, y: height - 7, width: 1, height: 5 }, paper)
       break
     }
+  }
+}
+
+export function drawItems<Picture>(
+  context: Canvas<Picture>,
+  items: DrawingItem[],
+  options: CanvasOptions<Picture>,
+): void {
+  for (const item of items) {
+    context.save()
+    drawItem(context, item, options)
+    context.restore()
   }
 }
 
@@ -179,10 +209,6 @@ export function drawPage<Picture>(
   const area = bleedBox(drawing)
   fillBox(context, area, paper)
   context.clip()
-  for (const item of options.editor ? drawing.items : printedItems(drawing)) {
-    context.save()
-    drawItem(context, item, options)
-    context.restore()
-  }
+  drawItems(context, options.editor ? drawing.items : printedItems(drawing), options)
   context.restore()
 }

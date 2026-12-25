@@ -5,6 +5,7 @@ import {
   Folder,
   FolderPlus,
   Heart,
+  ImageDown,
   ImagePlus,
   ListFilter,
   Maximize2,
@@ -34,18 +35,22 @@ import { IconButton } from '../ui/IconButton.tsx'
 import { Menu } from '../ui/Menu.tsx'
 import { Select } from '../ui/Select.tsx'
 import { addToAlbum, Albums } from './Albums.tsx'
-import { photoDragType } from './dragging.ts'
+import { dragPhotos } from './dragging.ts'
 import { FilterPanel } from './FilterPanel.tsx'
 import { LargePreview } from './LargePreview.tsx'
 import './Library.css'
 import { type GridHandle, PhotoGrid } from './PhotoGrid.tsx'
 import { everything, filterCount, selectPhotos, type Sort, usesOf } from './select.ts'
 
-type Props = { editor: Editor; onShowPage?: (pageId: Id) => void }
+type Props = {
+  editor: Editor
+  onShowPage: (pageId: Id) => void
+  onPlace: (photoIds: Id[]) => void
+}
 
 const none: ReadonlySet<Id> = new Set()
 
-export function Library({ editor, onShowPage }: Props) {
+export function Library({ editor, onShowPage, onPlace }: Props) {
   const { readOnly, importer, sources } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const { photos, albums, pages, cover } = book
@@ -104,11 +109,9 @@ export function Library({ editor, onShowPage }: Props) {
     setPreviewing(true)
   }, [])
 
-  const drag = useCallback((id: Id, { dataTransfer }: DragEvent) => {
+  const drag = useCallback((id: Id, event: DragEvent) => {
     const now = latest.current
-    const ids = now.selected.has(id) ? [...now.selected] : [id]
-    dataTransfer.setData(photoDragType, ids.join(' '))
-    dataTransfer.effectAllowed = 'copyMove'
+    dragPhotos(event, now.selected.has(id) ? [...now.selected] : [id])
   }, [])
 
   const showUse = useCallback(
@@ -118,7 +121,7 @@ export function Library({ editor, onShowPage }: Props) {
       const index = (last + 1) % places.length
       shownUse.current = { id, index }
       const pageId = places[index]
-      if (pageId) onShowPage?.(pageId)
+      if (pageId) onShowPage(pageId)
     },
     [onShowPage],
   )
@@ -325,6 +328,11 @@ export function Library({ editor, onShowPage }: Props) {
         <div className="library-bar library-chosen">
           <span>{text.selected(chosen.length)}</span>
           <IconButton
+            icon={ImageDown}
+            label={text.placeOnPage}
+            onClick={() => onPlace(chosen.map(({ id }) => id))}
+          />
+          <IconButton
             icon={Heart}
             label={text.favorite}
             aria-pressed={chosen.every(({ favorite }) => favorite)}
@@ -372,7 +380,7 @@ export function Library({ editor, onShowPage }: Props) {
           onShowPage={(pageId) => {
             setPreviewing(false)
             setFull(false)
-            onShowPage?.(pageId)
+            onShowPage(pageId)
           }}
           onClose={() => {
             setPreviewing(false)

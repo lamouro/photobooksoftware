@@ -1,0 +1,17 @@
+import type { BooksBridge } from '../shared/books.ts'
+import type { Bridge } from '../shared/bridge.ts'
+import type { EditingBridge } from '../shared/editing.ts'
+import type { HomeBridge } from '../shared/home.ts'
+import type { PhotosBridge } from '../shared/photos.ts'
+import type { SettingsBridge } from '../shared/settings.ts'
+
+declare global {
+  interface Window {
+    photobook: Bridge
+    books: BooksBridge
+    editing: EditingBridge
+    home: HomeBridge
+    photos: PhotosBridge
+    settings: SettingsBridge
+  }
+}

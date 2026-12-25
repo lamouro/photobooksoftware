@@ -1,0 +1,169 @@
+import type { Book, BookSpec, CoverType, Paper, PrinterProfile, SizeId } from './book.ts'
+import { newId } from './create.ts'
+import { toPoints } from './units.ts'
+import { isProfile } from './valid.ts'
+
+type Size = { width: number; height: number }
+export type BookSize = {
+  id: SizeId
+  name: string
+  trim: Size
+  board: Size | null
+  covers: CoverType[]
+}
+
+const inches = (width: number, height: number): Size => ({
+  width: toPoints(width, 'in'),
+  height: toPoints(height, 'in'),
+})
+const hardCovers: CoverType[] = ['hardcover', 'dustjacket', 'layflat']
+const allCovers: CoverType[] = ['softcover', ...hardCovers]
+
+export const bookSizes: BookSize[] = [
+  { id: '5x5', name: '5 × 5 in', trim: inches(5, 5), board: null, covers: ['softcover'] },
+  { id: '7x7', name: '7 × 7 in', trim: inches(6.75, 6.63), board: inches(7, 7), covers: allCovers },
+  {
+    id: '8x10',
+    name: '8 × 10 in portrait',
+    trim: inches(8, 10),
+    board: inches(8.25, 10.25),
+    covers: allCovers,
+  },
+  {
+    id: '10x8',
+    name: '10 × 8 in landscape',
+    trim: inches(9.5, 8),
+    board: inches(9.75, 8.25),
+    covers: allCovers,
+  },
+  {
+    id: '12x12',
+    name: '12 × 12 in',
+    trim: inches(11.75, 11.75),
+    board: inches(12, 12),
+    covers: hardCovers,
+  },
+  {
+    id: '13x11',
+    name: '13 × 11 in landscape',
+    trim: inches(12.5, 10.63),
+    board: inches(12.75, 10.88),
+    covers: hardCovers,
+  },
+]
+
+export const sizeOf = (id: SizeId): BookSize => bookSizes.find((size) => size.id === id)!
+
+export const papersFor = (cover: CoverType): Paper[] =>
+  cover === 'layflat' ? ['layflat'] : ['standard', 'premium']
+
+const eighth = toPoints(0.125, 'in')
+const profile = (id: string, name: string, change: Partial<PrinterProfile>): PrinterProfile => ({
+  id,
+  name,
+  exportedPage: null,
+  bleed: { top: eighth, bottom: eighth, outside: eighth, inside: 0 },
+  safeMargin: toPoints(0.25, 'in'),
+  hardcoverSafeMargin: toPoints(1, 'in'),
+  exportedCover: null,
+  spineWidth: null,
+  flapWidth: null,
+  hingeWidth: null,
+  coverWrap: null,
+  enteredFor: null,
+  color: 'cmyk',
+  pageFileLimit: 2_000_000_000,
+  coverFileLimit: 90_000_000,
+  spreads: false,
+  cropMarks: false,
+  ...change,
+})
+
+export const includedProfiles: PrinterProfile[] = [
+  profile('blurb-style', 'Blurb-style photo book', {}),
+  profile('generic', 'Generic print shop', {
+    bleed: { top: eighth, bottom: eighth, outside: eighth, inside: eighth },
+  }),
+  profile('home', 'Home printer', {
+    bleed: { top: 0, bottom: 0, outside: 0, inside: 0 },
+    color: 'rgb',
+  }),
+  profile('custom', 'Custom', {}),
+]
+
+export const duplicateProfile = (from: PrinterProfile): PrinterProfile => ({
+  ...from,
+  id: newId(),
+  name: `${from.name} copy`,
+})
+
+export const writeProfile = (from: PrinterProfile): string =>
+  JSON.stringify({ printerProfile: 1, profile: from }, null, 2)
+
+export function readProfile(text: string): PrinterProfile | null {
+  try {
+    const { printerProfile, profile: found } = JSON.parse(text) as Record<string, unknown>
+    return printerProfile === 1 && isProfile(found) ? found : null
+  } catch {
+    return null
+  }
+}
+
+export type SpecChoices = Pick<BookSpec, 'size' | 'cover' | 'paper' | 'profile'>
+
+export function makeSpec({ size, cover, paper, profile: chosen }: SpecChoices): BookSpec {
+  const { trim, covers, name } = sizeOf(size)
+  if (!covers.includes(cover)) throw new Error(`A ${name} book has no ${cover} cover`)
+  if (!papersFor(cover).includes(paper)) throw new Error(`A ${cover} book has no ${paper} paper`)
+  return { size, trim, cover, paper, profile: chosen }
+}
+
+export function fitChoices<T extends Omit<SpecChoices, 'profile'>>(choices: T): T {
+  const { covers } = sizeOf(choices.size)
+  const cover = covers.includes(choices.cover) ? choices.cover : covers[0]!
+  const papers = papersFor(cover)
+  const paper = papers.includes(choices.paper) ? choices.paper : papers[0]!
+  return { ...choices, cover, paper }
+}
+
+export function exportedPage({ trim, profile: { exportedPage: entered, bleed } }: BookSpec) {
+  return entered
+    ? { ...entered, isEstimate: false }
+    : {
+        width: trim.width + bleed.inside + bleed.outside,
+        height: trim.height + bleed.top + bleed.bottom,
+        isEstimate: true,
+      }
+}
+
+const sheetThickness: Record<Paper, number> = {
+  standard: toPoints(0.0055, 'in'),
+  premium: toPoints(0.0078, 'in'),
+  layflat: toPoints(0.016, 'in'),
+}
+const boardAllowance: Record<CoverType, number> = {
+  softcover: toPoints(0.02, 'in'),
+  hardcover: toPoints(0.2, 'in'),
+  dustjacket: toPoints(0.2, 'in'),
+  layflat: toPoints(0.2, 'in'),
+}
+
+export const spineEstimate = (
+  { cover, paper }: Pick<BookSpec, 'cover' | 'paper'>,
+  pages: number,
+): number => (pages * sheetThickness[paper]) / 2 + boardAllowance[cover]
+
+export function coverMeasurements({ spec, pages }: Book): 'missing' | 'outOfDate' | 'current' {
+  const { enteredFor, spineWidth, exportedCover } = spec.profile
+  if (!enteredFor || spineWidth === null || !exportedCover) return 'missing'
+  return enteredFor.pages === pages.length && enteredFor.paper === spec.paper
+    ? 'current'
+    : 'outOfDate'
+}
+
+export const coverParts: Record<CoverType, ('flapWidth' | 'hingeWidth' | 'coverWrap')[]> = {
+  softcover: [],
+  hardcover: ['hingeWidth', 'coverWrap'],
+  dustjacket: ['flapWidth'],
+  layflat: ['hingeWidth', 'coverWrap'],
+}

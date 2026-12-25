@@ -1,3 +1,4 @@
+import 'electron'
 import { spawnSync } from 'node:child_process'
 
 const needsScreen = process.platform === 'linux' && !process.env.DISPLAY

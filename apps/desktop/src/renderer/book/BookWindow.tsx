@@ -2,6 +2,9 @@ import { type DragEvent, useEffect, useMemo, useState, useSyncExternalStore } fr
 import { createEditor } from '@photobook/core'
 import type { OpenedBook } from '../../shared/books.ts'
 import { Editor } from '../editor/Editor.tsx'
+import { hasFiles } from '../library/dragging.ts'
+import { Library } from '../library/Library.tsx'
+import { useSettings } from '../settings.ts'
 import { text } from '../text.ts'
 import { BookContext, type BookParts } from './BookContext.ts'
 import './BookWindow.css'
@@ -11,8 +14,6 @@ import { useCover } from './useCover.ts'
 import { useImport } from './useImport.ts'
 import { useSources } from './useSources.ts'
 
-const hasFiles = ({ dataTransfer }: DragEvent) => dataTransfer.types.includes('Files')
-
 export function BookWindow({ opened }: { opened: OpenedBook }) {
   const { sessionId } = opened
   const [editor] = useState(() =>
@@ -21,6 +22,7 @@ export function BookWindow({ opened }: { opened: OpenedBook }) {
   const [readOnly, setReadOnly] = useState(opened.viewing !== null)
   const [dropping, setDropping] = useState(false)
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
+  const settings = useSettings()
   const importer = useImport(editor, sessionId)
   const sources = useSources(editor, sessionId, Object.keys(history.book.photos).length)
   useCover(editor, sessionId)
@@ -59,7 +61,17 @@ export function BookWindow({ opened }: { opened: OpenedBook }) {
         }}
       >
         <div className="book-editor">
-          <Editor editor={editor} />
+          <Editor
+            editor={editor}
+            sessionId={sessionId}
+            settings={settings}
+            readOnly={readOnly}
+            renderLibrary={({ place, showPage }) => (
+              <Library editor={editor} onPlace={place} onShowPage={showPage} />
+            )}
+            onFiles={importer.drop}
+            onHome={() => void window.books.showHome()}
+          />
         </div>
         {dropping && <p className="book-drop">{text.dropPhotos}</p>}
         <ImportBar importer={importer} />
