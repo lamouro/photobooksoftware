@@ -44,11 +44,6 @@
   }
 }
 
-.library-search {
-  flex: none;
-  padding: 0 var(--space-3) var(--space-2);
-}
-
 .library-order {
   display: grid;
   grid-template-columns: 1fr auto;

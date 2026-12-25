@@ -232,3 +232,15 @@ test('words that are too long for their box are made smaller until they fit', ()
   expect(isCut(laid)).toBe(true)
   expect(isCut(run(laid, shrinkToFit(laid, laid.cover.id, fonts)))).toBe(false)
 })
+
+test.each(covers)('an entered %s cover keeps its exact size without a spine width', (cover) => {
+  const book = entered(cover)
+  const { spec } = book
+  const open = { ...book, spec: { ...spec, profile: { ...spec.profile, spineWidth: null } } }
+  const { width, height } = bleedBox(coverSheet(open))
+  expect([width, height]).toEqual([expect.closeTo(1800), expect.closeTo(815)])
+  expect(coverGeometry(open)).toMatchObject({ measurements: 'estimate' })
+  expect(coverGeometry(open).panels.spine.width).toBeCloseTo(
+    spineEstimate(open.spec, open.pages.length),
+  )
+})

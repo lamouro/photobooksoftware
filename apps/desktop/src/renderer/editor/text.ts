@@ -1,4 +1,4 @@
-import { product, type SnapKind } from '@photobook/core'
+import type { SnapKind } from '@photobook/core'
 
 export const text = {
   home: 'Home',
@@ -87,7 +87,6 @@ export const text = {
   flipDown: 'Flip down',
   fitWhole: 'Fit whole photo',
   frameBackground: 'Color around the photo',
-  noBackground: 'None',
   fillPage: 'Fill page',
   fillSpread: 'Fill spread',
   removePhoto: 'Remove photo',
@@ -190,7 +189,6 @@ export const text = {
     count === 1
       ? 'One photo couldn’t come along, because its book is closed. Open that book and copy again.'
       : `${count} photos couldn’t come along, because their book is closed. Open that book and copy again.`,
-  appName: product.name,
   steps: {
     move: 'Move',
     resize: 'Resize',

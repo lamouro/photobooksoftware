@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   _electron,
@@ -11,6 +11,7 @@ import {
 } from '@playwright/test'
 import { type Book, type Command, createEditor } from '@photobook/core'
 import { spec } from '../../../packages/core/tests/sample-book.ts'
+import sharp from 'sharp'
 import type { OpenedBook, OpenReply } from '../src/shared/books.ts'
 
 export type Started = { app: ElectronApplication; home: Page }
@@ -110,22 +111,30 @@ export async function fitsWindow(page: Page): Promise<boolean> {
   })
 }
 
-export async function dropFiles(page: Page, target: Locator, paths: string[]): Promise<void> {
+export async function dropFiles(
+  page: Page,
+  target: Locator,
+  paths: string[],
+  at = { x: 0, y: 0 },
+): Promise<void> {
   await page.evaluate(() => {
     const input = document.createElement('input')
     Object.assign(input, { type: 'file', multiple: true, id: 'dropped-files', hidden: true })
     document.body.append(input)
   })
   await page.setInputFiles('#dropped-files', paths)
-  await target.evaluate((element) => {
+  await target.evaluate((element, { x, y }) => {
     const input = document.querySelector<HTMLInputElement>('#dropped-files')
     const dataTransfer = new DataTransfer()
     for (const file of input?.files ?? []) dataTransfer.items.add(file)
     for (const type of ['dragover', 'drop']) {
-      element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }))
+      const { left, top } = element.getBoundingClientRect()
+      const place = { clientX: left + x, clientY: top + y }
+      const how = { bubbles: true, cancelable: true, dataTransfer, ...place }
+      element.dispatchEvent(new DragEvent(type, how))
     }
     input?.remove()
-  })
+  }, at)
 }
 
 export async function closeWindow(app: ElectronApplication, page: Page): Promise<void> {
@@ -134,4 +143,26 @@ export async function closeWindow(app: ElectronApplication, page: Page): Promise
     page.waitForEvent('close'),
     window.evaluate((open) => open.close()).catch(() => {}),
   ])
+}
+
+const shapes = [
+  [900, 600],
+  [600, 900],
+  [800, 800],
+  [1200, 500],
+] as const
+
+export async function shoot(folder: string, count: number): Promise<string[]> {
+  mkdirSync(folder, { recursive: true })
+  const paths: string[] = []
+  for (let index = 0; index < count; index += 1) {
+    const [width, height] = shapes[index % shapes.length] ?? shapes[0]
+    const drawing = `<svg width="${width}" height="${height}"><rect width="100%" height="100%"
+      fill="hsl(${(index * 47) % 360} 45% 65%)"/><circle cx="${width / 2}" cy="${height * 0.6}"
+      r="${height / 4}" fill="hsl(${(index * 47 + 40) % 360} 60% 40%)"/></svg>`
+    const path = join(folder, `IMG_${index + 1}.jpg`)
+    writeFileSync(path, await sharp(Buffer.from(drawing)).jpeg().toBuffer())
+    paths.push(path)
+  }
+  return paths
 }

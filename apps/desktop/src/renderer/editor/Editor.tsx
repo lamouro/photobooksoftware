@@ -96,7 +96,8 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof Element &&
   target.closest('input:not([type=range], [type=checkbox]), select, textarea') !== null
 const isOnControl = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('button, input, select, [popover], dialog') !== null
+  target instanceof Element &&
+  target.closest(':not(.for-readers *):is(button, input, select), [popover], dialog') !== null
 const arrows: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },

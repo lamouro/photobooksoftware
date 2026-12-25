@@ -14,31 +14,10 @@ import {
   makeBook,
   makeInWindow,
   newWindow,
+  shoot,
   type Started,
   test,
 } from './app.ts'
-
-const shapes = [
-  [900, 600],
-  [600, 900],
-  [800, 800],
-  [1200, 500],
-] as const
-
-async function shoot(folder: string, count: number): Promise<string[]> {
-  mkdirSync(folder, { recursive: true })
-  const paths: string[] = []
-  for (let index = 0; index < count; index += 1) {
-    const [width, height] = shapes[index % shapes.length] ?? shapes[0]
-    const drawing = `<svg width="${width}" height="${height}"><rect width="100%" height="100%"
-      fill="hsl(${(index * 47) % 360} 45% 65%)"/><circle cx="${width / 2}" cy="${height * 0.6}"
-      r="${height / 4}" fill="hsl(${(index * 47 + 40) % 360} 60% 40%)"/></svg>`
-    const path = join(folder, `IMG_${index + 1}.jpg`)
-    writeFileSync(path, await sharp(Buffer.from(drawing)).jpeg().toBuffer())
-    paths.push(path)
-  }
-  return paths
-}
 
 const options = (page: Page) => page.getByRole('listbox').getByRole('option')
 const expectPhotos = (page: Page, count: number) =>

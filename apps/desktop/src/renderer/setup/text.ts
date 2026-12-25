@@ -47,7 +47,6 @@ export const text = {
   openCalculator: 'Open the printer’s instructions',
   copyNumbers:
     'Copy these numbers from your printer’s size calculator, in this order. They hold for one page count and paper, so enter them again if either changes.',
-  estimate: 'estimate',
   estimates: (value: string) => `Estimate: ${value}`,
   estimateWarning: 'Estimates are fine to design with. Enter the real numbers before you order.',
   enteredFor: (pages: number, paper: string) => `Entered for ${pages} pages on ${paper} paper.`,

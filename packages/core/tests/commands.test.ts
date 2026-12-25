@@ -14,6 +14,7 @@ import {
   pageLimits,
   type PageObject,
   toPoints,
+  wholeBook,
 } from '../src/index.ts'
 import {
   black,
@@ -236,4 +237,45 @@ test('units convert both ways', () => {
   expect(toPoints(2.54, 'cm')).toBeCloseTo(72, 9)
   expect(fromPoints(36, 'in')).toBe(0.5)
   expect(fromPoints(36, 'pt')).toBe(36)
+})
+
+test('every optional value is accepted and a broken one is not', () => {
+  const book = sampleBook()
+  const [first, ...others] = book.pages
+  const [photo] = Object.values(book.photos)
+  const full: Book = {
+    ...book,
+    guides: {
+      all: [{ axis: 'x', at: 20 }],
+      locked: true,
+      grid: { shown: true, columns: 4, rows: 3, gap: 9, margin: 18 },
+    },
+    theme: book.theme && { ...book.theme, margin: 36, styles: Object.values(book.styles) },
+    stories: {
+      ...book.stories,
+      extra: {
+        id: 'extra',
+        paragraphs: [{ styleId: 'body', runs: [{ field: 'bookSubtitle' }] }],
+      },
+    },
+    photos: {
+      ...book.photos,
+      [photo!.id]: {
+        ...photo!,
+        addedAt: '2024-07-02T09:00:00',
+        camera: 'Sample 1',
+        tags: ['sea'],
+        fromRawPreview: true,
+        sourceFile: { bytes: 1200, modified: 1.7e12 },
+      },
+    },
+    pages: [
+      { ...first!, guides: [{ axis: 'y', at: -4 }], spacing: { gap: 6, margin: 24 } },
+      ...others,
+    ],
+  }
+  expect(isBook(full)).toBe(true)
+  expect(isChange(wholeBook(full))).toBe(true)
+  const pages = [{ ...first, spacing: { gap: 'wide', margin: 24 } }, ...others]
+  expect(isBook({ ...full, pages })).toBe(false)
 })

@@ -214,7 +214,6 @@ export const text = {
   favorite: 'Favorite',
   hidden: 'Hidden',
   hide: 'Hide or show',
-  preview: 'Large preview',
   placeOnPage: 'Place on this page',
   removePhotos: 'Remove from book',
   remove: 'Remove',

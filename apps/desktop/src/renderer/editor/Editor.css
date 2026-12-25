@@ -235,12 +235,6 @@
   font-weight: 600;
 }
 
-.icon {
-  flex: none;
-  width: var(--icon);
-  height: var(--icon);
-}
-
 .icon-button[aria-pressed='true'] {
   background: var(--surface);
   outline: 1px solid var(--accent);
