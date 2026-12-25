@@ -8,10 +8,10 @@ import { useShortcutList } from './useShortcutList.tsx'
 
 const isDrafting = location.hash === '#draft'
 
-export function HelpMenu() {
+export function HelpMenu({ readOnly }: { readOnly: boolean }) {
   const { tourDone = false } = useSettings()
   const [isAsked, setAsked] = useState(false)
-  const [isPutOff, setPutOff] = useState(isDrafting)
+  const [isPutOff, setPutOff] = useState(isDrafting || readOnly)
   const { show, dialog } = useShortcutList()
   return (
     <>

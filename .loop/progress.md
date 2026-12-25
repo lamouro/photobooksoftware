@@ -290,11 +290,11 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 
 - `apps/desktop/sample/sample.pbook` ships as `sample.pbook`. Home copies it into the books folder once and opens that copy. `write-sample-book.ts` makes it again after `npm run app` or a bundle; its arrangement differs a little each time, so look at the result.
 - Help pages are in `renderer/help/pages.ts`. Names between asterisks are buttons, and `help.spec.ts` fails when one is not in the app. `shortcuts.spec.ts` presses every shortcut in `shortcuts.ts`.
-- The tour opens with the first book, waits when that book starts by drafting, and ends when its button leaves the page.
+- The tour opens with the first book that can be changed, waits when that book starts by drafting, and ends when its button leaves the page.
 - `editor/pictures.ts` keeps at most 128 MB of page pictures, shows the thumbnail first and reads the neighboring pages ahead.
 - `packages/export/src/inspect.ts` compares with the previews first and with the originals only when a page looks different. Photos are turned into inks before they are made smaller, in the same order as in the PDF.
 - `tokens.css` maps the tokens to Windows colors in a contrast theme. Text on the accent needs `forced-color-adjust: none`.
-- `accessibility.spec.ts` runs axe-core (MPL-2.0, tests only) on every screen, with no exceptions. For T-43, `book-tools`, `journey` and `photos.spec.ts` changed: a button inside a list option is not allowed, so the use badge is plain text and the photo’s name says “Used 2 times”, and strip pages are labeled “2 and 3”, as they are named.
+- `accessibility.spec.ts` runs axe-core (MPL-2.0, tests only) on every screen, with no exceptions. For T-43, `book-tools`, `journey`, `keyboard` and `photos.spec.ts` changed: a button inside a list option is not allowed, so the use badge is plain text and the photo’s name says “Used 2 times”, and strip pages are labeled “2 and 3”, as they are named.
 - `large-book.spec.ts` turns the pages of an analyzed book of 440 pages, and in a second test measures memory during the first analysis of 1,000 photos. Set `LARGE_BOOK` to a book file to measure that one instead.
 - The analysis runs in two processes of its own, each started again after 50 photos. On Linux the system GLib that Electron loads clashes with the one inside sharp, and every picture leaks about 1 MB. Plain Node does not leak. Windows is not tried. Import and export still use worker threads, so on Linux they likely leak too.
 - Warnings are matched by their kind and facts, not their words, so new wording keeps accepted warnings accepted. `formerText` does this for books saved before.

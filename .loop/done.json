@@ -1423,6 +1423,7 @@
       "replaces_tests": [
         "apps/desktop/tests/book-tools.spec.ts",
         "apps/desktop/tests/journey.spec.ts",
+        "apps/desktop/tests/keyboard.spec.ts",
         "apps/desktop/tests/photos.spec.ts"
       ],
       "status": "todo"

@@ -294,6 +294,7 @@ for (const scale of [1, 2]) {
       )
       await expect(viewing.getByText('This book is open somewhere else')).toBeVisible()
       await expect(viewing.getByRole('button', { name: 'Add photos' }).first()).toBeDisabled()
+      await expect(viewing.getByRole('group', { name: 'Tour' })).toHaveCount(0)
       await capture(viewing, 'book-read-only')
       const copy = info.outputPath('Copy.pbook')
       await answerDialogs(other.app, [copy])

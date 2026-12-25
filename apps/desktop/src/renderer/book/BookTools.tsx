@@ -111,7 +111,7 @@ export function BookTools(props: Props) {
           },
         ]}
       />
-      <HelpMenu />
+      <HelpMenu readOnly={readOnly} />
       <Button kind="primary" title={text.exportKey} onClick={() => onScreen('export')}>
         <Share aria-hidden className="icon" />
         {text.export}

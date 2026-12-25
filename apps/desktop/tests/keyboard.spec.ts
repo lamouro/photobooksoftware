@@ -99,7 +99,7 @@ test('a whole book is made with the keyboard alone', async ({ started }, info) =
   await keyboard.press('Enter')
   await expect(
     page.getByRole('navigation', { name: 'Pages' }).locator('[aria-current]'),
-  ).toHaveText(/4–5/)
+  ).toHaveText(/4 and 5/)
 
   await keyboard.press('Control+e')
   await tabTo(
