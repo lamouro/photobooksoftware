@@ -212,10 +212,17 @@ for (const scale of [1, 2]) {
       const dialog = home.getByRole('dialog')
       await expect(dialog.getByRole('img', { name: 'Page 1' }).first()).toBeVisible()
       await capture(home, 'home-backups')
+      await home.evaluate(async () => {
+        window.dispatchEvent(new Event('focus'))
+        await window.home.state()
+      })
+      await home.waitForTimeout(300)
       const restored = await newWindow(app, () =>
         dialog.getByRole('button', { name: 'Open this backup' }).click(),
       )
       await expect(restored).toHaveTitle('Holiday – Saved')
+      const log = readFileSync(info.outputPath('data', 'Logs', 'app.log'), 'utf8')
+      expect(log).not.toContain('Request failed')
       expect(await home.evaluate(() => window.home.state())).toMatchObject({
         books: expect.arrayContaining([expect.objectContaining({ title: 'Holiday' })]),
       })

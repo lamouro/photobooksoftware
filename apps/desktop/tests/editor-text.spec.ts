@@ -83,6 +83,19 @@ test('TXT-1: typing on the page is one step for each burst', async ({ desk }) =>
   expect(await objects(page)).toHaveLength(1)
 })
 
+test('TXT-1: keys right after Enter reach the text and not the page', async ({ desk }) => {
+  const { page } = await desk.open(withText('Chapter name'))
+  await click(page, 340, 90)
+  const label = await page.evaluate(async () => {
+    const key = { key: 'Enter', bubbles: true, cancelable: true }
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', key))
+    await Promise.resolve()
+    await Promise.resolve()
+    return document.activeElement?.getAttribute('aria-label')
+  })
+  expect(label).toBe('Text on the page')
+})
+
 test('TXT-1: a drag right after adding text draws its box', async ({ desk }) => {
   const { page } = await desk.open()
   await page.keyboard.press('t')

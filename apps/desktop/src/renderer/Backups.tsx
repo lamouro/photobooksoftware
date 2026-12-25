@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import type { Book, Id } from '@photobook/core'
 import type { Backup, OpenReply } from '../shared/books.ts'
 import { PagePicture } from './book/PagePicture.tsx'
@@ -20,14 +20,18 @@ export function Backups({ title, open, onClose, onOpen }: Props) {
   const [found, setFound] = useState<Found | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
 
+  const refuse = useEffectEvent((reply: OpenReply) => {
+    onClose()
+    return onOpen(reply)
+  })
+
   useEffect(() => {
     let isGone = false
     let close = () => {}
     async function load() {
       const reply = await open()
       if (!reply.opened && reply.reason !== 'alreadyOpen') {
-        onClose()
-        await onOpen(reply)
+        await refuse(reply)
         return
       }
       const { sessionId } = reply
@@ -48,7 +52,7 @@ export function Backups({ title, open, onClose, onOpen }: Props) {
       isGone = true
       void loading.then(() => close())
     }
-  }, [open, onClose, onOpen])
+  }, [open])
 
   async function restore(): Promise<void> {
     if (!found || chosen === null) return

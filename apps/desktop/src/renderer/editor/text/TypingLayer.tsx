@@ -52,6 +52,7 @@ export function TypingLayer({ book, typing, view, keys }: Props) {
   }, [])
   useEffect(() => {
     if (!takesFocus) return undefined
+    focusText()
     const wait = requestAnimationFrame(focusText)
     return () => cancelAnimationFrame(wait)
   }, [takesFocus])
