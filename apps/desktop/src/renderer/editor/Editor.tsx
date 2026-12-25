@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { type DragEvent, useState, useSyncExternalStore } from 'react'
+import { type DragEvent, useMemo, useState, useSyncExternalStore } from 'react'
 import { type Editor as Edits, type Id, newId, type Page, type PhotoFrame } from '@photobook/core'
+import { AiTools } from '../ai/AiTools.tsx'
+import { words } from '../ai/words.ts'
 import { useBook } from '../book/BookContext.ts'
 import { PagePicture } from '../book/PagePicture.tsx'
 import { draggedPhotos } from '../library/dragging.ts'
@@ -46,9 +48,14 @@ export function Editor({ editor }: { editor: Edits }) {
   const { sessionId, readOnly, importer } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const [spread, setSpread] = useState(0)
+  const [suggested, setSuggested] = useState<{ ids: ReadonlySet<Id>; run: number } | null>(null)
   const { pages } = book
   const last = pages.length / 2
-  const shown = spread ? pages.slice(spread * 2 - 1, spread * 2 + 1) : pages.slice(0, 1)
+  const shown = useMemo(
+    () => (spread ? pages.slice(spread * 2 - 1, spread * 2 + 1) : pages.slice(0, 1)),
+    [pages, spread],
+  )
+  const pageIds = useMemo(() => shown.map(({ id }) => id), [shown])
 
   async function drop(event: DragEvent, page: Page): Promise<void> {
     if (readOnly) return
@@ -65,6 +72,7 @@ export function Editor({ editor }: { editor: Edits }) {
     <div className="editor">
       <Panel label={text.photos} resizeLabel={text.resizePhotos}>
         <Tabs
+          key={suggested?.run ?? 0}
           label={text.photos}
           tabs={[
             {
@@ -72,8 +80,25 @@ export function Editor({ editor }: { editor: Edits }) {
               content: (
                 <Library
                   editor={editor}
+                  suggested={suggested?.ids ?? null}
                   onShowPage={(id) =>
                     setSpread(Math.ceil(pages.findIndex((page) => page.id === id) / 2))
+                  }
+                />
+              ),
+            },
+            {
+              name: words.title,
+              content: (
+                <AiTools
+                  book={book}
+                  sessionId={sessionId}
+                  pageIds={pageIds}
+                  selection={null}
+                  readOnly={readOnly}
+                  onEdit={(commands, name) => editor.edit(commands, { name })}
+                  onShowPhotos={(ids) =>
+                    setSuggested((old) => ({ ids: new Set(ids), run: (old?.run ?? 0) + 1 }))
                   }
                 />
               ),

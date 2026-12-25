@@ -23,6 +23,7 @@ export {
   type Guard,
   isFlag,
   isId,
+  isListOf,
   isNumber,
   isOneOf,
   isPart,

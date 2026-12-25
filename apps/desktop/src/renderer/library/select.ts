@@ -15,6 +15,7 @@ export type Filters = {
   blurry: boolean
   lookalikes: boolean
   hidden: boolean
+  suggested: ReadonlySet<Id> | null
 }
 
 export const everything: Filters = {
@@ -31,6 +32,7 @@ export const everything: Filters = {
   blurry: false,
   lookalikes: false,
   hidden: false,
+  suggested: null,
 }
 
 const blurryBelow = 0.3
@@ -91,6 +93,7 @@ export function selectPhotos(
     return (
       (filters.hidden || !photo.hidden) &&
       (!inAlbum || inAlbum.has(id)) &&
+      (!filters.suggested || filters.suggested.has(id)) &&
       (use === 'any' || uses.has(id) === (use === 'used')) &&
       (shape === 'any' || (shape === 'portrait' ? height > width : width > height)) &&
       (source === 'any' || photo.sourceKind === source) &&

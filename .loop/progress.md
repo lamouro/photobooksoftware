@@ -142,3 +142,33 @@ Still open for T-13 until the book file is joined: the file and folder windows a
 Measured with 5,000 photos on the shared 4-core build machine, three runs: opened in 0.5 to 0.8 seconds, 95% of frames under 17 ms, search in 64 to 119 ms.
 
 Still open: AI and Google Photos in Settings, the sample book, the question about a running export when closing, adding from Google Photos, and buttons for compact and complete copy inside a book. Not run on Windows.
+
+## AI with your own key (M18, M19)
+
+`packages/ai` holds the tasks, prompts, reply checks, costs, limits and accept commands. Only the main process imports `@photobook/ai/claude`, which wraps the official library. `apps/desktop/src/main/ai/` holds the key, the choices, the spending and the finished captions, in the `AI` folder of the app's data. `apps/desktop/src/renderer/ai/` holds the screens.
+
+Placing it:
+
+- `<AiTools book sessionId pageIds selection readOnly onEdit onShowPhotos />` is the whole tool panel, including the link to add a key, consent, costs and suggestions. Keep `pageIds` the same array between renders. The first of them gets the intro. `onEdit(commands, name)` must be one `editor.edit(commands, { name })`, so each accept is one undo.
+- `selection` is `{ storyId, from, to }` with `{ paragraph, offset }` ends, where a field counts as one character. With `null` the panel offers a list of the text boxes on the shown pages.
+- `onShowPhotos(ids)` goes to the new `suggested` prop of `Library`, a set that becomes a filter.
+- It is placed for now as a second tab beside Photos in `Editor.tsx`, so that the app tests can use it. The run lives outside the component, so changing tabs does not lose it, but edits typed into a suggestion are lost.
+- `<AiSettings />` takes no props. It is the AI section of Settings and also opens in a dialog from the tools.
+
+Worth knowing:
+
+- The page never gets the key. Paste key makes the main process read the clipboard. The page sees the last 4 characters.
+- `packages/ai/no-webhooks` stands in for `standardwebhooks`, which the official library needs only for webhooks. Its dependency `fast-sha256` is under the Unlicense, which is not on the allowlist, so neither ships.
+- `packages/ai/src/models.ts` is the one price table, with the date shown on screen.
+- App tests answer `https` inside the app with `protocol.handle`, and on Linux need `--password-store=basic`.
+
+Assumed:
+
+- The limit is $5 a book until changed. The test button counts toward the month only. Every reported token counts as spent.
+- Finished captions are reused for the same photo and wording. A switch asks for new ones.
+- Batches of 8 are used for captions, chapter names and choosing. Titles send up to 12 photos at once.
+- Accepting a caption also fills its linked caption box when that box is empty.
+- Fitting shortens when the text overflows and lengthens when there is room.
+- Choosing looks at the first 200 photos by date.
+
+Not tested: a real key or a real reply. The 20% rule was checked against made-up usage, worked out from the documented picture formula and a guess for thinking, so it needs one real run. Nothing ran on Windows, so neither did its encryption. The addresses of the key and billing pages were not opened. `PRIVACY.md` still says AI help is planned.

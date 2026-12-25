@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { app, Menu, net, protocol } from 'electron'
 import { product } from '@photobook/core'
 import { channels } from '../shared/bridge.ts'
+import { answerAi } from './ai/requests.ts'
 import { Library } from './books/library.ts'
 import { fileFor } from './files.ts'
 import { answerHome } from './home.ts'
@@ -73,6 +74,10 @@ function start(): void {
   handle(channels.version, [], () => app.getVersion())
   answerHome(library, recent, windows)
   answerPhotos(library, settings)
+  answerAi(library, log, {
+    folder: join(data, 'AI'),
+    isOffline: () => settings.current.offline,
+  })
   answerSettings(settings, log, { booksFolder, profileFile: join(data, 'print-profile.icc') })
 
   const open = (path: string | undefined) => {

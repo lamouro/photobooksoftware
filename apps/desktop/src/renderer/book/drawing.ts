@@ -1,4 +1,4 @@
-import type { Book, Id, Page } from '@photobook/core'
+import type { Book, Id, Page, TextBox } from '@photobook/core'
 import {
   applyLook,
   changesPixels,
@@ -32,6 +32,20 @@ function frontOf({ spec: { trim, profile } }: Book): { sheet: Sheet; left: numbe
   }
 }
 
+const sheetOf = (book: Book, page: Page): { sheet: Sheet; left: number } =>
+  page.kind === 'cover' ? frontOf(book) : { sheet: pageSheet(book, page), left: 0 }
+
+const loadFonts = ({ styles, stories }: Book): Promise<void> =>
+  fonts.load(styles, Object.values(stories), readFont)
+
+export async function textLayout(book: Book, page: Page, box: TextBox) {
+  await loadFonts(book)
+  const { items } = describePage(book, page, fonts, sheetOf(book, page).sheet)
+  return items.flatMap((item) =>
+    item.kind === 'text' && item.objectId === box.id ? [item] : [],
+  )[0]
+}
+
 async function readPicture(item: PhotoItem, address: string): Promise<Picture | null> {
   const reply = await fetch(address)
   if (!reply.ok) return null
@@ -53,10 +67,9 @@ export async function pagePicture(
   sessionId: Id,
   height: number,
 ): Promise<OffscreenCanvas> {
-  await fonts.load(book.styles, Object.values(book.stories), readFont)
+  await loadFonts(book)
   const { trim } = book.spec
-  const { sheet, left } =
-    page.kind === 'cover' ? frontOf(book) : { sheet: pageSheet(book, page), left: 0 }
+  const { sheet, left } = sheetOf(book, page)
   const drawing = describePage(book, page, fonts, sheet)
   const pictures = new Map<PhotoItem, Picture | null>()
   for (const item of drawing.items) {

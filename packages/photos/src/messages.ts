@@ -32,9 +32,12 @@ export type Prepared = Pick<
   thumbnail: Uint8Array
 }
 
+type Skipped = { kind: 'skipped'; reason: SkipReason }
 export type Answer =
-  | { kind: 'skipped'; reason: SkipReason }
-  | { kind: 'found'; fingerprint: string; memory: number }
-  | ({ kind: 'done' } & Prepared)
+  Skipped | { kind: 'found'; fingerprint: string; memory: number } | ({ kind: 'done' } & Prepared)
+
+export type Shrink = { shrink: Uint8Array; longestSide: number }
+export type Small = { bytes: Uint8Array; width: number; height: number }
+export type ShrinkAnswer = Skipped | ({ kind: 'small' } & Small)
 
 export type Request = Job | 'go'

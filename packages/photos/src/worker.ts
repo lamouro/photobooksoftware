@@ -6,7 +6,15 @@ import { dateInName, dateInPhoto } from './dates.ts'
 import { details } from './details.ts'
 import { identify } from './kind.ts'
 import { measure, photoKind, type Source, upright } from './picture.ts'
-import type { Answer, Job, Prepared, Request, SkipReason } from './messages.ts'
+import type {
+  Answer,
+  Job,
+  Prepared,
+  Request,
+  Shrink,
+  ShrinkAnswer,
+  SkipReason,
+} from './messages.ts'
 
 const previewSize = 1600
 const thumbnailSize = 320
@@ -108,7 +116,21 @@ async function finish({ job, bytes, source }: Held): Promise<Answer> {
   }
 }
 
-async function answer(request: Request): Promise<Answer> {
+async function shrink({ shrink: bytes, longestSide }: Shrink): Promise<ShrinkAnswer> {
+  const { data, info } = await sharp(bytes)
+    .autoOrient()
+    .resize(longestSide, longestSide, { fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' })
+    .toColorspace('srgb')
+    .jpeg({ quality: 80 })
+    .toBuffer({ resolveWithObject: true })
+  return { kind: 'small', bytes: data, width: info.width, height: info.height }
+}
+
+async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer> {
+  if (typeof request === 'object' && 'shrink' in request) {
+    return shrink(request).catch(() => skipped('damaged'))
+  }
   if (request !== 'go') return prepare(request)
   const current = held
   held = undefined
@@ -117,4 +139,4 @@ async function answer(request: Request): Promise<Answer> {
 
 sharp.concurrency(1)
 sharp.cache(false)
-port?.on('message', async (request: Request) => port.postMessage(await answer(request)))
+port?.on('message', async (request: Request | Shrink) => port.postMessage(await answer(request)))

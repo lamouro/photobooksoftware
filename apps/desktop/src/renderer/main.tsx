@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import type { AiBridge } from '../shared/ai.ts'
 import type { BooksBridge } from '../shared/books.ts'
 import type { Bridge } from '../shared/bridge.ts'
 import type { HomeBridge } from '../shared/home.ts'
@@ -13,6 +14,7 @@ import './base.css'
 
 declare global {
   interface Window {
+    ai: AiBridge
     photobook: Bridge
     books: BooksBridge
     home: HomeBridge
