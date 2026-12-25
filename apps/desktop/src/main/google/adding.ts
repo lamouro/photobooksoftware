@@ -3,7 +3,12 @@ import { join } from 'node:path'
 import type { Id } from '@photobook/core'
 import { windowsName } from '@photobook/photos'
 import type { GoogleProblem, GoogleResult, GoogleStage } from '../../shared/google.ts'
-import type { ImportProgress, ImportSummary, SkipReason } from '../../shared/photos.ts'
+import {
+  type ImportProgress,
+  type ImportSummary,
+  nothingAdded,
+  type SkipReason,
+} from '../../shared/photos.ts'
 import { failureOf } from '../books/sqlite.ts'
 import type { Account } from './account.ts'
 import { GoogleError, type Net } from './net.ts'
@@ -192,17 +197,7 @@ export class Adding {
 
   async run(run: Run): Promise<GoogleResult> {
     const { bookId, signal } = run
-    const summary: ImportSummary = {
-      added: 0,
-      duplicates: 0,
-      skipped: [],
-      cancelled: 0,
-      failure: null,
-      photoIds: [],
-      albums: [],
-      sentIds: [],
-      lastPhotos: [],
-    }
+    const summary = nothingAdded()
     let problem: GoogleProblem | null = null
     try {
       await this.signIn(run)
@@ -230,7 +225,7 @@ export class Adding {
   }
 }
 
-function merge(all: ImportSummary, part: ImportSummary): void {
+export function merge(all: ImportSummary, part: ImportSummary): void {
   all.added += part.added
   all.duplicates += part.duplicates
   all.cancelled += part.cancelled

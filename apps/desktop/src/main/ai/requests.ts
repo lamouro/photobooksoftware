@@ -17,6 +17,7 @@ import {
   type Usage,
 } from '@photobook/ai'
 import { claude } from '@photobook/ai/claude'
+import { localModels, ollama } from '@photobook/ai/ollama'
 import { Shrinker } from '@photobook/photos'
 import {
   aiChannels as channels,
@@ -40,6 +41,7 @@ const worker = join(import.meta.dirname, '../photos/worker.js')
 const pages: Record<AiPage, string> = {
   keys: 'https://platform.claude.com/settings/keys',
   billing: 'https://platform.claude.com/settings/billing',
+  ollama: 'https://ollama.com/download',
 }
 const isRequest = isShape({ task: isTask, startOver: isFlag })
 
@@ -77,8 +79,12 @@ export function answerAi(
   const keys = new KeyStore(join(folder, 'key.json'), safeStorage)
   const running = new Map<Id, AbortController>()
 
+  const isLocal = () => store.choices.service === 'ollama'
+
   async function provider(): Promise<Provider> {
     if (isOffline()) throw new ProviderError('offline')
+    if (isLocal())
+      return ollama(store.choices.localModel ?? '', (input, init) => fetch(input, init))
     const key = await keys.read()
     if (!key) throw new ProviderError('noKey')
     return claude(key, (input, init) => fetch(input, init))
@@ -98,7 +104,7 @@ export function answerAi(
     return {
       photos: photosOf(task).length,
       saved: saved.length,
-      cost: estimateCost(store.choices.model, task, (id) => book.photos[id]),
+      cost: isLocal() ? 0 : estimateCost(store.choices.model, task, (id) => book.photos[id]),
     }
   }
 
@@ -126,7 +132,8 @@ export function answerAi(
           const preview = photo && session.photos.read(photo.fingerprint, 'preview')
           return preview && shrinker.small(preview)
         },
-        budget: () => (store.choices.limit ?? Infinity) - store.spentOn(book.id),
+        budget: () =>
+          isLocal() ? Infinity : (store.choices.limit ?? Infinity) - store.spentOn(book.id),
         onSpent: (cost) => {
           store.spend(cost, book.id)
           changed()
@@ -166,7 +173,9 @@ export function answerAi(
   handle(channels.state, [orNull(isId)], (sender, id): AiState => {
     const spentOnBook = id ? store.spentOn(library.own(sender, id).book.id) : 0
     const { spentThisMonth, choices } = store
-    return { ...choices, keyEnd: keys.end, spentThisMonth, spentOnBook }
+    const keyEnd = keys.end
+    const isReady = Boolean(isLocal() ? choices.localModel : keyEnd)
+    return { ...choices, keyEnd, isReady, spentThisMonth, spentOnBook }
   })
   handle(channels.change, [isChoices], (_sender, values) => {
     store.change(values)
@@ -187,7 +196,10 @@ export function answerAi(
       .then(({ models }) => models())
       .catch(() => []),
   )
-  handle(channels.openPage, [isOneOf('keys', 'billing')], (_sender, page) =>
+  handle(channels.localModels, [], () =>
+    isOffline() ? 'offline' : localModels((input, init) => fetch(input, init)).catch(problemOf),
+  )
+  handle(channels.openPage, [isOneOf('keys', 'billing', 'ollama')], (_sender, page) =>
     shell.openExternal(pages[page]),
   )
   handle(channels.estimate, [isId, isRequest], (sender, id, request) =>

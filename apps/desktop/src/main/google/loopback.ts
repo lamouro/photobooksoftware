@@ -7,7 +7,7 @@ type Loopback = { redirect: string; answer: Promise<URLSearchParams>; close: () 
 
 const page = `<!doctype html><html lang="en"><meta charset="utf-8"><title>${product.name}</title><p>You can close this page and go back to ${product.name}.</p></html>`
 
-function same(given: string | null, wanted: string): boolean {
+export function same(given: string | null, wanted: string): boolean {
   const [a, b] = [Buffer.from(given ?? ''), Buffer.from(wanted)]
   return a.length === b.length && timingSafeEqual(a, b)
 }

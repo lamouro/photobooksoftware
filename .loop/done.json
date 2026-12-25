@@ -1614,7 +1614,9 @@
       ],
       "depends_on": [],
       "strict": true,
-      "replaces_tests": [],
+      "replaces_tests": [
+        "apps/desktop/src/main/settings.test.ts"
+      ],
       "status": "todo"
     },
     {

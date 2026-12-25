@@ -14,6 +14,7 @@
   --warn: light-dark(#8a5300, #f0b45a);
   --bad: light-dark(#b3261e, #f2938c);
   --page: #ffffff;
+  --code-ink: #1b1b1b;
   --guide-bleed: #c92a2a;
   --guide-trim: #1b1b1b;
   --guide-safe: #1e7a3c;
@@ -61,6 +62,7 @@
   --setup-column: 760px;
   --size-card: 150px;
   --size-picture: 96px;
+  --code-size: 240px;
   --dialog-width: 480px;
   --dialog-wide: 880px;
 }

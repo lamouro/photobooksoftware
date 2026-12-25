@@ -8,6 +8,7 @@ export {
   type ImportResult,
   type Outcome,
 } from './import.ts'
+export { identify } from './kind.ts'
 export type { ImportProgress, SkipReason } from './messages.ts'
 export { Shrinker } from './shrink.ts'
 export { windowsName } from './unpack.ts'

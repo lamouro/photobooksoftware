@@ -298,6 +298,14 @@ There is one home for each thing. Sizes of a page sheet are in core `sheet.ts`, 
 - The check says a very small photo “will look soft”, not “may”, as the plan has it. Accepted warnings are matched by their message, so changing the words brings them back.
 - In a print export with missing photos the window still says “Fix 3 problems before printing”, because an accepted test fixes those words. The check behind it has the message and buttons of the plan.
 
+## Phone import and local model (T-49, T-59)
+
+- `main/phone/server.ts` is the only file besides `google/loopback.ts` that may listen. It binds one private address, answers only its subnet, gives the first visitor of a code a cookie, and checks every photo by content. `requests.ts` beside it adds the photos as they arrive.
+- `page.html` is the phone's page. `tokens.css` is put into it, so both follow the same colors.
+- `phone.spec.ts` starts a second Electron as the phone. It pretends the PC has a home address, so it runs on any machine and opens nothing to the network.
+- `packages/ai/src/ollama.ts` is the second provider. It asks `/api/show` before each question, so a model in Ollama's cloud never gets a photo. A run with it costs nothing and has no limit.
+- Never tried: a real phone, whether iPhones hand over HEIC unchanged, the Windows Firewall question, and a real Ollama.
+
 ## Tests and tools
 
 - `.loop/repros/M9-audit-1/stale-spine.spec.ts` cannot pass as written: it clicks the crop marks switch, which book printers no longer have. `new-book.spec.ts` covers the finding with another printer profile.

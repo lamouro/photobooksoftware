@@ -6,7 +6,13 @@ import { type EditingBridge, editingChannels } from '../shared/editing.ts'
 import { type GoogleBridge, googleChannels } from '../shared/google.ts'
 import { type HomeBridge, homeChannels } from '../shared/home.ts'
 import { pdfChannels, type PdfsBridge } from '../shared/pdfs.ts'
-import { type ImportSummary, photoChannels, type PhotosBridge } from '../shared/photos.ts'
+import { type PhoneBridge, phoneChannels } from '../shared/phone.ts'
+import {
+  type ImportSummary,
+  nothingAdded,
+  photoChannels,
+  type PhotosBridge,
+} from '../shared/photos.ts'
 import { type SettingsBridge, settingsChannels } from '../shared/settings.ts'
 import { textChannels, type TextsBridge } from '../shared/texts.ts'
 
@@ -73,18 +79,6 @@ const home: HomeBridge = {
   onChange: (work) => listen(homeChannels.changed, work),
 }
 
-const nothingAdded: ImportSummary = {
-  added: 0,
-  duplicates: 0,
-  skipped: [],
-  cancelled: 0,
-  failure: null,
-  photoIds: [],
-  albums: [],
-  sentIds: [],
-  lastPhotos: [],
-}
-
 const photos: PhotosBridge = {
   choose: (id, kind) => ipcRenderer.invoke(photoChannels.choose, id, kind),
   addDropped: async (id, files) => {
@@ -94,7 +88,7 @@ const photos: PhotosBridge = {
     )
     const summary: ImportSummary = paths.length
       ? await ipcRenderer.invoke(photoChannels.add, id, paths)
-      : nothingAdded
+      : nothingAdded()
     return { ...summary, skipped: [...summary.skipped, ...skipped] }
   },
   cancel: (id) => ipcRenderer.invoke(photoChannels.cancel, id),
@@ -150,6 +144,7 @@ const ai: AiBridge = {
   removeKey: () => ipcRenderer.invoke(aiChannels.removeKey),
   test: () => ipcRenderer.invoke(aiChannels.test),
   models: () => ipcRenderer.invoke(aiChannels.models),
+  localModels: () => ipcRenderer.invoke(aiChannels.localModels),
   openPage: (page) => ipcRenderer.invoke(aiChannels.openPage, page),
   estimate: (id, request) => ipcRenderer.invoke(aiChannels.estimate, id, request),
   run: (id, request) => ipcRenderer.invoke(aiChannels.run, id, request),
@@ -178,12 +173,20 @@ const texts: TextsBridge = {
   addPictures: (id, pictures) => ipcRenderer.invoke(textChannels.addPictures, id, pictures),
 }
 
+const phone: PhoneBridge = {
+  receive: (id) => ipcRenderer.invoke(phoneChannels.receive, id),
+  renew: (address) => ipcRenderer.invoke(phoneChannels.renew, address),
+  close: () => ipcRenderer.invoke(phoneChannels.close),
+  onChange: (work) => listen(phoneChannels.changed, work),
+}
+
 contextBridge.exposeInMainWorld('ai', ai)
 contextBridge.exposeInMainWorld('google', google)
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
 contextBridge.exposeInMainWorld('home', home)
 contextBridge.exposeInMainWorld('pdfs', pdfs)
+contextBridge.exposeInMainWorld('phone', phone)
 contextBridge.exposeInMainWorld('photos', photos)
 contextBridge.exposeInMainWorld('settings', settings)
 contextBridge.exposeInMainWorld('editing', editing)
