@@ -83,6 +83,7 @@
           "src/renderer/main.tsx!",
           "tests/*.spec.ts",
           "tests/books/hold-book.ts",
+          "tests/books/save-often.ts",
           "tests/*/harness.{ts,tsx}"
         ],
         "project": [

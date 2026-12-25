@@ -1,0 +1,156 @@
+{
+ "findings": [
+  {
+   "title": "A trigger stored with type \"Trigger\" passes the check and deletes the pages' contents on the first edit",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 144,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "nothing in a book can run as code",
+   "repro_path": ".loop/repros/M2-redteam-1/hidden-trigger.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/hidden-trigger.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A book with an unreadable changed date opens for editing, but neither Save nor Save elsewhere ever works and no backup is taken",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 197,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "If a save fails, editing pauses with Retry and Save elsewhere.",
+   "repro_path": ".loop/repros/M2-redteam-1/bad-date.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/bad-date.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/session.ts:157",
+    "apps/desktop/src/main/books/book-file.ts:254"
+   ]
+  },
+  {
+   "title": "A book with its own photo table rules makes the app drop added photos without an error",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 137,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted",
+   "repro_path": ".loop/repros/M2-redteam-1/sly-table.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/sly-table.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "The table meta is read before views are refused, so a tiny book freezes the app on opening",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 139,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "nothing in a book can run as code",
+   "repro_path": ".loop/repros/M2-redteam-1/view-hang.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/view-hang.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/book-file.ts:132"
+   ]
+  },
+  {
+   "title": "A 520 KB book with a packed backup uses up all memory and ends the app",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/backups.ts",
+   "line": 18,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted: sizes are limited",
+   "repro_path": ".loop/repros/M2-redteam-1/bomb.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/bomb.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "A page window can send a change that is answered as saved but leaves a file that reads as damaged",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 197,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Each request is checked for shape and size before it runs.",
+   "repro_path": ".loop/repros/M2-redteam-1/accepted-save.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/accepted-save.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A trigger stored with type \"Trigger\" passes the check and deletes the pages' contents on the first edit",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 144,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "nothing in a book can run as code",
+   "repro_path": ".loop/repros/M2-redteam-1/hidden-trigger.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/hidden-trigger.ts",
+   "same_mistake": [],
+   "output": "(node:23731) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: one title edit ran the book's own code: 2 objects on page 1 before, 0 in the file now"
+  },
+  {
+   "title": "A book with an unreadable changed date opens for editing, but neither Save nor Save elsewhere ever works and no backup is taken",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 197,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "If a save fails, editing pauses with Retry and Save elsewhere.",
+   "repro_path": ".loop/repros/M2-redteam-1/bad-date.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/bad-date.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/session.ts:157",
+    "apps/desktop/src/main/books/book-file.ts:254"
+   ],
+   "output": "(node:23739) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: the book opened for editing (null), but save: RangeError: Invalid time value; save elsewhere: RangeError: Invalid time value; backups: 0"
+  },
+  {
+   "title": "A book with its own photo table rules makes the app drop added photos without an error",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 137,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted",
+   "repro_path": ".loop/repros/M2-redteam-1/sly-table.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/sly-table.ts",
+   "same_mistake": [],
+   "output": "(node:23747) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: the photo was accepted without an error and is not in the book"
+  },
+  {
+   "title": "The table meta is read before views are refused, so a tiny book freezes the app on opening",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 139,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "nothing in a book can run as code",
+   "repro_path": ".loop/repros/M2-redteam-1/view-hang.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/view-hang.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/book-file.ts:132"
+   ],
+   "output": "(node:23755) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: opening the book never ended: signal SIGKILL, status null"
+  },
+  {
+   "title": "A 520 KB book with a packed backup uses up all memory and ends the app",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/backups.ts",
+   "line": 18,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Books, themes, layouts and photos from other people are treated as untrusted: sizes are limited",
+   "repro_path": ".loop/repros/M2-redteam-1/bomb.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/bomb.ts",
+   "same_mistake": [],
+   "output": "(node:23804) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: with 1.5 GB of memory allowed, a 520 KB book ended the app: signal SIGABRT, status null, FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+  },
+  {
+   "title": "A page window can send a change that is answered as saved but leaves a file that reads as damaged",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/book-file.ts",
+   "line": 197,
+   "spec_path": "docs/plan/10-data-and-technology.md",
+   "spec_quote": "Each request is checked for shape and size before it runs.",
+   "repro_path": ".loop/repros/M2-redteam-1/accepted-save.ts",
+   "repro_cmd": "node .loop/repros/M2-redteam-1/accepted-save.ts",
+   "same_mistake": [],
+   "output": "(node:23951) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: the save was answered with \"saved\", then the file reads as damaged: recovered {\"damagedName\":\"Summer “24”\",\"backupAt\":1798183571738}, title \"Summer “24”\""
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

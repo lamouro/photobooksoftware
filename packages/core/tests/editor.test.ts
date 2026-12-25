@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { applyChange, type Change, createEditor, type SaveReply } from '../src/index.ts'
-import { sampleBook } from './sample-book.ts'
+import { photoRecord, sampleBook } from './sample-book.ts'
 
 const rename = (title: string) => [{ type: 'changeBook' as const, values: { title } }]
 const fine: SaveReply = { saved: true, lowSpace: false }
@@ -71,6 +71,27 @@ test('a change can be saved another way', async () => {
   const elsewhere = vi.fn(async (_change: Change) => fine)
   expect(await editor.retry(elsewhere)).toBe(true)
   expect(elsewhere.mock.calls[0]?.[0].values).toEqual({ title: 'Kept' })
+})
+
+test('a photo result that arrives during a retry is saved soon after it', async () => {
+  const { disk, save, editor } = setUp()
+  disk.replies = [{ saved: false, reason: 'full' }]
+  editor.edit(rename('Kept'))
+  await editor.flush()
+  const slow = Promise.withResolvers<void>()
+  const retried = editor.retry(async (change) => {
+    await slow.promise
+    return save(change)
+  })
+  await vi.advanceTimersByTimeAsync(100)
+  const photo = photoRecord('a'.repeat(64))
+  editor.changePhotosQuietly({ [photo.id]: photo })
+  await vi.advanceTimersByTimeAsync(500)
+  slow.resolve()
+  expect(await retried).toBe(true)
+  await vi.advanceTimersByTimeAsync(300)
+  expect(disk.book.photos[photo.id]).toEqual(photo)
+  expect(editor.state().status).toBe('saved')
 })
 
 test('listeners hear about low space and can stop listening', async () => {

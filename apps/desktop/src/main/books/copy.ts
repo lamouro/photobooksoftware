@@ -2,6 +2,7 @@ import { closeSync, fsyncSync, openSync, renameSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { setImmediate } from 'node:timers/promises'
 import { type Book, newId, type Photo } from '@photobook/core'
+import { timeAfter } from './backups.ts'
 import { BookFile, photosNeeded } from './book-file.ts'
 import { takeLock } from './lock.ts'
 import { fingerprintOf, type PhotoKey, type PhotoStore } from './photo-store.ts'
@@ -19,10 +20,17 @@ export const hasSource = async (photo: Photo): Promise<boolean> =>
   isNearby(photo) && (await readSource(photo)) !== undefined
 
 export async function storeOriginal(photos: () => PhotoStore, photo: Photo): Promise<boolean> {
-  if (photos().has(photo.fingerprint, 'original')) return true
+  if (photos().read(photo.fingerprint, 'original')) return true
   const original = await readSource(photo)
   if (original) photos().put(photo.fingerprint, { original })
   return original !== undefined
+}
+
+export function copyStored(source: BookFile, target: BookFile, keys: PhotoKey[]): void {
+  for (const { fingerprint, kind } of keys) {
+    const bytes = attempt(() => source.photos.read(fingerprint, kind))
+    if (bytes) target.photos.put(fingerprint, { [kind]: bytes })
+  }
 }
 
 async function copyPhotos(source: BookFile | undefined, target: BookFile, book: Book) {
@@ -33,8 +41,7 @@ async function copyPhotos(source: BookFile | undefined, target: BookFile, book: 
     ...needed,
   ])
   for (const { fingerprint, kind } of keys.values()) {
-    const bytes = attempt(() => source?.photos.read(fingerprint, kind))
-    if (bytes) target.photos.put(fingerprint, { [kind]: bytes })
+    if (source) copyStored(source, target, [{ fingerprint, kind }])
     await setImmediate()
   }
   const lost = new Set<string>()
@@ -68,7 +75,10 @@ export async function writeCopy(
   let target: BookFile | undefined
   try {
     rmSync(partial, { force: true })
-    target = BookFile.create(partial, { ...book, id: newId() }, format, version)
+    const backups = attempt(() => source?.backups()) ?? []
+    const newest = Math.max(0, ...backups.map((backup) => backup.changedAt))
+    const changedAt = newest > Date.parse(book.changedAt) ? timeAfter(newest) : book.changedAt
+    target = BookFile.create(partial, { ...book, id: newId(), changedAt }, format, version)
     const lost = await copyPhotos(source, target, book)
     copyBackups(source, target)
     target.close()

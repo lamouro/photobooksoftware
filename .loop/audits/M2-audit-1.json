@@ -1,0 +1,170 @@
+{
+ "findings": [
+  {
+   "title": "A damaged book is recovered from the backups of a deleted book that once had the same file name",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 339,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "If a book file is damaged, the app opens the newest good backup, says what it could not recover, and leaves the damaged file untouched.",
+   "repro_path": ".loop/repros/M2-audit-1/wrong-book.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/wrong-book.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/backups.ts:76"
+   ]
+  },
+  {
+   "title": "A photo stored while Save elsewhere is copying goes only into the old file, so the book loses it",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 233,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Photos from Google Photos or a phone have no lasting source, so their originals are copied in at import.",
+   "repro_path": ".loop/repros/M2-audit-1/photo-during-move.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/photo-during-move.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/copy.ts:20"
+   ]
+  },
+  {
+   "title": "Opening a book while another app saves it can read half of a save, call a healthy book damaged and make a recovered copy",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 61,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Two apps cannot edit one file at once. The second opens it for viewing only.",
+   "repro_path": ".loop/repros/M2-audit-1/torn-view.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/torn-view.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/session.ts:329"
+   ]
+  },
+  {
+   "title": "A damaged original counts as present: it is not reported missing and a good copy is silently refused",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/photo-store.ts",
+   "line": 32,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "It holds the full-size original of every photo **placed on a page**, so moving or deleting the source folder never breaks a finished page.",
+   "repro_path": ".loop/repros/M2-audit-1/damaged-original.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/damaged-original.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/photo-store.ts:43",
+    "apps/desktop/src/main/books/copy.ts:22",
+    "apps/desktop/src/main/books/session.ts:279"
+   ]
+  },
+  {
+   "title": "A photo result that arrives while a retry or Save elsewhere is running is not saved until the next edit",
+   "severity": "major",
+   "file": "packages/core/src/editor.ts",
+   "line": 77,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Every change is saved within 1 second. The title bar shows “Saved” or “Saving”.",
+   "repro_path": ".loop/repros/M2-audit-1/stuck-saving.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/stuck-saving.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "After the PC clock is set back, recovery picks an older version over the newest backup",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 349,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "the app opens the newest good backup, says what it could not recover",
+   "repro_path": ".loop/repros/M2-audit-1/clock-back.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/clock-back.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/backups.ts:30"
+   ]
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A damaged book is recovered from the backups of a deleted book that once had the same file name",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 339,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "If a book file is damaged, the app opens the newest good backup, says what it could not recover, and leaves the damaged file untouched.",
+   "repro_path": ".loop/repros/M2-audit-1/wrong-book.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/wrong-book.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/backups.ts:76"
+   ],
+   "output": "FAILED: round 1: recovered the Deleted book"
+  },
+  {
+   "title": "A photo stored while Save elsewhere is copying goes only into the old file, so the book loses it",
+   "severity": "blocker",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 233,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Photos from Google Photos or a phone have no lasting source, so their originals are copied in at import.",
+   "repro_path": ".loop/repros/M2-audit-1/photo-during-move.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/photo-during-move.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/copy.ts:20"
+   ],
+   "output": "(node:24071) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: the photo stored during Save elsewhere is not in the book"
+  },
+  {
+   "title": "Opening a book while another app saves it can read half of a save, call a healthy book damaged and make a recovered copy",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 61,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Two apps cannot edit one file at once. The second opens it for viewing only.",
+   "repro_path": ".loop/repros/M2-audit-1/torn-view.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/torn-view.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/session.ts:329"
+   ],
+   "output": "(node:24079) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:24086) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: open 3: recovered {\"damagedName\":\"Summer “24”\",\"backupAt\":1798183581278}, page without its objects false; files: Summer “24” (recovered).pbook, Summer “24”.pbook, Summer “24”.pbook-lock"
+  },
+  {
+   "title": "A damaged original counts as present: it is not reported missing and a good copy is silently refused",
+   "severity": "major",
+   "file": "apps/desktop/src/main/books/photo-store.ts",
+   "line": 32,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "It holds the full-size original of every photo **placed on a page**, so moving or deleting the source folder never breaks a finished page.",
+   "repro_path": ".loop/repros/M2-audit-1/damaged-original.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/damaged-original.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/photo-store.ts:43",
+    "apps/desktop/src/main/books/copy.ts:22",
+    "apps/desktop/src/main/books/session.ts:279"
+   ],
+   "output": "FAILED: storeOriginal said true, missing list 0, but the original is still unreadable"
+  },
+  {
+   "title": "A photo result that arrives while a retry or Save elsewhere is running is not saved until the next edit",
+   "severity": "major",
+   "file": "packages/core/src/editor.ts",
+   "line": 77,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "Every change is saved within 1 second. The title bar shows “Saved” or “Saving”.",
+   "repro_path": ".loop/repros/M2-audit-1/stuck-saving.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/stuck-saving.ts",
+   "same_mistake": [],
+   "output": "(node:24102) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: 2 s after the retry the photo is not saved, status saving"
+  },
+  {
+   "title": "After the PC clock is set back, recovery picks an older version over the newest backup",
+   "severity": "minor",
+   "file": "apps/desktop/src/main/books/session.ts",
+   "line": 349,
+   "spec_path": "docs/plan/01-app-and-files.md",
+   "spec_quote": "the app opens the newest good backup, says what it could not recover",
+   "repro_path": ".loop/repros/M2-audit-1/clock-back.ts",
+   "repro_cmd": "node .loop/repros/M2-audit-1/clock-back.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/books/backups.ts:30"
+   ],
+   "output": "(node:24161) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nFAILED: recovered \"Summer “24”\" though a backup of \"Today, latest\" exists"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

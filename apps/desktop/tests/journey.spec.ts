@@ -26,8 +26,8 @@ const placed = (page: Page) => page.getByRole('list', { name: 'On this page' })
 
 async function saved(page: Page, info: TestInfo): Promise<{ book: Book; stored: string[] }> {
   await expect(page).toHaveTitle('Our summer – Saved')
-  const file = new BookFile(bookPath(info, 'Our summer'), true)
-  const { book } = file.read(99)
+  const file = BookFile.open(bookPath(info, 'Our summer'), true)
+  const { book } = file.read()
   if (!isBook(book)) throw new Error('The saved book is broken')
   const stored = Object.values(book.photos)
     .filter(({ fingerprint }) => file.photos.has(fingerprint, 'original'))

@@ -23,6 +23,10 @@ export const cannotRead = (error: unknown): boolean =>
   [3, 5, 6, 8, 10, 14].includes(primaryCode(error)) ||
   ['EACCES', 'EPERM', 'EIO', 'EBUSY'].includes(String(nodeCode(error)))
 
+export const isDamage = (error: unknown): boolean =>
+  primaryCode(error) === 11 ||
+  (error instanceof Error && 'errcode' in error && error.errcode === shortRead)
+
 export function failureOf(error: unknown): SaveFailure {
   if (primaryCode(error) === 13 || nodeCode(error) === 'ENOSPC') return 'full'
   if (nodeCode(error) === 'ENOENT') return 'moved'
@@ -61,6 +65,16 @@ export class Database {
     } catch (error) {
       if (this.raw.isTransaction) this.raw.exec('ROLLBACK')
       throw error
+    }
+  }
+
+  snapshot<T>(work: () => T): T {
+    if (this.raw.isTransaction) return work()
+    this.raw.exec('BEGIN')
+    try {
+      return work()
+    } finally {
+      if (this.raw.isTransaction) this.raw.exec('COMMIT')
     }
   }
 

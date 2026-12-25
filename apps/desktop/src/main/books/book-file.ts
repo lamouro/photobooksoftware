@@ -1,6 +1,18 @@
 import { crc32 } from 'node:zlib'
-import { type Book, type Change, type Id, type Page, photosOn, wholeBook } from '@photobook/core'
+import {
+  type Book,
+  type Change,
+  difference,
+  type Guard,
+  type Id,
+  isShape,
+  isWhole,
+  type Page,
+  photosOn,
+  wholeBook,
+} from '@photobook/core'
 import type { Backup } from '../../shared/books.ts'
+import { latestTime, newestFirst } from './backups.ts'
 import { type PhotoKey, PhotoStore, photoTables } from './photo-store.ts'
 import { Database } from './sqlite.ts'
 
@@ -48,6 +60,29 @@ const schema = `
   ${photoTables}
 `
 
+function tablesIn(database: Database): string[] {
+  return database
+    .all<{ type: string; name: string; tbl_name: string; sql: string | null }>(
+      'SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY name, type',
+    )
+    .map(({ type, name, tbl_name, sql }) =>
+      JSON.stringify([type, name, tbl_name, sql?.replace(/\s+/g, ' ')]),
+    )
+}
+
+function tablesExpected(): string[] {
+  const database = new Database(':memory:', false)
+  database.raw.exec(schema)
+  const tables = tablesIn(database)
+  database.close()
+  return tables
+}
+
+const knownTables = tablesExpected()
+const namesMeta = (table: string) => /^\["\w+","meta"/i.test(table)
+const isTime = isWhole(0, latestTime)
+const isBackup: Guard<Backup> = isShape({ takenAt: isTime, changedAt: isTime, pages: isWhole(0) })
+
 type Row = { id: Id; parent: Id; place: number; data: string; crc: number }
 type Item = { id: Id; parent: Id; place: number; value: unknown }
 
@@ -79,13 +114,29 @@ export class BookFile {
   readonly photos: PhotoStore
   readonly database: Database
 
-  constructor(path: string, readOnly: boolean) {
+  private constructor(path: string, readOnly: boolean) {
     this.path = path
     this.database = new Database(path, readOnly)
     this.photos = new PhotoStore(this.database)
     this.orClose(() => {
       this.database.raw.exec('PRAGMA synchronous = EXTRA; PRAGMA trusted_schema = OFF')
     })
+  }
+
+  static open(path: string, readOnly: boolean, newestFormat = Infinity): BookFile {
+    const file = new BookFile(path, readOnly)
+    file.orClose(() => file.database.snapshot(() => file.refuseUnknown(newestFormat)))
+    return file
+  }
+
+  private refuseUnknown(newestFormat: number): void {
+    const tables = tablesIn(this.database)
+    const format = this.pragma('user_version')
+    const hasMeta = String(tables.filter(namesMeta)) === String(knownTables.filter(namesMeta))
+    if (format > newestFormat && hasMeta && this.meta('format') === format) {
+      throw new NewerBook(String(this.meta('app')))
+    }
+    if (String(tables) !== String(knownTables)) throw new NotABook()
   }
 
   static create(path: string, book: Book, format: number, version: string): BookFile {
@@ -131,19 +182,18 @@ export class BookFile {
       })
   }
 
-  meta(id: 'id' | 'changedAt'): unknown {
+  meta(id: 'id' | 'changedAt' | 'format' | 'app'): unknown {
     return this.items('meta').find((item) => item.id === id)?.value
   }
 
-  read(newestFormat: number): { format: number; book: unknown } {
+  read(): { format: number; book: unknown } {
+    return this.database.snapshot(() => this.readAll())
+  }
+
+  private readAll(): { format: number; book: unknown } {
     if (this.pragma('application_id') !== applicationId) throw new NotABook()
-    const { format, app, ...details } = byId(this.items('meta'))
+    const { format, app: _app, ...details } = byId(this.items('meta'))
     if (format !== this.pragma('user_version')) throw new Error('The format number is damaged')
-    if (format > newestFormat) throw new NewerBook(String(app))
-    const [added] = this.database.all(
-      "SELECT 1 FROM sqlite_schema WHERE type IN ('trigger', 'view')",
-    )
-    if (added) throw new NotABook()
     for (const table of designTables) {
       const problems = this.database.all<{ quick_check: string }>(`PRAGMA quick_check(${table})`)
       if (problems[0]?.quick_check !== 'ok') throw new Error(`${table} is damaged`)
@@ -219,22 +269,24 @@ export class BookFile {
         'DELETE FROM objects WHERE parent IN (SELECT id FROM pages WHERE place < 0)',
       )
       this.database.run('DELETE FROM pages WHERE place < 0')
-      this.putPage(cover, -1)
     }
     for (const id of changed) {
       this.database.run('DELETE FROM objects WHERE parent = ?', id)
       if (!change.pages[id]) this.database.run('DELETE FROM pages WHERE id = ?', id)
     }
-    if (cover) this.putObjects(cover)
+    if (cover) {
+      this.putPage(cover, -1)
+      this.putObjects(cover)
+    }
     for (const page of book.pages) {
       if (change.pageIds || changed.has(page.id)) this.putPage(page, page.order)
       if (changed.has(page.id)) this.putObjects(page)
     }
   }
 
-  save(before: Book, change: Change, after: Book): void {
+  save(before: Book, after: Book): void {
     this.database.transaction(() => {
-      this.write(change, after)
+      this.write(difference(before, after), after)
       this.put('meta', 'changedAt', after.changedAt)
       this.trackPhotos(before, after)
     })
@@ -283,7 +335,10 @@ export class BookFile {
   }
 
   backups(): Backup[] {
-    return this.database.all('SELECT takenAt, changedAt, pages FROM backups ORDER BY takenAt DESC')
+    return this.database
+      .all('SELECT takenAt, changedAt, pages FROM backups')
+      .filter(isBackup)
+      .toSorted(newestFirst)
   }
 
   backup(takenAt: number): Uint8Array | undefined {

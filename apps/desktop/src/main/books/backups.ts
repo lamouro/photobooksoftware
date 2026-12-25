@@ -15,7 +15,8 @@ import type { Backup } from '../../shared/books.ts'
 import { readBook, type Upgrade } from './upgrades.ts'
 
 const day = 24 * 60 * 60 * 1000
-const mostBytes = 1024 * 1024 * 1024
+const mostBytes = 64 * 1024 * 1024
+export const latestTime = 8_640_000_000_000_000
 const extension = '.backup'
 
 export const pack = (format: number, book: unknown): Uint8Array =>
@@ -26,8 +27,14 @@ export function unpack(data: Uint8Array, upgrades: Upgrade[]): Book {
   return readBook(JSON.parse(text) as { format: number; book: unknown }, upgrades)
 }
 
+export const timeAfter = (time: number, now = 0): string =>
+  new Date(Math.min(latestTime, Math.max(now, time + 1))).toISOString()
+
+export const newestFirst = (a: Backup, b: Backup): number =>
+  b.changedAt - a.changedAt || b.takenAt - a.takenAt
+
 export function outdated(backups: Backup[], now: number): Backup[] {
-  const older = backups.toSorted((a, b) => b.takenAt - a.takenAt).slice(10)
+  const older = backups.toSorted(newestFirst).slice(10)
   const days = new Set<string>()
   return older.filter(({ takenAt }) => {
     const date = new Date(takenAt).toDateString()
@@ -54,6 +61,13 @@ export class BackupFolder {
   }
 
   claim(bookId: Id, path: string): void {
+    const former = this.bookAt(path)
+    if (former === bookId) return
+    if (former) this.setPath(former, '')
+    this.setPath(bookId, path)
+  }
+
+  private setPath(bookId: Id, path: string): void {
     mkdirSync(this.folder(bookId), { recursive: true })
     writeWhole(join(this.folder(bookId), 'book.json'), JSON.stringify({ bookId, path }))
   }

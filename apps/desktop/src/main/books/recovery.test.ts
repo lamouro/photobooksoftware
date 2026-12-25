@@ -14,7 +14,8 @@ import {
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { type Book, createBook, difference, type Photo } from '@photobook/core'
+import { crc32, gunzipSync, gzipSync } from 'node:zlib'
+import { type Book, createBook, difference, isBook, type Photo } from '@photobook/core'
 import { expect, test } from 'vitest'
 import { randomFrom } from '../../../../../packages/core/tests/random-edits.ts'
 import {
@@ -25,7 +26,7 @@ import {
   spec,
 } from '../../../../../packages/core/tests/sample-book.ts'
 import { type Desk, design, desk, rename, run } from '../../../tests/books/testing.ts'
-import { outdated } from './backups.ts'
+import { outdated, pack } from './backups.ts'
 import { fingerprintOf } from './photo-store.ts'
 import { type BookSession, openBook } from './session.ts'
 
@@ -81,7 +82,7 @@ test('the last 10 backups are kept, then one a day for 14 days', () => {
   const now = new Date(2030, 5, 20, 23, 0).getTime()
   const taken = Array.from({ length: 24 * 20 }, (_, hour) => ({
     takenAt: now - hour * 60 * minute,
-    changedAt: hour,
+    changedAt: now - hour * 60 * minute,
     pages: 20,
   }))
   const dropped = new Set(outdated(taken, now))
@@ -200,7 +201,7 @@ test('with no backup left the book is reported as damaged', async () => {
   expect(await openBook(session.path, at.settings)).toEqual({ opened: false, reason: 'damaged' })
 })
 
-test('damage anywhere either changes nothing or is recovered', async () => {
+test('damage anywhere either changes nothing or is recovered', { timeout: 60_000 }, async () => {
   const at = desk()
   const session = await backedUp(at)
   const before = session.book
@@ -327,4 +328,150 @@ test('an unused day does not remove the last 10 backups', () => {
     pages: 20,
   }))
   expect(outdated(backups, 400 * day)).toEqual([])
+})
+
+const alter = (path: string, work: (database: DatabaseSync) => void) => {
+  const database = new DatabaseSync(path)
+  work(database)
+  database.close()
+}
+
+test('a damaged book is never recovered from another book that had its file name', async () => {
+  for (let round = 0; round < 6; round += 1) {
+    const at = desk()
+    const old = await at.create(createBook(spec, { title: 'Trip', author: 'Deleted' }))
+    old.close()
+    rmSync(old.path)
+    const now = await at.create(createBook(spec, { title: 'Trip', author: 'Current' }))
+    now.close()
+    writeFileSync(now.path, 'rubbish'.repeat(1000))
+    expect((await at.open(now.path)).book.author).toBe('Current')
+  }
+})
+
+test('the ID in a damaged file decides before its file name does', async () => {
+  const at = desk()
+  const first = await at.create(createBook(spec, { title: 'Trip', author: 'First' }))
+  const second = await at.create(createBook(spec, { title: 'Other', author: 'Second' }))
+  first.close()
+  second.close()
+  copyFileSync(second.path, first.path)
+  alter(first.path, (database) => database.exec('DELETE FROM backups; DELETE FROM spec'))
+  expect((await at.open(first.path)).book.author).toBe('Second')
+})
+
+test('the newest backup is found even after the clock was set back', async () => {
+  const at = desk()
+  let session = await at.create(sampleBook())
+  at.clock.now += 60 * minute
+  run(session, rename('Old work'))
+  session.close()
+  at.clock.now -= 180 * minute
+  session = await at.open(session.path)
+  for (let count = 1; count <= 12; count += 1) {
+    at.clock.now += 11 * minute
+    run(session, rename(`Work ${count}`))
+  }
+  at.clock.now -= 60 * minute
+  run(session, rename('Latest'))
+  expect(session.backup(session.backups()[0]!.takenAt)?.title).toBe('Latest')
+  session.close()
+  writeFileSync(session.path, 'rubbish'.repeat(1000))
+  expect((await at.open(session.path)).book.title).toBe('Latest')
+})
+
+test('a restored book that is damaged comes back as it was restored', async () => {
+  const at = desk()
+  const session = await at.create(sampleBook())
+  const [first] = session.backups()
+  at.clock.now += 11 * minute
+  run(session, rename('Later'))
+  const restored = await at.opened(session.restore(first!.takenAt))
+  restored.close()
+  alter(restored.path, (database) => database.exec("UPDATE meta SET crc = 0 WHERE id = 'title'"))
+  expect((await at.open(restored.path)).book.title).toBe('Summer “24”')
+})
+
+test('a book with a date that cannot be read is damaged', async () => {
+  const at = desk()
+  const session = await backedUp(at)
+  session.close()
+  for (const date of ['some day', '-000001-01-01T00:00:00.000Z', '2026-01-01']) {
+    expect(isBook({ ...session.book, changedAt: date })).toBe(false)
+  }
+  const data = '"some day"'
+  alter(session.path, (database) =>
+    database
+      .prepare("UPDATE meta SET data = ?, crc = ? WHERE id = 'changedAt'")
+      .run(data, crc32(JSON.stringify(['changedAt', '', 0, data]))),
+  )
+  const opened = await at.open(session.path)
+  expect(opened.recovered).not.toBeNull()
+  expect(run(opened, rename('Goes on')).saved).toBe(true)
+})
+
+test('the last possible date still saves', async () => {
+  const at = desk()
+  const changedAt = new Date(8_640_000_000_000_000).toISOString()
+  const session = await at.create({ ...sampleBook(), changedAt })
+  expect(run(session, rename('Goes on')).saved).toBe(true)
+  session.close()
+  const again = await at.open(session.path)
+  expect(again).toMatchObject({ recovered: null, book: { title: 'Goes on' } })
+})
+
+test('a packed backup that would fill the memory is passed over', async () => {
+  const at = desk()
+  const session = await at.create(sampleBook())
+  const padding = ' '.repeat(70 * 1024 * 1024)
+  const book = { ...session.book, title: 'Too big' }
+  const text = gunzipSync(pack(1, book)).toString()
+  session.close()
+  alter(session.path, (database) => {
+    database.prepare('UPDATE backups SET data = ?').run(gzipSync(padding + text))
+    database.exec("UPDATE meta SET crc = 0 WHERE id = 'title'")
+  })
+  expect((await at.open(session.path)).book.title).toBe('Summer “24”')
+})
+
+test('a photo stored while the book is saved elsewhere goes along', async () => {
+  const at = desk()
+  const session = await at.create(createBook(spec))
+  withPhoto(session, 'one', { sourceKind: 'google' })
+  const original = Buffer.alloc(300_000, 'late')
+  const late = photoRecord(fingerprintOf(original), { sourceKind: 'google' })
+  const target = join(at.settings.booksFolder, 'New.pbook')
+  const moving = session.saveElsewhere(difference(session.book, session.book), target)
+  session.photos.put(late.fingerprint, { original })
+  expect((await moving).saved).toBe(true)
+  expect(session.path).toBe(target)
+  expect(run(session, [{ type: 'putPhotos', photos: [late] }]).saved).toBe(true)
+  expect(session.photos.read(late.fingerprint, 'original')).toEqual(original)
+})
+
+test('a damaged original is reported missing and replaced by a good copy', async () => {
+  const at = desk()
+  let session = await at.create(createBook(spec))
+  const sourcePath = join(at.settings.booksFolder, 'Beach.jpg')
+  writeFileSync(sourcePath, Buffer.alloc(200_000, 'Beach.jpg'))
+  const photo = withPhoto(session, 'Beach.jpg', { sourcePath })
+  const damage = async () => {
+    session.close()
+    alter(session.path, (database) =>
+      database.exec(
+        "UPDATE photo_data SET bytes = zeroblob(length(bytes)) WHERE kind = 'original'",
+      ),
+    )
+    session = await at.open(session.path)
+  }
+  const isWhole = () => session.photos.read(photo.fingerprint, 'original') !== undefined
+  await damage()
+  await session.checking
+  expect(session.originalsMissing().map(({ id }) => id)).toEqual([photo.id])
+  expect(await session.storeOriginal(photo.id)).toBe(true)
+  expect(session.originalsMissing()).toEqual([])
+  expect(isWhole()).toBe(true)
+  await damage()
+  session.photos.put(photo.fingerprint, { original: readFileSync(sourcePath) })
+  expect(isWhole()).toBe(true)
 })

@@ -392,6 +392,104 @@ test('a book with code in it is refused', async () => {
   expect(await openBook(session.path, settings)).toEqual({ opened: false, reason: 'notABook' })
 })
 
+test.each([
+  [
+    'a trigger in disguise',
+    `CREATE TRIGGER sly AFTER INSERT ON meta BEGIN DELETE FROM objects; END;
+     PRAGMA writable_schema = ON;
+     UPDATE sqlite_schema SET type = 'Trigger' WHERE type = 'trigger'`,
+  ],
+  [
+    'its own photo table rules',
+    `DROP TABLE photo_data;
+     CREATE TABLE photo_data (fingerprint, kind, part, bytes, UNIQUE (kind) ON CONFLICT IGNORE)`,
+  ],
+  [
+    'an endless view as its first table',
+    `DROP TABLE meta;
+     CREATE VIEW meta AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c)
+     SELECT x AS id, '' AS parent, 0 AS place, '1' AS data, 0 AS crc FROM c`,
+  ],
+  [
+    'an endless view and a newer format',
+    `DROP TABLE meta; PRAGMA user_version = 99;
+     CREATE VIEW meta AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c)
+     SELECT x AS id, '' AS parent, 0 AS place, '1' AS data, 0 AS crc FROM c`,
+  ],
+  ['an extra index', 'CREATE INDEX extra ON pages (data)'],
+])('a book with %s is refused', async (_name, sql) => {
+  const { create, open, settings } = desk()
+  const session = await create(sampleBook())
+  session.close()
+  const database = new DatabaseSync(session.path, { defensive: false })
+  database.exec(sql)
+  database.close()
+  const recovered = await open(session.path)
+  expect(recovered.recovered).not.toBeNull()
+  expect(design(recovered.book)).toEqual(design(session.book))
+  rmSync(settings.backupsFolder, { recursive: true })
+  expect(await openBook(session.path, settings)).toEqual({ opened: false, reason: 'notABook' })
+})
+
+test('a newer book with more tables still says which version it needs', async () => {
+  const { create, settings } = desk()
+  const session = await create(sampleBook())
+  session.close()
+  const upgrades = [(book: unknown) => book]
+  const newer = await openBook(session.path, { ...settings, version: '2.0.0', upgrades })
+  if ('close' in newer) newer.close()
+  const database = new DatabaseSync(session.path)
+  database.exec('CREATE TABLE later (id)')
+  database.close()
+  expect(await openBook(session.path, settings)).toEqual({
+    opened: false,
+    reason: 'newer',
+    version: '2.0.0',
+  })
+})
+
+test('a change that names the cover as a deleted page leaves the cover alone', async () => {
+  const { create, open } = desk()
+  const session = await create(sampleBook())
+  const change = { ...emptyChange, pages: { [session.book.cover.id]: null } }
+  expect(session.save(change).saved).toBe(true)
+  const [first, second, ...rest] = session.book.pages
+  const cover = { ...first!, kind: 'cover' as const, order: 0 }
+  const swapped = {
+    ...emptyChange,
+    values: { cover, chapters: [], notes: [] },
+    pages: { [first!.id]: null },
+    pageIds: [second!, ...rest].map(({ id }) => id),
+  }
+  expect(session.save(swapped).saved).toBe(true)
+  session.close()
+  const again = await open(session.path)
+  expect(again.recovered).toBeNull()
+  expect(again.book).toEqual(session.book)
+})
+
+test('a book saved by another app is always read whole', { timeout: 60_000 }, async () => {
+  const { create, open } = desk()
+  const session = await create(sampleBook())
+  session.close()
+  const other = fork(join(import.meta.dirname, '../../../tests/books/save-often.ts'), [
+    session.path,
+  ])
+  await once(other, 'message')
+  try {
+    for (let count = 0; count < 150; count += 1) {
+      const view = await open(session.path)
+      expect(view).toMatchObject({ viewing: 'inUse', recovered: null })
+      const isAdded = view.book.pages.length === 22
+      expect(view.book.pages[2]!.objects).toHaveLength(isAdded ? 1 : 0)
+      view.close()
+    }
+  } finally {
+    other.kill('SIGKILL')
+    await once(other, 'exit')
+  }
+})
+
 test('the page is only given pictures, by session and fingerprint', async () => {
   const session = await desk().create(createBook(spec))
   const original = jpeg('o', 50)

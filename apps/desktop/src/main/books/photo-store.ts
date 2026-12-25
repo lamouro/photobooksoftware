@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { Database } from './sqlite.ts'
+import { type Database, isDamage } from './sqlite.ts'
 
 const photoKinds = ['thumbnail', 'preview', 'original'] as const
 export type PhotoKind = (typeof photoKinds)[number]
@@ -23,6 +23,8 @@ export const photoTables = `
 `
 
 export class PhotoStore {
+  readonly stored: PhotoKey[] = []
+  private readonly damaged = new Set<string>()
   private readonly database: Database
 
   constructor(database: Database) {
@@ -30,6 +32,7 @@ export class PhotoStore {
   }
 
   has(fingerprint: string, kind: PhotoKind): boolean {
+    if (kind === 'original' && this.damaged.has(fingerprint)) return false
     return this.size({ fingerprint, kind }) > 0
   }
 
@@ -40,7 +43,7 @@ export class PhotoStore {
     this.database.transaction(() => {
       for (const kind of photoKinds) {
         const bytes = files[kind]
-        if (bytes && !(kind === 'original' && this.has(fingerprint, kind))) {
+        if (bytes && !(kind === 'original' && this.read(fingerprint, kind))) {
           this.write(fingerprint, kind, bytes)
         }
       }
@@ -58,6 +61,8 @@ export class PhotoStore {
         bytes.subarray(part * partSize, (part + 1) * partSize),
       )
     }
+    this.stored.push({ fingerprint, kind })
+    if (kind === 'original') this.damaged.delete(fingerprint)
   }
 
   *parts(fingerprint: string, kind: PhotoKind): Generator<Uint8Array> {
@@ -74,9 +79,19 @@ export class PhotoStore {
   }
 
   read(fingerprint: string, kind: PhotoKind): Buffer | undefined {
-    const bytes = Buffer.concat([...this.parts(fingerprint, kind)])
+    const bytes = this.bytes(fingerprint, kind)
     const isWhole = kind === 'original' ? fingerprintOf(bytes) === fingerprint : bytes.length > 0
+    if (kind === 'original' && !isWhole) this.damaged.add(fingerprint)
     return isWhole ? bytes : undefined
+  }
+
+  private bytes(fingerprint: string, kind: PhotoKind): Buffer {
+    try {
+      return this.database.snapshot(() => Buffer.concat([...this.parts(fingerprint, kind)]))
+    } catch (error) {
+      if (isDamage(error)) return Buffer.alloc(0)
+      throw error
+    }
   }
 
   size({ fingerprint, kind }: PhotoKey): number {
