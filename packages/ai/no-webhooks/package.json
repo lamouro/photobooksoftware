@@ -1,0 +1,9 @@
+{
+  "name": "standardwebhooks",
+  "description": "Stands in for a part of the Anthropic library that the app never uses, because one of its dependencies has a license outside the allowlist.",
+  "version": "1.3.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": "./index.js"
+}

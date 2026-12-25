@@ -14,7 +14,14 @@ export function useCheck(book: Book, sessionId: Id, isFull: boolean): CheckState
   const [colors, setColors] = useState<Uint8Array | null>(null)
   const send = useRef<(request: CheckRequest) => void>(() => {})
   const isPrint = book.spec.profile.color === 'cmyk'
-  const placed = useMemo(() => [...photosOn(book)].toSorted().join(' '), [book])
+  const placed = useMemo(
+    () =>
+      [...photosOn(book)]
+        .map((id) => `${id} ${book.photos[id]?.sourcePath}`)
+        .toSorted()
+        .join(' '),
+    [book],
+  )
   const request = useMemo<CheckRequest | null>(
     () =>
       isFull && !missing

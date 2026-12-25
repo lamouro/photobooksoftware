@@ -148,6 +148,29 @@ export const text = {
   lowSpace: 'This drive has less than 500 MB free. Make some room soon.',
   lostInCopy: (amount: number) => `${count(amount, 'photo')} couldn’t be copied.`,
 
+  preview: 'Preview (F5)',
+  check: 'Check',
+  export: 'Export',
+  exportKey: 'Export (Ctrl+E)',
+  file: 'File',
+  sendToPrinter: 'Send to a printer',
+  printAtHome: 'Print at home',
+  completeCopy: 'Save a complete copy',
+  compactBook: 'Compact this book',
+  compact: 'Compact',
+  compactTitle: 'Compact this book?',
+  compactMessage:
+    'Full-size copies of photos that are no longer on a page are taken out of the book file. The photos on your PC are not touched. You can’t undo earlier changes after this.',
+  compacting: 'Compacting',
+  notCompacted: 'The book couldn’t be compacted, and nothing was lost. Try again.',
+  compacted: (freed: number, kept: number) =>
+    [
+      `The book file is ${(freed / 1024 ** 2).toFixed(1)} MB smaller.`,
+      ...(kept
+        ? [`${count(kept, 'photo')} stayed, because no other copy was found on this PC.`]
+        : []),
+    ].join(' '),
+
   photos: 'Photos',
   addPhotos: 'Add photos',
   addFolder: 'Add folder',
@@ -206,6 +229,7 @@ export const text = {
   from: 'Taken from',
   to: 'Taken until',
   onlyFavorites: 'Favorites only',
+  onlySuggested: 'Only suggested photos',
   onlySmall: 'Too small to print',
   onlyBlurry: 'Blurry',
   onlyLookalikes: 'Possible duplicates',
@@ -262,6 +286,7 @@ export const text = {
     editing: 'Editing',
     photos: 'Photos',
     color: 'Color',
+    ai: 'AI',
     storage: 'Storage',
     privacy: 'Privacy',
     about: 'About',

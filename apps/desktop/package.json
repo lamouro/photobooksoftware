@@ -4,6 +4,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@photobook/ai": "*",
     "@photobook/core": "*",
     "@photobook/export": "*",
     "@photobook/photos": "*",

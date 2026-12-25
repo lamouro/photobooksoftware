@@ -1,0 +1,14 @@
+.warning-count {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-weight: 400;
+}
+
+.check-warn {
+  color: var(--warn);
+}
+
+.check-info {
+  color: var(--text-2);
+}

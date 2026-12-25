@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { type AiBridge, aiChannels } from '../shared/ai.ts'
 import { bookChannels, type BooksBridge } from '../shared/books.ts'
 import { type Bridge, channels } from '../shared/bridge.ts'
 import { type EditingBridge, editingChannels } from '../shared/editing.ts'
@@ -109,6 +110,22 @@ const exporting: ExportsBridge = {
   onProgress: (work) => listen(exportChannels.progress, work),
 }
 
+const ai: AiBridge = {
+  state: (id) => ipcRenderer.invoke(aiChannels.state, id),
+  change: (values) => ipcRenderer.invoke(aiChannels.change, values),
+  pasteKey: () => ipcRenderer.invoke(aiChannels.pasteKey),
+  removeKey: () => ipcRenderer.invoke(aiChannels.removeKey),
+  test: () => ipcRenderer.invoke(aiChannels.test),
+  models: () => ipcRenderer.invoke(aiChannels.models),
+  openPage: (page) => ipcRenderer.invoke(aiChannels.openPage, page),
+  estimate: (id, request) => ipcRenderer.invoke(aiChannels.estimate, id, request),
+  run: (id, request) => ipcRenderer.invoke(aiChannels.run, id, request),
+  cancel: (id) => ipcRenderer.invoke(aiChannels.cancel, id),
+  onProgress: (work) => listen(aiChannels.progress, work),
+  onChange: (work) => listen(aiChannels.changed, work),
+}
+
+contextBridge.exposeInMainWorld('ai', ai)
 contextBridge.exposeInMainWorld('photobook', bridge)
 contextBridge.exposeInMainWorld('books', books)
 contextBridge.exposeInMainWorld('home', home)

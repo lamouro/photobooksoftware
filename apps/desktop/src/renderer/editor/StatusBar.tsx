@@ -22,7 +22,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import type { Cropping } from './Canvas.tsx'
 import type { Live, Preview } from './preview.ts'
 import { text } from './text.ts'
@@ -38,6 +38,7 @@ type Props = {
   cropping: Cropping | null
   guidesShown: boolean
   trimmed: boolean
+  more: ReactNode
   onTurn: (by: 1 | -1) => void
   onScale: (scale: number) => void
   onFit: (what: 'spread' | 'page') => void
@@ -86,6 +87,7 @@ export function StatusBar(props: Props) {
         <QualityIcon aria-hidden className="icon" />
         {low ? text.lowQuality(low) : text.noWarnings}
       </output>
+      {props.more}
       <span className="space" />
       <IconButton
         icon={Ruler}

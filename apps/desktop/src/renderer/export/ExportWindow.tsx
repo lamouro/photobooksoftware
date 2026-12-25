@@ -15,17 +15,18 @@ import { exportText as text, pagesOf } from './text.ts'
 import { useRun } from './useRun.ts'
 import { Working } from './Working.tsx'
 
+type Kind = ExportChoices['kind']
 type Props = {
   book: Book
   sessionId: Id
   check: CheckState
+  first?: Kind
   beforeExport: () => Promise<boolean>
   onShowCheck: () => void
   onNext: (files: string[]) => void
   onClose: () => void
 }
 
-type Kind = ExportChoices['kind']
 type Options = Omit<Extract<ExportChoices, { kind: 'pictures' }>, 'kind'> & {
   watermark: string
   embedPhotos: boolean
@@ -58,8 +59,17 @@ function choicesFor(kind: Kind, options: Options, cover: boolean): ExportChoices
 }
 
 export function ExportWindow(props: Props) {
-  const { book, sessionId, check, beforeExport, onShowCheck, onNext, onClose } = props
-  const [kind, setKind] = useState<Kind>('print')
+  const {
+    book,
+    sessionId,
+    check,
+    first = 'print',
+    beforeExport,
+    onShowCheck,
+    onNext,
+    onClose,
+  } = props
+  const [kind, setKind] = useState<Kind>(first)
   const [options, setOptions] = useState(usual)
   const [folder, setFolder] = useState('')
   const pages = book.pages.length
@@ -67,7 +77,7 @@ export function ExportWindow(props: Props) {
     (check.warnings ?? []).filter(({ blocks: found }) => found === what).length
   const problems = blocks('print')
   const choices = choicesFor(kind, options, blocks('cover') === 0)
-  const { run, start, reset } = useRun(beforeExport, () =>
+  const { run, closing, start, reset } = useRun(beforeExport, () =>
     window.exporting.start(sessionId, choices),
   )
   const set = (values: Partial<Options>) => setOptions((last) => ({ ...last, ...values }))
@@ -94,7 +104,7 @@ export function ExportWindow(props: Props) {
   )
 
   if (run.kind === 'running') {
-    return <Working title={text.working} sessionId={sessionId} progress={run} />
+    return <Working title={text.working} sessionId={sessionId} progress={run} closing={closing} />
   }
   if (run.kind === 'done') {
     const { names, coverLeftOut, lostPhotos } = run

@@ -1,4 +1,12 @@
-import { type Book, type Id, type Page, pageSheet, coverGeometry } from '@photobook/core'
+import {
+  type Book,
+  coverGeometry,
+  coverSheet,
+  type Id,
+  type Page,
+  pageSheet,
+  type TextBox,
+} from '@photobook/core'
 import { changesPixels, describePage, drawPage, type PhotoItem } from '@photobook/render'
 import { Fonts } from '@photobook/text'
 import { readFont } from '../fonts.ts'
@@ -6,6 +14,22 @@ import { photoAddress } from './address.ts'
 import { withLook } from '../editor/pictures.ts'
 
 const fonts = new Fonts()
+
+const loadFonts = ({ styles, stories }: Book): Promise<void> =>
+  fonts.load(styles, Object.values(stories), readFont)
+
+export async function textLayout(book: Book, page: Page, box: TextBox) {
+  await loadFonts(book)
+  const { items } = describePage(
+    book,
+    page,
+    fonts,
+    page.kind === 'cover' ? coverSheet(book) : pageSheet(book, page),
+  )
+  return items.flatMap((item) =>
+    item.kind === 'text' && item.objectId === box.id ? [item] : [],
+  )[0]
+}
 
 async function readPicture(item: PhotoItem, address: string): Promise<ImageBitmap | null> {
   const reply = await fetch(address)
@@ -27,7 +51,7 @@ export async function pagePicture(
   sessionId: Id,
   height: number,
 ): Promise<OffscreenCanvas> {
-  await fonts.load(book.styles, Object.values(book.stories), readFont)
+  await loadFonts(book)
   const { sheet, left, width, height: whole } = viewOf(book, page)
   const drawing = describePage(book, page, fonts, sheet)
   const pictures = new Map<PhotoItem, ImageBitmap | null>()

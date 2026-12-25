@@ -406,6 +406,18 @@ const samples: Sample[] = [
     wanted: { level: 'note', objectId: 'text2' },
   },
   {
+    name: 'an AI photo caption shown in its box',
+    id: 'CHK-16',
+    book: {
+      ...withObject(withRuns(clean, 2, [{ field: 'photoCaption' }]), 2, 'frame2', {
+        captionId: 'text2',
+      }),
+      photos: { ...clean.photos, photo2: { ...photo('photo2'), caption: 'Low tide' } },
+      aiTexts: { photo2: 'Low tide' },
+    },
+    wanted: { level: 'note', objectId: 'text2' },
+  },
+  {
     name: 'a character from another font',
     id: 'CHK-17',
     book: withRuns(clean, 2, [{ text: 'Θάλασσα', look: { family: 'Abril Fatface' } }]),

@@ -91,6 +91,10 @@ export const exportText = {
   working: 'Making the files',
   progress: (done: number, total: number) =>
     total ? `${Math.floor((100 * done) / total)}% done` : 'Getting ready',
+  stillWorking: 'The files aren’t finished yet',
+  closeWhen: 'Wait for them, or cancel and close this book now.',
+  cancelAndClose: 'Cancel and close',
+  waitAndClose: 'Wait, then close',
   keepWorking: 'Nothing is added to your folder until every file is finished.',
   done: {
     print: 'Your book is ready to send to a printer.',

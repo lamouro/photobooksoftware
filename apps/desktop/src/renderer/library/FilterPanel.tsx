@@ -64,6 +64,9 @@ export function FilterPanel({ filters, analyzed, onChange }: Props) {
         checked={filters.small}
         onChange={(small) => onChange({ small })}
       />
+      {filters.suggested && (
+        <Switch label={text.onlySuggested} checked onChange={() => onChange({ suggested: null })} />
+      )}
       {analyzed && (
         <>
           <Switch

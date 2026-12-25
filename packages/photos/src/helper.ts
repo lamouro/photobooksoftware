@@ -1,6 +1,8 @@
 import { once } from 'node:events'
 import { Worker } from 'node:worker_threads'
-import type { Answer, Request } from './messages.ts'
+import type { Answer, Request, Shrink, ShrinkAnswer } from './messages.ts'
+
+type Cancelled = { kind: 'cancelled' }
 
 export class Helper {
   #file: string | URL
@@ -12,7 +14,9 @@ export class Helper {
     this.#stop = stop
   }
 
-  async ask(request: Request, timeLimit?: number): Promise<Answer | { kind: 'cancelled' }> {
+  ask(request: Request, timeLimit?: number): Promise<Answer | Cancelled>
+  ask(request: Shrink, timeLimit?: number): Promise<ShrinkAnswer | Cancelled>
+  async ask(request: Request | Shrink, timeLimit?: number) {
     const answered = new AbortController()
     const thread = (this.#thread ??= this.#start())
     const signals = [this.#stop, answered.signal]

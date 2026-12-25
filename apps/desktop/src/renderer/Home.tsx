@@ -1,5 +1,5 @@
 import { Ellipsis, Settings } from 'lucide-react'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState, useCallback } from 'react'
 import type { OpenReply } from '../shared/books.ts'
 import type { ChangedBook, RecentBook } from '../shared/home.ts'
 import './Home.css'
@@ -106,6 +106,9 @@ export function Home({ version, books, onOpen }: Props) {
     return () => window.removeEventListener('keydown', press)
   }, [onOpen])
 
+  const askedId = asking?.book.id ?? ''
+  const openAsked = useCallback(() => window.home.open(askedId), [askedId])
+
   async function rename(id: string): Promise<void> {
     stopAsking()
     report(await window.home.rename(id, title.trim()))
@@ -204,7 +207,7 @@ export function Home({ version, books, onOpen }: Props) {
         />
       )}
       {asking?.about === 'backups' && (
-        <Backups book={asking.book} onClose={stopAsking} onOpen={onOpen} />
+        <Backups title={asking.book.title} open={openAsked} onClose={stopAsking} onOpen={onOpen} />
       )}
       {problem && (
         <Dialog

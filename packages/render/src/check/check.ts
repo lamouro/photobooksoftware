@@ -106,6 +106,20 @@ const words = (story: Story | undefined): string =>
     .map(({ runs }) => runs.map((run) => ('text' in run ? run.text : '')).join(''))
     .join('\n')
 
+function isFromAi({ aiTexts, photos }: Book, page: Page, box: TextBox, story: Story): boolean {
+  const isUntouched = (id: Id, text: string) => text !== '' && aiTexts?.[id] === text
+  if (isUntouched(story.id, words(story))) return true
+  const hasCaption = story.paragraphs.some(({ runs }) =>
+    runs.some((run) => 'field' in run && run.field === 'photoCaption'),
+  )
+  const photo = page.objects.flatMap((object) =>
+    object.kind === 'photo' && object.captionId === box.id && object.photoId
+      ? [photos[object.photoId]]
+      : [],
+  )[0]
+  return Boolean(hasCaption && photo && isUntouched(photo.id, photo.caption))
+}
+
 const boxIn = (box: Box, matrix: Matrix): Box => bounds(rectangle(box), matrix)
 
 const outerBox = (object: PageObject): Box =>
@@ -416,7 +430,7 @@ function checkText(input: CheckInput, place: Place, item: TextItem, box: TextBox
     const message = messages.missingCharacter(missing.join(', '))
     found.push({ ...note, key: `${box.id}:missing`, message })
   }
-  if (story && book.aiTexts?.[story.id] === words(story)) {
+  if (story && isFromAi(book, place.page, box, story)) {
     found.push({ check: 'CHK-16', message: messages.aiText, level: 'note' })
   }
   return found

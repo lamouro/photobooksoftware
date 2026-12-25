@@ -46,15 +46,17 @@ type Props = {
   editor: Editor
   onShowPage: (pageId: Id) => void
   onPlace: (photoIds: Id[]) => void
+  suggested?: ReadonlySet<Id> | null
 }
 
 const none: ReadonlySet<Id> = new Set()
 
-export function Library({ editor, onShowPage, onPlace }: Props) {
+export function Library({ editor, suggested = null, onShowPage, onPlace }: Props) {
   const { readOnly, importer, sources } = useBook()
   const { book } = useSyncExternalStore(editor.subscribe, editor.state).history
   const { photos, albums, pages, cover } = book
   const [filters, setFilters] = useState(everything)
+  const [applied, setApplied] = useState<ReadonlySet<Id> | null>(null)
   const [sort, setSort] = useState<Sort>({ by: 'taken', descending: false })
   const [filtering, setFiltering] = useState(false)
   const [full, setFull] = useState(false)
@@ -65,6 +67,11 @@ export function Library({ editor, onShowPage, onPlace }: Props) {
   const [deciding, setDeciding] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const shownUse = useRef<{ id: Id; index: number } | null>(null)
+
+  if (suggested !== applied) {
+    setApplied(suggested)
+    setFilters({ ...everything, suggested })
+  }
 
   const uses = useMemo(() => usesOf({ pages, cover } as typeof book), [pages, cover])
   const wanted = useDeferredValue(filters)

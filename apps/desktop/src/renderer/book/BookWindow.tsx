@@ -1,20 +1,51 @@
 import { type DragEvent, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { createEditor } from '@photobook/core'
+import { createEditor, type Id } from '@photobook/core'
+import { acceptWarning } from '@photobook/render/check'
 import type { OpenedBook } from '../../shared/books.ts'
+import { AiTools } from '../ai/AiTools.tsx'
+import { words } from '../ai/words.ts'
+import { CheckPanel } from '../check/CheckPanel.tsx'
+import { useCheck } from '../check/useCheck.ts'
+import { WarningCount } from '../check/WarningCount.tsx'
 import { Editor } from '../editor/Editor.tsx'
+import { isHeld } from '../export/hold.ts'
 import { hasFiles } from '../library/dragging.ts'
 import { Library } from '../library/Library.tsx'
 import { useSettings } from '../settings.ts'
 import { text } from '../text.ts'
+import { Banner } from '../ui/Banner.tsx'
+import { Button } from '../ui/Button.tsx'
 import { BookContext, type BookParts } from './BookContext.ts'
+import { BookTools, type Screen } from './BookTools.tsx'
 import './BookWindow.css'
+import type { Compacted } from './Compact.tsx'
 import { ImportBar } from './ImportBar.tsx'
 import { Notices } from './Notices.tsx'
 import { useCover } from './useCover.ts'
 import { useImport } from './useImport.ts'
 import { useSources } from './useSources.ts'
 
+type Shown = { opened: OpenedBook; compacted: Compacted | null }
+type Props = Shown & { onCompacted: (opened: OpenedBook, result: Compacted) => void }
+
 export function BookWindow({ opened }: { opened: OpenedBook }) {
+  const [shown, setShown] = useState<Shown & { run: number }>({ opened, compacted: null, run: 0 })
+  return (
+    <OpenBook
+      key={shown.run}
+      {...shown}
+      onCompacted={(fresh, compacted) =>
+        setShown({
+          opened: { ...fresh, crashedAt: null, recovered: null },
+          compacted,
+          run: shown.run + 1,
+        })
+      }
+    />
+  )
+}
+
+function OpenBook({ opened, compacted, onCompacted }: Props) {
   const { sessionId } = opened
   const [editor] = useState(() =>
     createEditor(opened.book, (change) => window.books.save(sessionId, change)),
@@ -27,11 +58,16 @@ export function BookWindow({ opened }: { opened: OpenedBook }) {
   const sources = useSources(editor, sessionId, Object.keys(history.book.photos).length)
   useCover(editor, sessionId)
 
+  const [screen, setScreen] = useState<Screen | null>(null)
+  const [isTold, setTold] = useState(false)
+  const [suggested, setSuggested] = useState<{ ids: ReadonlySet<Id>; run: number } | null>(null)
+  const isFull = screen === 'check' || screen === 'export'
+  const check = useCheck(history.book, sessionId, isFull)
   const { title } = history.book
   useEffect(() => {
     document.title = readOnly ? title : `${title} – ${text.savedStatus[status]}`
   }, [title, status, readOnly])
-  useEffect(() => window.books.onClosing(() => editor.flush()), [editor])
+  useEffect(() => window.books.onClosing(async () => !isHeld() && editor.flush()), [editor])
 
   const parts = useMemo<BookParts>(
     () => ({ sessionId, readOnly, importer, sources }),
@@ -67,14 +103,67 @@ export function BookWindow({ opened }: { opened: OpenedBook }) {
             settings={settings}
             readOnly={readOnly}
             renderLibrary={({ place, showPage }) => (
-              <Library editor={editor} onPlace={place} onShowPage={showPage} />
+              <Library
+                editor={editor}
+                suggested={suggested?.ids ?? null}
+                onPlace={place}
+                onShowPage={showPage}
+              />
             )}
+            tabsKey={suggested?.run ?? 0}
+            renderTabs={({ pageIds }) => [
+              {
+                name: words.title,
+                content: (
+                  <AiTools
+                    book={history.book}
+                    sessionId={sessionId}
+                    pageIds={pageIds}
+                    selection={null}
+                    readOnly={readOnly}
+                    onEdit={(commands, name) => editor.edit(commands, { name })}
+                    onShowPhotos={(ids) =>
+                      setSuggested((old) => ({ ids: new Set(ids), run: (old?.run ?? 0) + 1 }))
+                    }
+                  />
+                ),
+              },
+            ]}
+            renderActions={({ pageIds }) => (
+              <BookTools
+                editor={editor}
+                pageId={pageIds[0]}
+                check={check}
+                screen={screen}
+                onScreen={setScreen}
+                onCompacted={onCompacted}
+              />
+            )}
+            renderSide={({ showPage, enterSize }) =>
+              screen === 'check' && (
+                <CheckPanel
+                  {...check}
+                  readOnly={readOnly}
+                  onShow={({ pageId, objectId }) => pageId && showPage(pageId, objectId)}
+                  onFix={({ name, commands }) => editor.edit(commands, { name })}
+                  onAccept={(warning) => editor.edit([acceptWarning(history.book, warning)])}
+                  onHelp={(help) => (help === 'enterSize' ? enterSize() : void sources.find())}
+                  onClose={() => setScreen(null)}
+                />
+              )
+            }
+            status={<WarningCount {...check} onOpen={() => setScreen('check')} />}
             onFiles={importer.drop}
             onHome={() => void window.books.showHome()}
           />
         </div>
         {dropping && <p className="book-drop">{text.dropPhotos}</p>}
         <ImportBar importer={importer} />
+        {compacted && !isTold && (
+          <Banner kind="good" message={text.compacted(compacted.freed, compacted.kept)}>
+            <Button onClick={() => setTold(true)}>{text.gotIt}</Button>
+          </Banner>
+        )}
         <Notices
           opened={opened}
           editor={editor}

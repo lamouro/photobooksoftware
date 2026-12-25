@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Book, Id } from '@photobook/core'
 import type { Backup, OpenReply } from '../shared/books.ts'
-import type { RecentBook } from '../shared/home.ts'
 import { PagePicture } from './book/PagePicture.tsx'
 import { text } from './text.ts'
 import { Button } from './ui/Button.tsx'
@@ -10,13 +9,14 @@ import { Progress } from './ui/Progress.tsx'
 import './Backups.css'
 
 type Props = {
-  book: RecentBook
+  title: string
+  open: () => Promise<OpenReply>
   onClose: () => void
   onOpen: (reply: OpenReply | null) => Promise<void>
 }
 type Found = { sessionId: Id; backups: (Backup & { book: Book | null })[] }
 
-export function Backups({ book: { id, title }, onClose, onOpen }: Props) {
+export function Backups({ title, open, onClose, onOpen }: Props) {
   const [found, setFound] = useState<Found | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
 
@@ -24,7 +24,7 @@ export function Backups({ book: { id, title }, onClose, onOpen }: Props) {
     let isGone = false
     let close = () => {}
     async function load() {
-      const reply = await window.home.open(id)
+      const reply = await open()
       if (!reply.opened && reply.reason !== 'alreadyOpen') {
         onClose()
         await onOpen(reply)
@@ -48,7 +48,7 @@ export function Backups({ book: { id, title }, onClose, onOpen }: Props) {
       isGone = true
       void loading.then(() => close())
     }
-  }, [id, onClose, onOpen])
+  }, [open, onClose, onOpen])
 
   async function restore(): Promise<void> {
     if (!found || chosen === null) return

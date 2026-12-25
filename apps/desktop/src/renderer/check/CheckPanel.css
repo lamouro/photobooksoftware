@@ -87,14 +87,6 @@
   color: var(--bad);
 }
 
-.check-warn {
-  color: var(--warn);
-}
-
-.check-info {
-  color: var(--text-2);
-}
-
 .check-clean {
   display: grid;
   gap: var(--space-1);

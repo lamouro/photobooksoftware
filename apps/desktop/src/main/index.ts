@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { app, Menu, net, protocol } from 'electron'
 import { product } from '@photobook/core'
 import { channels } from '../shared/bridge.ts'
+import { answerAi } from './ai/requests.ts'
 import { Library } from './books/library.ts'
 import { answerEditing } from './editing.ts'
 import { answerExports } from './exports.ts'
@@ -83,6 +84,10 @@ function start(): void {
   answerExports(library, () => {
     const name = settings.current.colorProfile
     return name === null ? null : { bytes: readFileSync(profileFile), name }
+  })
+  answerAi(library, log, {
+    folder: join(data, 'AI'),
+    isOffline: () => settings.current.offline,
   })
 
   const open = (path: string | undefined) => {

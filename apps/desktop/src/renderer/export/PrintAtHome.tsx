@@ -20,11 +20,11 @@ export function PrintAtHome({ book, sessionId, beforeExport, onClose }: Props) {
   const [layout, setLayout] = useState<HomeLayout>('fit')
   const [range, setRange] = useState<PageRange | null>(null)
   const pages = book.pages.length
-  const { run, start } = useRun(beforeExport, () =>
+  const { run, closing, start } = useRun(beforeExport, () =>
     window.exporting.printAtHome(sessionId, { layout, range }),
   )
   if (run.kind === 'running') {
-    return <Working title={text.working} sessionId={sessionId} progress={run} />
+    return <Working title={text.working} sessionId={sessionId} progress={run} closing={closing} />
   }
   return (
     <Dialog

@@ -1,6 +1,7 @@
 import type { Fix, Warning } from '@photobook/render/check'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 import './CheckPanel.css'
+import './WarningCount.css'
 import { checkText as text } from './text.ts'
 import { Button } from '../ui/Button.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
@@ -11,6 +12,7 @@ type Actions = {
   onFix: (fix: Fix) => void
   onAccept: (warning: Warning) => void
   onHelp: (help: NonNullable<Warning['help']>) => void
+  readOnly?: boolean
 }
 type Props = CheckState & Actions & { onClose: () => void }
 
@@ -19,7 +21,7 @@ const levels = ['stop', 'warning', 'note'] as const
 
 function Entry({ warning, ...actions }: Actions & { warning: Warning }) {
   const { tone, place, message, pageId, fixes, help, level, accepted } = warning
-  const { onShow, onFix, onAccept, onHelp } = actions
+  const { onShow, onFix, onAccept, onHelp, readOnly = false } = actions
   const Icon = icons[tone]
   const named = (name: string) => ({ 'aria-label': `${name}, ${place}`, children: name })
   return (
@@ -30,11 +32,18 @@ function Entry({ warning, ...actions }: Actions & { warning: Warning }) {
         <p>{message}</p>
         <div className="check-actions">
           {pageId && <Button {...named(text.show)} onClick={() => onShow(warning)} />}
-          {help && <Button {...named(text.help[help])} onClick={() => onHelp(help)} />}
+          {help && (
+            <Button {...named(text.help[help])} disabled={readOnly} onClick={() => onHelp(help)} />
+          )}
           {fixes.map((fix) => (
-            <Button key={fix.name} {...named(fix.name)} onClick={() => onFix(fix)} />
+            <Button
+              key={fix.name}
+              {...named(fix.name)}
+              disabled={readOnly}
+              onClick={() => onFix(fix)}
+            />
           ))}
-          {level === 'warning' && !accepted && (
+          {!readOnly && level === 'warning' && !accepted && (
             <Button {...named(text.keep)} onClick={() => onAccept(warning)} />
           )}
         </div>

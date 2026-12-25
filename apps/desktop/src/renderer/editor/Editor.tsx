@@ -49,6 +49,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -76,18 +77,24 @@ import { Tabs } from '../ui/Tabs.tsx'
 
 type StepName = keyof typeof text.steps
 type Tab = { name: string; content: ReactNode }
+type EditorTools = {
+  pageIds: Id[]
+  place: (photoIds: Id[]) => void
+  showPage: (pageId: Id, objectId?: Id | null) => void
+  enterSize: () => void
+}
 type Props = {
   editor: BookEditor
   sessionId: Id
   settings: EditorSettings
   readOnly?: boolean
-  renderLibrary: (tools: {
-    place: (photoIds: Id[]) => void
-    showPage: (pageId: Id) => void
-  }) => ReactNode
+  renderLibrary: (tools: EditorTools) => ReactNode
   onFiles: (files: FileList) => Promise<Id[]>
-  tabs?: Tab[]
-  actions?: ReactNode
+  renderTabs?: (tools: EditorTools) => Tab[]
+  tabsKey?: number
+  renderActions?: (tools: EditorTools) => ReactNode
+  renderSide?: (tools: EditorTools) => ReactNode
+  status?: ReactNode
   onHome?: () => void
 }
 
@@ -112,8 +119,11 @@ export function Editor({
   readOnly = false,
   renderLibrary,
   onFiles,
-  tabs = [],
-  actions: topActions,
+  renderTabs,
+  tabsKey = 0,
+  renderActions,
+  renderSide,
+  status: moreStatus,
   onHome,
 }: Props) {
   const { history, status } = useSyncExternalStore(editor.subscribe, editor.state)
@@ -459,10 +469,19 @@ export function Editor({
     [sessionId],
   )
 
-  const photosTab: Tab = {
-    name: text.photosTab,
-    content: renderLibrary({ place, showPage: (id) => openSpread(spreadIndexOf(book, id)) }),
+  const shownIds = pages.map(({ id }) => id).join(' ')
+  const pageIds = useMemo(() => shownIds.split(' '), [shownIds])
+  const tools: EditorTools = {
+    pageIds,
+    place,
+    showPage: (pageId, objectId) => {
+      openSpread(spreadIndexOf(book, pageId))
+      if (objectId) select([objectId])
+    },
+    enterSize: () => setMeasuring(true),
   }
+  const sidePanel = renderSide?.(tools)
+  const photosTab: Tab = { name: text.photosTab, content: renderLibrary(tools) }
 
   return (
     <div className="editor">
@@ -471,7 +490,7 @@ export function Editor({
         status={status}
         history={history}
         precise={precise}
-        actions={topActions}
+        actions={renderActions?.(tools)}
         onHome={onHome}
         onPanel={() => setPanelShown((isShown) => !isShown)}
         onUndo={() => editor.undo()}
@@ -483,7 +502,11 @@ export function Editor({
       <div className="editor-middle">
         {panelShown && (
           <Panel label={text.leftPanel} resizeLabel={text.resizePanel}>
-            <Tabs label={text.leftPanel} tabs={[photosTab, ...tabs]} />
+            <Tabs
+              key={tabsKey}
+              label={text.leftPanel}
+              tabs={[photosTab, ...(renderTabs?.(tools) ?? [])]}
+            />
           </Panel>
         )}
         <main className="editor-center">
@@ -527,7 +550,12 @@ export function Editor({
             </ul>
           </Canvas>
         </main>
-        <aside className="settings-panel" aria-label={text.settingsPanel}>
+        {sidePanel}
+        <aside
+          className="settings-panel"
+          aria-label={text.settingsPanel}
+          hidden={Boolean(sidePanel)}
+        >
           {chosen.length ? (
             <>
               {freeFrames.length > 0 && freeFrames.length === chosen.length && (
@@ -599,6 +627,7 @@ export function Editor({
         cropping={crop}
         guidesShown={guidesShown}
         trimmed={trimmed}
+        more={moreStatus}
         onTurn={(by) => openSpread(spreadIndex + by)}
         onScale={zoomTo}
         onFit={fitTo}
