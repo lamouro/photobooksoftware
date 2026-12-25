@@ -123,3 +123,20 @@ Proposed target for 500 HEIC photos of 12 megapixels: 8 minutes. The measured pa
 Not tested: a real camera raw file, a real OneDrive file, anything on Windows. Raw files are tested with made-up ones.
 
 Still open for T-13 until the book file is joined: the file and folder windows and dropping (IMP-1), dropping onto a page (IMP-2), and showing thumbnails and the summary (IMP-3, IMP-6).
+
+## Layouts, themes, covers, sorting and drafting (T-25, T-26, T-27, T-31, T-34)
+
+`packages/layouts` is pure code. Everything that changes a book returns commands, and one `applyCommands` call makes one undo step.
+
+- Layouts: `layouts`, `layoutsFor`, `applyLayout` (gives `commands` and the photos left over as `extra`), `respace`, `mirrorPage`, `shufflePhotos`, `shrinkToFit`, `layoutFromPage`, `writeLayoutFile`, `readLayoutFile`.
+- Themes: `themes`, `applyTheme`, `recolorTheme`, `themeFromBook`, `writeThemeFile`, `readThemeFile`, `contrast`, `hardToRead`.
+- Cover: `coverGeometry`, `coverSheet` (a sheet for `describePage`), `estimateSpine`, `spineText`, `changeSpec`, `paintPanel`. Pass commands that change the page count through `withCover`, so the cover follows the new spine.
+- Sorting: `analysePhotos` in `@photobook/photos` measures in the worker. `blurryPhotos`, `photoStacks`, `scorePhotos` and `similarPhotos` read the result.
+- Drafting: `planDraft` for the numbers before drafting, `draftBook`, `redoSpread`, `autoflow`. The caller keeps the choices and seed.
+- A photo across a spread is two frames on facing pages with one `groupId`.
+- The core has four additions: `Page.spacing`, `Theme.margin`, `Theme.styles` and the field `bookSubtitle`. All but the field name are optional.
+- Spine, board, flap, hinge and wrap sizes are estimates when the printer profile has no value.
+- Blur limits follow the usual sharpness of photos with the same pixel size, because `Photo` does not record the camera.
+- Blur does not look at faces first, because `analysis.faces` stays empty until T-32.
+- `apps/desktop/tests/layouts.spec.ts` draws every layout, cover and theme into `dist/screens`.
+- Not done: keeping custom layouts in the book file (LAY-6), drawing cover guides (COV-2), the cover preview (COV-9), endpapers (COV-10), low system priority for the analysis, and any run on Windows.

@@ -2,6 +2,7 @@ export { type Canvas, type CanvasOptions, drawPage } from './canvas.ts'
 export { toRgb } from './color.ts'
 export { type PlacedPhoto, placePhoto } from './crop.ts'
 export { describePage, pageSheet, sideOf } from './describe.ts'
+export { captionFields, pageFields } from './fields.ts'
 export {
   bleedBox,
   type DrawingItem,

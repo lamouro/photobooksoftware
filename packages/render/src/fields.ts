@@ -20,6 +20,7 @@ export function pageFields(book: Book, page: Page): FieldValues {
     .at(-1)
   return {
     bookTitle: book.title,
+    bookSubtitle: book.subtitle,
     author: book.author,
     chapterName: chapter?.name ?? '',
     pageNumber: index < 0 ? '' : `${index + book.pageNumbers.start}`,

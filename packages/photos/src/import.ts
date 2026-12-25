@@ -41,6 +41,7 @@ const freshWorkerAbove = memoryLimit / 4
 const shortestPrintSide = 200
 const smallestCloudFile = 4096
 const twoMinutes = 120_000
+const outOfTurn = 'The worker answered out of turn'
 
 async function isOnlyInCloud(path: string): Promise<boolean> {
   const about = await stat(path).catch(() => undefined)
@@ -73,7 +74,7 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
 
   async function add(helper: Helper, path: string, fingerprint: string): Promise<Ending> {
     const answer = await helper.ask('go', timeLimit)
-    if (answer.kind === 'found') throw new Error('The worker answered out of turn')
+    if (answer.kind === 'found' || answer.kind === 'analysed') throw new Error(outOfTurn)
     if (answer.kind !== 'done') return answer
     const { kind: _done, original, preview, thumbnail, fromRawPreview, ...facts } = answer
     const photo: Photo = {
@@ -112,7 +113,7 @@ export async function importPhotos(paths: string[], options: ImportOptions): Pro
     report()
     const job = { path, name: basename(path), sidecar: sidecars.get(path) }
     const answer = await helper.ask(job)
-    if (answer.kind === 'done') throw new Error('The worker answered out of turn')
+    if (answer.kind === 'done' || answer.kind === 'analysed') throw new Error(outOfTurn)
     if (answer.kind !== 'found') return answer
     waiting.set(path, false)
     const { fingerprint } = answer

@@ -1,4 +1,4 @@
-import type { Photo } from '@photobook/core'
+import type { Photo, PhotoAnalysis } from '@photobook/core'
 
 export type SkipReason =
   | 'unreadable'
@@ -22,9 +22,12 @@ export type Prepared = Pick<
   thumbnail: Uint8Array
 }
 
+type Measured = Omit<PhotoAnalysis, 'faces'>
+
 export type Answer =
   | { kind: 'skipped'; reason: SkipReason }
   | { kind: 'found'; fingerprint: string; memory: number }
   | ({ kind: 'done' } & Prepared)
+  | ({ kind: 'analysed' } & Measured)
 
-export type Request = Job | 'go'
+export type Request = Job | { preview: Uint8Array } | 'go'

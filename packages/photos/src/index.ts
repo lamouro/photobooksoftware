@@ -1,3 +1,4 @@
+export { analysePhotos, type AnalyseOptions } from './analyse.ts'
 export { shiftDate } from './dates.ts'
 export {
   importPhotos,

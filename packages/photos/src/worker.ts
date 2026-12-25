@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { open, readFile, stat } from 'node:fs/promises'
 import { parentPort } from 'node:worker_threads'
 import sharp, { type Sharp } from 'sharp'
+import { analysePicture } from './analysis.ts'
 import { dateInName, dateInPhoto } from './dates.ts'
 import { details } from './details.ts'
 import { identify } from './kind.ts'
@@ -109,6 +110,12 @@ async function finish({ job, bytes, source }: Held): Promise<Answer> {
 }
 
 async function answer(request: Request): Promise<Answer> {
+  if (request !== 'go' && 'preview' in request) {
+    return analysePicture(request.preview).then(
+      (measured) => ({ kind: 'analysed', ...measured }),
+      () => skipped('damaged'),
+    )
+  }
   if (request !== 'go') return prepare(request)
   const current = held
   held = undefined

@@ -15,7 +15,7 @@ export type Command =
   | {
       type: 'changePage'
       pageId: Id
-      values: Partial<Pick<Page, 'layoutId' | 'background' | 'locked' | 'numberHidden'>>
+      values: Partial<Pick<Page, 'layoutId' | 'background' | 'locked' | 'numberHidden' | 'spacing'>>
     }
   | { type: 'addObjects'; pageId: Id; objects: PageObject[]; at?: number }
   | { type: 'changeObjects'; pageId: Id; objects: Record<Id, ObjectValues> }

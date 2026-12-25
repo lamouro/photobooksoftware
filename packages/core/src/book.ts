@@ -46,6 +46,7 @@ export type Background =
 
 export type Side = 'left' | 'right'
 export type PageKind = 'page' | 'cover'
+export type Spacing = { gap: number; margin: number }
 
 export type Page = {
   id: Id
@@ -55,6 +56,7 @@ export type Page = {
   background: Background | null
   locked: boolean
   numberHidden: boolean
+  spacing?: Spacing
   objects: PageObject[]
 }
 
@@ -149,6 +151,7 @@ export type TextStyle = { id: Id; name: string; text: TextLook; paragraph: Parag
 
 export type FieldName =
   | 'bookTitle'
+  | 'bookSubtitle'
   | 'author'
   | 'chapterName'
   | 'pageNumber'
@@ -208,6 +211,8 @@ export type Theme = {
   frame: Pick<PhotoFrame, 'shape' | 'cornerRadius' | 'border' | 'shadow'>
   gap: number
   layoutIds: Id[]
+  margin?: number
+  styles?: TextStyle[]
 }
 
 export type Book = {

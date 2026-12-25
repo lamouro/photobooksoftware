@@ -10,6 +10,7 @@
   },
   "devDependencies": {
     "@photobook/export": "*",
+    "@photobook/layouts": "*",
     "@photobook/render": "*",
     "@photobook/text": "*"
   }
