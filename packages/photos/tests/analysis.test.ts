@@ -1,3 +1,4 @@
+import { Worker } from 'node:worker_threads'
 import type { Photo, PhotoAnalysis } from '@photobook/core'
 import { bitsApart, blurryPhotos, photoStacks } from '@photobook/layouts'
 import sharp from 'sharp'
@@ -119,6 +120,23 @@ test('analysis waits when asked, can stop, and goes on with what is left', async
   release()
   expect(await result).toEqual({ analysed: left - 1, failed: ['p23'] })
   expect(photos.filter(({ analysis }) => analysis)).toHaveLength(23)
+})
+
+test('a helper that keeps ending is given up on after a few photos', async () => {
+  const photos = Array.from({ length: 40 }, (_, index) => photo(`p${index}`, null))
+  let starts = 0
+  const dying = () => {
+    starts += 1
+    return new Worker('process.exit(1)', { eval: true })
+  }
+  const { analysed, failed } = await analysePhotos(photos, {
+    worker: dying,
+    read: () => Buffer.from('a photo'),
+    save: () => {},
+  })
+  expect(analysed).toBe(0)
+  expect(new Set(failed)).toEqual(new Set(photos.map(({ id }) => id)))
+  expect(starts).toBeLessThan(8)
 })
 
 test('a photo analysed before tones were measured is analysed again, and only that one', async () => {

@@ -13,6 +13,7 @@ export type AnalyseOptions = {
 const mostWorkers = 2
 const photosPerHelper = 50
 const timeLimit = 30_000
+const mostMissed = 5
 
 export async function analysePhotos(
   photos: Photo[],
@@ -22,20 +23,27 @@ export async function analysePhotos(
   const queue = waiting.values()
   const failed: Id[] = []
   let analysed = 0
+  let missed = 0
 
   async function lane(helper: Helper): Promise<void> {
     let asked = 0
     for (const photo of queue) {
       await ready?.()
       if (signal.aborted) return
+      if (missed >= mostMissed) {
+        failed.push(photo.id)
+        continue
+      }
       if (asked++ % photosPerHelper === 0) await helper.close()
       const preview = await read(photo)
       const answer = preview && (await helper.ask({ preview }, timeLimit))
       if (answer?.kind === 'cancelled') return
       if (answer?.kind !== 'analysed') {
         failed.push(photo.id)
+        if (preview) missed++
         continue
       }
+      missed = 0
       const { kind: _kind, ...analysis } = answer
       await save(photo.id, analysis)
       analysed++
