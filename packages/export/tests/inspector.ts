@@ -175,8 +175,9 @@ export async function inksIn({ bytes }: Image): Promise<{ data: Buffer; channels
 }
 
 export function poppler(tool: string, ...args: string[]): string | null {
-  const { error, status, stdout, stderr } = spawnSync(tool, args, { encoding: 'utf8' })
-  if (error) return null
+  const about = spawnSync(tool, ['-v'], { encoding: 'utf8' })
+  if (!/poppler/i.test(`${about.stdout}${about.stderr}`)) return null
+  const { status, stdout, stderr } = spawnSync(tool, args, { encoding: 'utf8' })
   if (status || /error/i.test(stderr)) throw new Error(`${tool} failed: ${stderr}`)
   return stdout
 }

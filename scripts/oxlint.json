@@ -5,7 +5,10 @@
     "suspicious": "error"
   },
   "rules": {
-    "jsx-a11y/no-noninteractive-tabindex": ["error", { "tags": ["main"], "roles": ["tabpanel"] }],
+    "jsx-a11y/no-noninteractive-tabindex": [
+      "error",
+      { "tags": ["main"], "roles": ["tabpanel", "region"] }
+    ],
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
     "jsx-a11y/prefer-tag-over-role": "off",

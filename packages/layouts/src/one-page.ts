@@ -23,6 +23,7 @@ import { inOrder } from './chapters.ts'
 import { Filler, isWordless } from './fill.ts'
 import { photoSlots } from './layout.ts'
 import { isFrame, isOtherHalf, isPartOf, isText, pagesFor } from './objects.ts'
+import { blankLayout } from './page-layouts.ts'
 import { poorPhotos, scorePhotos } from './quality.ts'
 import { trayOf, unusedNear, withTray } from './tray.ts'
 
@@ -116,14 +117,14 @@ export function changePhotoCount(
   const [page] = pagesFor(book, pageId, 'page')
   if (!page || page.locked || page.kind === 'cover') return []
   const own = photosOf(book, movablePhotos(book, [page]))
-  const room = count - (photosHeld(book, pageId, 'page').length - own.length)
-  if (room < 1) return []
+  const room = count - (photoCount(book, page) - own.length - spacesOn(page).length)
+  if (room < 0) return []
+  if (room === 0) return arrangeIn(book, page, { layout: blankLayout, photoIds: [] })
   const scores = scorePhotos(own)
-  const best = new Set(
-    own.toSorted((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)).slice(0, room),
-  )
+  const scoreAt = (index: number) => scores.get(own[index]?.id ?? '') ?? 0
+  const best = new Set([...own.keys()].toSorted((a, b) => scoreAt(b) - scoreAt(a)).slice(0, room))
   const more = own.length < room ? photosOf(book, waiting(book, page)) : []
-  const photos = [...own.filter((photo) => best.has(photo)), ...more.slice(0, room - own.length)]
+  const photos = [...own.filter((_, index) => best.has(index)), ...more.slice(0, room - own.length)]
   const [way] = waysToHold(book, page, layouts, room, photos)
   return way ? arrangeIn(book, page, way) : []
 }

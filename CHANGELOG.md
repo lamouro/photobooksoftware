@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.2.0, not released
+## 0.3.0, not released
 
+- A new editor: photos and layouts in a strip along the top, your pages down the left, and the tools for the page right above it.
 - Home lists recent books with their covers, and makes, opens, renames, duplicates and removes them. Each book opens in its own window.
 - Settings for units, theme, size, folders, color profile, storage and working offline.
 - Photos are added from files, folders or by dropping them, with progress and Cancel.

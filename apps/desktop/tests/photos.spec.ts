@@ -1,7 +1,7 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
-import { createBook, difference, newId, type Photo } from '@photobook/core'
+import { createBook, difference, newId, photosOn, type Photo } from '@photobook/core'
 import sharp from 'sharp'
 import { photoFrame, photoRecord, spec } from '../../../packages/core/tests/sample-book.ts'
 import { fingerprintOf } from '../src/main/books/photo-store.ts'
@@ -143,7 +143,11 @@ test('a dropped photo is placed even when its record arrives after the summary',
     }
   })
   await dropFiles(book, book.getByRole('application'), paths)
-  await expect(book.getByTitle('Used 1 time. Show the page')).toHaveCount(12)
+  const placed = async () => {
+    const { book: saved } = (await book.evaluate(() => window.books.current()))!
+    return photosOn(saved).size
+  }
+  await expect.poll(placed).toBe(12)
 })
 
 test('cancel keeps what has finished, and closing the book stops the work', async ({
@@ -512,4 +516,38 @@ test('a photo on a strange network drive is not looked for until a folder is cho
   await page.getByRole('button', { name: 'Look for photos' }).click()
   await expect(page.getByText('1 photo found.')).toBeVisible()
   await expect(page.getByText(/network drive/)).toHaveCount(0)
+})
+
+test('a double-click enlarges a photo and leaves the page as it was', async ({ started }, info) => {
+  await makeBook(started.home, 'Trip', () => [
+    { type: 'putPhotos', photos: ['a.jpg', 'b.jpg', 'c.jpg'].map(named) },
+  ])
+  const page = await openSaved(started, info, 'Trip')
+  const placed = () =>
+    page.evaluate(async () => {
+      const opened = await window.books.current()
+      return opened?.book.pages.flatMap(({ objects }) => objects).length
+    })
+  const dialog = page.getByRole('dialog')
+  const isSaved = () => expect(page).toHaveTitle('Trip – Saved')
+  await page.getByRole('option', { name: /^a\.jpg/ }).click()
+  await isSaved()
+  expect(await placed()).toBe(1)
+  await page.getByRole('option', { name: /^b\.jpg/ }).dblclick()
+  await expect(dialog.getByRole('heading', { name: 'b.jpg' })).toBeVisible()
+  await isSaved()
+  expect(await placed()).toBe(1)
+  await page.keyboard.press('Space')
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Not used', exact: true }).click()
+  await page.getByRole('option', { name: /^b\.jpg/ }).dblclick()
+  await expect(dialog.getByRole('heading', { name: 'b.jpg' })).toBeVisible()
+  await isSaved()
+  expect(await placed()).toBe(1)
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await page.getByRole('option', { name: /^a\.jpg/ }).dblclick({ modifiers: ['Control'] })
+  await expect(dialog.getByRole('heading', { name: 'a.jpg' })).toBeVisible()
+  await isSaved()
+  expect(await placed()).toBe(1)
 })

@@ -31,7 +31,7 @@ import { cutFaces, dpiIn, Filler, isWordless, type Option } from './fill.ts'
 import { arrange, findLayout, photoSlots } from './layout.ts'
 import { lostBetween } from './lost.ts'
 import { isFrame, isText, isTyped, type NextId } from './objects.ts'
-import { pageLayouts } from './page-layouts.ts'
+import { blankLayout, pageLayouts } from './page-layouts.ts'
 import { allot, cutPages, isEnough, openerFor, type Run, type Section } from './page-sizes.ts'
 import { poorPhotos, scorePhotos } from './quality.ts'
 import { field, makeLayouts } from './slots.ts'
@@ -100,7 +100,7 @@ const mostChapters = 12
 const mostOnPage = 9
 const featureEvery = 6
 
-const [titlePage, wordPage, blankLayout] = [
+const [titlePage, wordPage] = [
   makeLayouts('page', {
     'title-page': [
       'Title page',
@@ -110,8 +110,7 @@ const [titlePage, wordPage, blankLayout] = [
     ],
   })[0],
   findLayout(pageLayouts, 'chapter-opener'),
-  findLayout(pageLayouts, 'blank'),
-] as [Layout, Layout, Layout]
+] as [Layout, Layout]
 export { titlePage }
 
 function randomFrom(seed: number): () => number {
@@ -469,7 +468,11 @@ function startBuild(
   seed: number,
 ): Build {
   const nextId = newIds(book, seed)
-  const commands: Command[] = theme ? applyTheme(book, theme, everyLayout) : []
+  const staying = new Set(book.pages.flatMap(({ id }, index) => (fixed.has(index) ? [id] : [])))
+  const isNewLook = theme && JSON.stringify(theme) !== JSON.stringify(book.theme)
+  const commands: Command[] = isNewLook
+    ? applyTheme(book, theme, everyLayout, { staying, nextId })
+    : []
   const removed = book.pages.flatMap(({ id }, index) => (fixed.has(index) ? [] : [id]))
   if (removed.length) commands.push({ type: 'deletePages', pageIds: removed })
   const added: Page[] = []

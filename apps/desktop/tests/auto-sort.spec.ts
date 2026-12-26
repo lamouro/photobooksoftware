@@ -8,6 +8,7 @@ import {
   bookPath,
   capture,
   fitsWindow,
+  makeInWindow,
   newWindow,
   start,
   type Started,
@@ -21,7 +22,13 @@ declare global {
   }
 }
 
-type Service = { asked: { model: string; photos: number }[]; failAfter: number; delay: number }
+type Service = {
+  asked: { model: string; photos: number }[]
+  failAfter: number
+  delay: number
+  declines: boolean
+  declined: string
+}
 
 const madeUpKey = ['sk', 'ant', 'made-up-for-tests-only-0000-wxyz'].join('-')
 const slow = { timeout: 60_000 }
@@ -38,7 +45,13 @@ const test = base.extend({
 
 async function standIn(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ session }) => {
-    const service: Service = { asked: [], failAfter: Infinity, delay: 0 }
+    const service: Service = {
+      asked: [],
+      failAfter: Infinity,
+      delay: 0,
+      declines: false,
+      declined: '',
+    }
     Object.assign(globalThis, { service })
     session.defaultSession.protocol.handle('https', async (request) => {
       if (service.delay) await new Promise((done) => setTimeout(done, service.delay))
@@ -47,9 +60,12 @@ async function standIn(app: ElectronApplication): Promise<void> {
         return Response.json({ type: 'error', error }, { status: 402 })
       }
       const { model, messages } = JSON.parse(await request.text())
-      const photos = messages[0].content.filter(
-        ({ type }: { type: string }) => type === 'image',
-      ).length
+      const pictures: string[] = messages[0].content.flatMap(
+        ({ source }: { source?: { data: string } }) => source?.data ?? [],
+      )
+      const photos = pictures.length
+      if (service.declines) service.declined ||= pictures[0] ?? ''
+      const isDeclined = pictures.includes(service.declined)
       const from = service.asked.reduce((sum, each) => sum + each.photos, 0)
       service.asked.push({ model, photos })
       const items = Array.from({ length: photos }, (_, index) => ({
@@ -62,8 +78,8 @@ async function standIn(app: ElectronApplication): Promise<void> {
         type: 'message',
         role: 'assistant',
         model,
-        content: [{ type: 'text', text: JSON.stringify({ items }) }],
-        stop_reason: 'end_turn',
+        content: isDeclined ? [] : [{ type: 'text', text: JSON.stringify({ items }) }],
+        stop_reason: isDeclined ? 'refusal' : 'end_turn',
         usage: { input_tokens: 8000, output_tokens: 400 },
       })
     })
@@ -252,7 +268,9 @@ test('with no key there is one link, and a key makes Haiku pick; a second sort s
   expect(Object.values(savedBook(info).photos).filter(({ aiScore }) => aiScore)).toEqual(scored)
   await page.getByRole('button', { name: 'Auto-sort', exact: true }).click()
   await dialog.getByRole('radio', { name: /^Pick the best with Claude Haiku/ }).check()
-  await expect(dialog.getByText('Every photo already has a score. Nothing is sent.')).toBeVisible()
+  await expect(
+    dialog.getByText('Every photo was already looked at. Nothing is sent.'),
+  ).toBeVisible()
   await dialog.getByRole('button', { name: 'Pick the best' }).click()
   await picks.getByRole('button', { name: 'Sort into pages' }).click()
   await isSaved(page)
@@ -292,4 +310,81 @@ test('a run above one dollar asks again, and one that breaks halfway keeps its s
   await sorted(page)
   await isSaved(page)
   expect(photosOn(savedBook(info)).size).toBeGreaterThan(8)
+})
+
+async function openWithPhotos(started: Started, info: TestInfo): Promise<Page> {
+  const page = await makeInWindow(started, 'Our summer')
+  await answerDialogs(started.app, await shootHoliday(info.outputPath('camera'), 16))
+  await page.getByRole('button', { name: 'Add photos' }).first().click()
+  await expect(page.getByText('16 added')).toBeVisible(slow)
+  return page
+}
+
+test('only photos chosen on purpose narrow the sort, and the dialog says which are used', async ({
+  started,
+}, info) => {
+  const page = await openWithPhotos(started, info)
+  const dialog = page.getByRole('dialog', { name: 'Auto-sort' })
+  const open = async () => {
+    await page.getByRole('button', { name: 'Auto-sort', exact: true }).click()
+    await expect(dialog.getByRole('button', { name: 'Sort into pages' })).toBeEnabled(slow)
+  }
+  const photos = page.getByRole('option')
+  await photos.first().click()
+  await open()
+  await expect(dialog.getByText(/^16 photos/)).toBeVisible()
+  await expect(dialog.getByText('From all your photos')).toBeVisible()
+  await capture(page, 'sort-11-all')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await photos.nth(2).click({ modifiers: ['Control'] })
+  await photos.nth(4).click({ modifiers: ['Shift'] })
+  await open()
+  await expect(dialog.getByText(/^4 photos/)).toBeVisible()
+  await expect(dialog.getByText('From the 4 photos you selected')).toBeVisible()
+  await dialog.getByText('More choices').click()
+  await dialog.getByLabel('Photos', { exact: true }).selectOption('Favorites')
+  await expect(dialog.getByText('From your favorites')).toBeVisible()
+})
+
+test('the themes keep their height when More choices is open', async ({ started }, info) => {
+  const page = await openWithPhotos(started, info)
+  await page.getByRole('button', { name: 'Pages 2 and 3', exact: true }).click()
+  await page.getByRole('option').first().click()
+  await page.getByRole('button', { name: 'Auto-sort', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Auto-sort' })
+  const height = () => dialog.locator('.draft-themes').evaluate(({ clientHeight }) => clientHeight)
+  const before = await height()
+  expect(before).toBeGreaterThan(100)
+  await dialog.getByText('More choices').click()
+  await expect(dialog.getByLabel('Order')).toBeVisible()
+  expect(await height()).toBe(before)
+  await capture(page, 'sort-12-more')
+})
+
+test('a photo that Claude declined is not sent again by the next sort', async ({
+  started,
+}, info) => {
+  const { app } = started
+  const { page, dialog } = await openSort(started, info, 24)
+  await addKey(app, page)
+  await page.evaluate(() => window.ai.change({ hasAgreed: true }))
+  await plan(app, { declines: true })
+  const sort = async () => {
+    await dialog.getByRole('radio', { name: /^Pick the best with Claude Haiku/ }).check()
+    await dialog.getByRole('button', { name: 'Pick the best' }).click()
+    const picks = page.getByRole('dialog', { name: 'Best photos' })
+    await expect(picks.getByRole('region', { name: /^Picked/ })).toBeVisible(slow)
+    await picks.getByRole('button', { name: 'Sort into pages' }).click()
+    await sorted(page)
+    await isSaved(page)
+  }
+  await sort()
+  const { length } = await asked(app)
+  const photos = Object.values(savedBook(info).photos)
+  expect(photos.filter(({ aiTried }) => aiTried)).toHaveLength(1)
+  expect(photos.filter(({ aiScore }) => aiScore).length).toBeGreaterThan(8)
+  await page.getByRole('button', { name: /^Undo/ }).click()
+  await page.getByRole('button', { name: 'Auto-sort', exact: true }).click()
+  await sort()
+  expect(await asked(app)).toHaveLength(length)
 })

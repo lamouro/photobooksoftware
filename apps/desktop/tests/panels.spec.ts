@@ -4,7 +4,7 @@ import type { Book } from '@photobook/core'
 import { BookFile } from '../src/main/books/book-file.ts'
 import { answerDialogs, bookPath, capture, newWindow, test } from './app.ts'
 import { shootHoliday } from './holiday.ts'
-import { toggleFlyout, openPageSettings } from './reach.ts'
+import { dragSlowly, toggleFlyout, openPageSettings } from './reach.ts'
 
 const readBook = (path: string): Book => {
   const file = BookFile.open(path, true)
@@ -136,11 +136,11 @@ test('the panels change a drafted book', async ({ started }, info) => {
     expect(added.pages).toHaveLength(before.pages.length + 2)
     await page.getByRole('button', { name: /^Make page \d+ the contents page/ }).click()
     await picture('contents')
-    await strip
-      .getByRole('button', { name: 'Pages 6 and 7' })
-      .dragTo(strip.getByRole('button', { name: 'Pages 2 and 3' }), {
-        targetPosition: { x: 4, y: 4 },
-      })
+    await dragSlowly(
+      strip.getByRole('button', { name: 'Pages 6 and 7' }),
+      strip.getByRole('button', { name: 'Pages 2 and 3' }),
+      { x: 4, y: 4 },
+    )
     const moved = await change(() => Promise.resolve())
     expect(moved.pages[1]?.id).toBe(before.pages[5]?.id)
     await strip.getByRole('button', { name: 'Pages 8 and 9' }).click()

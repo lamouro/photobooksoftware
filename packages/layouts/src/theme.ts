@@ -21,7 +21,7 @@ import {
 import { toRgb } from '@photobook/render'
 import { bleeds } from './apply.ts'
 import { defaultSpacing, findLayout } from './layout.ts'
-import { isFrame, plainStyle } from './objects.ts'
+import { isFrame, type NextId, plainStyle } from './objects.ts'
 import { reflow } from './reflow.ts'
 
 const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -96,14 +96,14 @@ function pinned(book: Book, page: Page, numberStyleId: Id | null): Command[] {
   ]
 }
 
-function pinnedPages(book: Book): Command[] {
-  const pages = allPages(book).filter(({ kind, locked }) => locked && kind !== 'cover')
+function pinnedPages(book: Book, stays: (page: Page) => boolean, nextId: NextId): Command[] {
+  const pages = allPages(book).filter((page) => page.kind !== 'cover' && stays(page))
   const { pageNumbers, header } = book
   const style = book.styles[pageNumbers.styleId]
   const hasNumbers = pages.some(({ numberStyleId }) => !numberStyleId)
   const own =
     style && hasNumbers && (pageNumbers.shown || header)
-      ? { ...style, id: newId(), name: `${style.name} (locked pages)` }
+      ? { ...style, id: nextId(), name: `${style.name} (locked pages)` }
       : null
   return [
     ...(own ? [{ type: 'putStyles' as const, styles: [own] }] : []),
@@ -164,20 +164,23 @@ function dressed(
 const isSpacing = (a: Spacing, b: Spacing) =>
   Math.abs(a.gap - b.gap) < 0.01 && Math.abs(a.margin - b.margin) < 0.01
 
+type ThemeOptions = { reset?: boolean; staying?: ReadonlySet<Id>; nextId?: NextId }
+
 export function applyTheme(
   book: Book,
   theme: Theme,
   layouts: Layout[],
-  { reset = false }: { reset?: boolean } = {},
+  { reset = false, staying, nextId = newId }: ThemeOptions = {},
 ): Command[] {
+  const stays = ({ id, locked }: Page) => locked || Boolean(staying?.has(id))
   const recolor = recolorWith(book.theme?.colors ?? [], theme.colors)
   const styles = stylesFor(book, theme, recolor, reset)
   const commands: Command[] = [
     { type: 'changeBook', values: { theme } },
-    ...pinnedPages(book),
+    ...pinnedPages(book, stays, nextId),
     ...(styles.length ? [{ type: 'putStyles' as const, styles }] : []),
     ...allPages(book)
-      .filter(({ locked }) => !locked)
+      .filter((page) => !stays(page))
       .flatMap((page) => dressed(book, theme, recolor, page, reset)),
   ]
   const next = applyCommands(book, commands)
@@ -186,7 +189,7 @@ export function applyTheme(
   for (const page of allPages(next).filter(({ kind }) => kind !== 'cover')) {
     const now = page.spacing ?? old
     const layout = findLayout(layouts, page.layoutId)
-    if (page.locked || done.has(page.id) || !layout || !(reset || isSpacing(now, old))) continue
+    if (stays(page) || done.has(page.id) || !layout || !(reset || isSpacing(now, old))) continue
     const moved = reflow(next, page.id, layout, now, spacing)
     for (const id of moved?.pageIds ?? []) done.add(id)
     commands.push(...(moved?.commands ?? []))

@@ -45,13 +45,13 @@ Layouts are stored as proportions of the safe area, so one design adapts to squa
 | 2 | 10 | Halves, big and small, stacked, overlapping corner |
 | 3 | 10 | One large with two, three strips, stair step |
 | 4 | 10 | Grid, one large with three, uneven tiles |
-| 5 | 6 | Center with four, two over three |
-| 6 | 6 | Grid, contact strip with a large photo |
+| 5 | 10 | Center with four, two over three |
+| 6 | 9 | Grid, contact strip with a large photo |
 | 7 to 9 | 6 | Mosaic, three by three |
 | 10 to 16 | 4 | Contact sheets |
 | Across a spread | 12 | Full spread, two-thirds and column, panorama band, spread with inset row |
 
-That is 80 page and spread layouts, plus 12 cover layouts.
+That is 87 page and spread layouts, plus 12 cover layouts.
 
 | ID | Behavior |
 | --- | --- |

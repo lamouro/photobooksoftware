@@ -182,16 +182,20 @@ async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer>
   return current ? finish(current).catch(() => skipped('damaged')) : skipped('damaged')
 }
 
-const note = (words: string) => { if (process.env.PROBE) appendFileSync(process.env.PROBE, `${Date.now()} worker ${process.pid} ${parentPort ? 'thread' : 'process'} ${words}\n`) }
-note('loaded')
+const inner = parentPort ? undefined : new Worker(import.meta.filename)
+inner?.on('message', (reply: Answer) => port?.postMessage(reply))
+inner?.on('error', () => process.exit(1))
+
 sharp.concurrency(1)
 sharp.cache(false)
 const inner = process.env.PROBE_THREAD && !parentPort ? new Worker(import.meta.filename) : undefined
 inner?.on('message', (reply) => port?.postMessage(reply))
 port?.on('message', async (message) => {
   const request = typeof message === 'object' && 'data' in message ? message.data : message
-  if (inner) { inner.postMessage(request); return }
-  note('asked')
+  if (inner) {
+    inner.postMessage(request, [])
+    return
+  }
   const reply = await answer(request)
   note(`answered ${reply.kind}`)
   const moved = reply.kind === 'done' ? [reply.original.buffer as ArrayBuffer] : []

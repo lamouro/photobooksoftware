@@ -43,7 +43,13 @@ function Tip({ index, takesFocus, onNext, onEnd }: TipProps) {
     }
   }, [button, takesFocus])
   return (
-    <div ref={tip} popover="auto" className="tip" role="group" aria-label={helpText.tour}>
+    <div
+      ref={tip}
+      popover="auto"
+      className={index ? 'tip' : 'tip tip-above'}
+      role="group"
+      aria-label={helpText.tour}
+    >
       <p aria-live="polite">{words}</p>
       <div>
         <span>{helpText.tip(index + 1, tips.length)}</span>

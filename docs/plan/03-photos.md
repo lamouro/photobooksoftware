@@ -78,11 +78,9 @@ The person exports albums from Google Takeout or downloads an album as a `.zip`,
 
 This needs a free Google key the person creates once. A guided page in the app walks through it with a button for each step:
 
-1. Open Google Cloud and create a project.
+1. Make the key: open Google Cloud's quick setup, choose Desktop app, accept Google's terms and download the key file. The audience is Personal there. That mode [needs no verification and its sign-in does not expire weekly](https://support.google.com/cloud/answer/15549945?hl=en&ref_topic=15540269), but works only for the account that made it. With an External audience, the person adds their own address as a test user, and sign-in lasts 7 days at a time.
 2. Turn on the Google Photos Picker API.
-3. Set the audience to **Personal** if Google offers it. That mode [needs no verification and its sign-in does not expire weekly](https://support.google.com/cloud/answer/15549945?hl=en&ref_topic=15540269), but works only for the account that made it. If it is not offered, choose External and add your own address as a test user; sign-in then lasts 7 days at a time.
-4. Create a client ID of type Desktop app.
-5. Paste the ID and secret into the app and press Test.
+3. Drop the key file on the guide, or paste the ID and secret. The app tests them.
 
 Then, each time:
 

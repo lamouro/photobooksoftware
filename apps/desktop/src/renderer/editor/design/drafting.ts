@@ -27,5 +27,10 @@ export const unlocked = (book: Book): Book => ({
   cover: { ...book.cover, objects: [], layoutId: null, locked: false },
 })
 
+export function photosChosen({ photos }: Book, selection: ReadonlySet<Id>): Id[] | null {
+  const chosen = [...selection].filter((id) => photos[id])
+  return chosen.length > 1 ? chosen : null
+}
+
 export const hasPages = ({ pages }: Book): boolean =>
   pages.some(({ objects, background }) => objects.length || background)

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { changeSettings } from '../settings.ts'
 import { text } from '../text.ts'
+import type { Banner } from '../ui/Banner.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
@@ -42,8 +43,10 @@ function SetUp({ google }: { google: Google }) {
   )
 }
 
-export function GoogleBar({ google }: { google: Google }) {
-  const { stage, problem, isSettingUp, add, setUp, dismiss } = google
+type NoticeProps = { google: Google; as: typeof Banner | typeof Message }
+
+export function GoogleNotice({ google, as: Notice }: NoticeProps) {
+  const { stage, problem, add, setUp, dismiss } = google
 
   async function goOn(): Promise<void> {
     if (problem === 'noKey' || problem === 'wrongKey') setUp(true)
@@ -57,18 +60,24 @@ export function GoogleBar({ google }: { google: Google }) {
   return (
     <>
       {(stage === 'signIn' || stage === 'choose') && (
-        <Message kind="info" message={words.stages[stage]}>
+        <Notice kind="info" message={words.stages[stage]}>
           <Button onClick={() => void window.google.openAgain()}>{words.openAgain}</Button>
           <Button onClick={() => void window.google.cancel()}>{text.cancel}</Button>
-        </Message>
+        </Notice>
       )}
       {problem && !stage && (
-        <Message kind="warn" message={words.problems[problem].message}>
+        <Notice kind="warn" message={words.problems[problem].message}>
           <Button onClick={() => void goOn()}>{words.problems[problem].button}</Button>
           <IconButton icon={X} label={text.close} onClick={dismiss} />
-        </Message>
+        </Notice>
       )}
-      {isSettingUp && <SetUp google={google} />}
     </>
   )
 }
+
+export const GoogleBar = ({ google }: { google: Google }) => (
+  <>
+    <GoogleNotice google={google} as={Message} />
+    {google.isSettingUp && <SetUp google={google} />}
+  </>
+)

@@ -10,6 +10,9 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { AiSettings } from '../../ai/AiSettings.tsx'
 import { RunEnding, RunProgress } from '../../ai/RunProgress.tsx'
 import { useBook } from '../../book/BookContext.ts'
+import { GoogleNotice } from '../../google/GoogleBar.tsx'
+import { words as googleWords } from '../../google/words.ts'
+import { Banner } from '../../ui/Banner.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { Dialog } from '../../ui/Dialog.tsx'
 import { EmptyState } from '../../ui/EmptyState.tsx'
@@ -18,7 +21,7 @@ import { Select } from '../../ui/Select.tsx'
 import { Slider } from '../../ui/Slider.tsx'
 import { Switch } from '../../ui/Switch.tsx'
 import { BestPhotos } from './BestPhotos.tsx'
-import { hasPages, unlocked } from './drafting.ts'
+import { hasPages, photosChosen, unlocked } from './drafting.ts'
 import { text } from './draft-text.ts'
 import { PerPage } from './PerPage.tsx'
 import { PickStep } from './PickStep.tsx'
@@ -45,7 +48,7 @@ type Source = 'all' | 'favorites' | 'selection' | `album ${string}`
 
 const pairs = <T extends string>(names: Record<T, string>) => Object.entries(names) as [T, string][]
 
-function photosFrom(book: Book, source: Source, selection: string[]): string[] | null {
+function photosFrom(book: Book, source: Source, selection: string[] | null): string[] | null {
   if (source === 'all') return null
   if (source === 'selection') return selection
   if (source === 'favorites') {
@@ -54,13 +57,14 @@ function photosFrom(book: Book, source: Source, selection: string[]): string[] |
   return book.albums.find(({ id }) => id === source.slice(6))?.photoIds ?? []
 }
 
-function PlanLine({ plan, place }: { plan: DraftPlan; place: Place }) {
+function PlanLine({ plan, place, from }: { plan: DraftPlan; place: Place; from: string }) {
   const { photos, chapters, pages, leftOut, words } = plan
   const reasons = [...Map.groupBy(leftOut, ({ reason }) => reason)]
   const isReplacing = place === 'replace' || place === 'after'
   return (
     <div className="draft-plan" role="status">
       <strong>{photos ? text.plan(photos, chapters, pages) : text.nothing}</strong>
+      <span>{from}</span>
       {leftOut.length > 0 && (
         <span>
           {text.leftOut(leftOut.length)}:{' '}
@@ -76,8 +80,8 @@ function PlanLine({ plan, place }: { plan: DraftPlan; place: Place }) {
 
 export function DraftDialog(props: Props) {
   const { book, choices, place, page, problem, isDrafting, scoring, onChange, onPlace } = props
-  const { sessionId, importer, analysis, selection } = useBook()
-  const [chosen] = useState(() => [...selection.current].filter((id) => book.photos[id]))
+  const { sessionId, importer, google, analysis, selection } = useBook()
+  const [chosen] = useState(() => photosChosen(book, selection.current))
   const [source, setSource] = useState<Source>(choices.photoIds ? 'selection' : 'all')
   const [isSettingUp, setSettingUp] = useState(false)
   const saved = useSavedThemes()
@@ -99,8 +103,15 @@ export function DraftDialog(props: Props) {
   )
   const wanted = useDeferredValue(useMemo(() => ({ ...choices, picked }), [choices, picked]))
   const plan = useMemo(() => planDraft(base, wanted), [base, wanted])
+  const album = albums.find(({ id }) => source === `album ${id}`)
+  const from =
+    source === 'selection'
+      ? text.from.selection(chosen?.length ?? 0)
+      : album
+        ? text.from.album(album.name)
+        : text.from[source === 'favorites' ? 'favorites' : 'all']
   const isFull = place === 'end' && book.pages.length >= most
-  const looking = choices.skipPoor || best !== 'all' ? analysis.progress : null
+  const looking = analysis.progress
   const working = progress
     ? { label: text.adding, ...progress }
     : looking && { label: text.looking(looking.done, looking.total), ...looking }
@@ -119,6 +130,12 @@ export function DraftDialog(props: Props) {
         onClick={() => void importer.choose('files')}
       >
         {total ? text.addMore : text.addPhotos}
+      </Button>
+      <Button
+        disabled={progress !== null || google.stage !== null}
+        onClick={() => void google.add()}
+      >
+        {googleWords.add}
       </Button>
       <Button disabled={progress !== null} onClick={() => void importer.choose('folder')}>
         {text.addFolder}
@@ -157,7 +174,7 @@ export function DraftDialog(props: Props) {
           onClose={close}
           actions={
             <>
-              {!run && <PlanLine plan={plan} place={place} />}
+              {!run && <PlanLine plan={plan} place={place} from={from} />}
               <Button disabled={run !== null || isDrafting} onClick={pick.back}>
                 {text.back}
               </Button>
@@ -203,7 +220,7 @@ export function DraftDialog(props: Props) {
         onClose={close}
         actions={
           <>
-            {total > 0 && <PlanLine plan={plan} place={place} />}
+            {total > 0 && <PlanLine plan={plan} place={place} from={from} />}
             <Button onClick={close}>{text.cancel}</Button>
             {total > 0 &&
               (best === 'all' ? (
@@ -216,6 +233,7 @@ export function DraftDialog(props: Props) {
           </>
         }
       >
+        <GoogleNotice google={google} as={Banner} />
         {total === 0 && !progress ? (
           <EmptyState message={text.noPhotos}>{add}</EmptyState>
         ) : (
@@ -285,9 +303,7 @@ export function DraftDialog(props: Props) {
                     value={source}
                     options={[
                       ['all', text.allPhotos],
-                      ...(chosen.length
-                        ? [['selection', text.selection(chosen.length)] as const]
-                        : []),
+                      ...(chosen ? [['selection', text.selection(chosen.length)] as const] : []),
                       ['favorites', text.favorites],
                       ...albums.map(({ id, name }) => [`album ${id}`, text.album(name)] as const),
                     ]}

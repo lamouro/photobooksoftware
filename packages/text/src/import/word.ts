@@ -5,7 +5,25 @@ import { child, findIn, nodesIn, readXml, wordsIn, type XmlNode } from './xml.ts
 
 type Parts = Record<string, Uint8Array>
 type Relation = { target: string; isExternal: boolean; type: string }
-type Style = { name: string; look: XmlNode | undefined; run: XmlNode | undefined; from: string }
+type Optional<T> = { [K in keyof T]?: T[K] | undefined }
+type RunLook = Optional<{
+  isHidden: boolean
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  capitals: boolean
+  raised: string
+}>
+type BlockLook = Optional<{
+  isContents: boolean
+  outline: string
+  heading: string
+  styleId: string
+  align: string
+  newPage: boolean
+  list: XmlNode
+}>
+type Style = { block: BlockLook; run: RunLook; from: string }
 type List = ParagraphLook['list']
 type Sources = {
   parts: Parts
@@ -73,6 +91,25 @@ function flag(look: XmlNode | undefined, name: string): boolean | undefined {
   return node && !/^(?:0|false|off|none)$/.test(valueOf(node) ?? '')
 }
 
+const runLookOf = (node: XmlNode | undefined): RunLook =>
+  node
+    ? {
+        isHidden: flag(node, 'w:vanish'),
+        bold: flag(node, 'w:b'),
+        italic: flag(node, 'w:i'),
+        underline: flag(node, 'w:u'),
+        capitals: flag(node, 'w:caps'),
+        raised: valueOf(child(node, 'w:vertAlign')),
+      }
+    : {}
+
+const blockLookOf = (node: XmlNode | undefined): BlockLook => ({
+  outline: valueOf(child(node, 'w:outlineLvl')),
+  align: valueOf(child(node, 'w:jc')),
+  newPage: flag(node, 'w:pageBreakBefore'),
+  list: child(node, 'w:numPr'),
+})
+
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1)
 
 function resolved(folder: string, target: string): string {
@@ -110,15 +147,21 @@ const readStyles = (root: XmlNode | undefined): Map<string, Style> =>
   new Map(
     (root ? nodesIn(root) : [])
       .filter(({ name }) => name === 'w:style')
-      .map((node) => [
-        node.attributes['w:styleId'] ?? '',
-        {
-          name: (valueOf(child(node, 'w:name')) ?? '').toLowerCase(),
-          look: child(node, 'w:pPr'),
-          run: child(node, 'w:rPr'),
-          from: valueOf(child(node, 'w:basedOn')) ?? '',
-        },
-      ]),
+      .map((node) => {
+        const name = (valueOf(child(node, 'w:name')) ?? '').toLowerCase()
+        const heading = /^heading (\d)$/.exec(name)?.[1]
+        const block = {
+          ...blockLookOf(child(node, 'w:pPr')),
+          isContents: /^toc \d$/.test(name) || undefined,
+          heading: heading && `${Number(heading) - 1}`,
+          styleId: styleNames.get(name),
+        }
+        const from = valueOf(child(node, 'w:basedOn')) ?? ''
+        return [
+          node.attributes['w:styleId'] ?? '',
+          { block, run: runLookOf(child(node, 'w:rPr')), from },
+        ]
+      }),
   )
 
 function readLists(root: XmlNode | undefined): Sources['lists'] {
@@ -149,27 +192,32 @@ function readLists(root: XmlNode | undefined): Sources['lists'] {
   )
 }
 
-function chainOf(styles: Map<string, Style>, id: string | undefined): Style[] {
+function nearest<T extends object>(looks: T[]): T {
+  const [first, ...rest] = looks
+  const found = { ...first } as T
+  for (const look of rest) {
+    for (const key in look) found[key] ??= look[key]
+  }
+  return found
+}
+
+function inherited(styles: Map<string, Style>, id: string): Omit<Style, 'from'> {
   const chain: Style[] = []
-  let style = styles.get(id ?? '')
+  let style = styles.get(id)
   while (style && chain.length < longestChain) {
     chain.push(style)
     style = styles.get(style.from)
   }
-  return chain
-}
-
-const firstOf = <T>(items: T[], find: (item: T) => string | undefined) => {
-  for (const item of items) {
-    const found = find(item)
-    if (found !== undefined) return found
+  return {
+    block: nearest(chain.map(({ block }) => block)),
+    run: nearest(chain.map(({ run }) => run)),
   }
-  return undefined
 }
 
 class Reader {
   private readonly draft = new Draft()
   private readonly sources: Sources
+  private readonly whole = new Map<string, Omit<Style, 'from'>>()
 
   constructor(sources: Sources) {
     this.sources = sources
@@ -202,41 +250,41 @@ class Reader {
     }
   }
 
+  private styleOf(node: XmlNode | undefined): Omit<Style, 'from'> {
+    const id = valueOf(node) ?? ''
+    const known = this.whole.get(id) ?? inherited(this.sources.styles, id)
+    this.whole.set(id, known)
+    return known
+  }
+
   private paragraph(node: XmlNode): void {
-    const { styles } = this.sources
     const own = child(node, 'w:pPr')
-    const chain = chainOf(styles, valueOf(child(own, 'w:pStyle')))
-    if (chain.some(({ name }) => /^toc \d$/.test(name))) {
+    const style = this.styleOf(child(own, 'w:pStyle'))
+    const look = nearest([blockLookOf(own), style.block])
+    if (look.isContents) {
       this.draft.leftOut.contents = 1
       return
     }
-    const looks = [own, ...chain.map(({ look }) => look)]
-    const outline =
-      firstOf(looks, (look) => valueOf(child(look, 'w:outlineLvl'))) ??
-      firstOf(chain, ({ name }) =>
-        /^heading (\d)$/.exec(name)?.[1]?.replace(/\d/, (n) => `${+n - 1}`),
-      )
+    const outline = look.outline ?? look.heading
     const level = outline === undefined || Number(outline) > 8 ? null : Number(outline)
-    const styleId = firstOf(chain, ({ name }) => styleNames.get(name))
-    const align = aligns.get(firstOf(looks, (look) => valueOf(child(look, 'w:jc'))) ?? '')
-    if (looks.some((look) => flag(look, 'w:pageBreakBefore'))) this.draft.startPage()
-    const usual = level === null && !styleId ? chain.map(({ run }) => run) : []
-    this.inline(node, usual)
+    const { styleId } = look
+    const align = aligns.get(look.align ?? '')
+    if (look.newPage) this.draft.startPage()
+    this.inline(node, level === null && !styleId ? style.run : {})
     this.draft.endParagraph({
       level,
       ...(styleId && { styleId }),
       ...(align && level === null && !styleId && { align }),
-      list: level === null ? this.listOf(looks) : 'none',
+      list: level === null ? this.listOf(look.list) : 'none',
     })
   }
 
-  private listOf(looks: (XmlNode | undefined)[]): List {
-    const list = looks.map((look) => child(look, 'w:numPr')).find(Boolean)
+  private listOf(list: XmlNode | undefined): List {
     const levels = this.sources.lists.get(valueOf(child(list, 'w:numId')) ?? '')
     return levels?.get(valueOf(child(list, 'w:ilvl')) ?? '0') ?? 'none'
   }
 
-  private inline(parent: XmlNode, usual: (XmlNode | undefined)[]): void {
+  private inline(parent: XmlNode, usual: RunLook): void {
     for (const node of nodesIn(parent)) {
       const { name, attributes } = node
       if (name === 'w:r') this.run(node, usual)
@@ -251,21 +299,16 @@ class Reader {
     }
   }
 
-  private run(node: XmlNode, usual: (XmlNode | undefined)[]): void {
+  private run(node: XmlNode, usual: RunLook): void {
     const own = child(node, 'w:rPr')
-    const chain = chainOf(this.sources.styles, valueOf(child(own, 'w:rStyle')))
-    const looks = [own, ...chain.map(({ run }) => run), ...usual]
-    const isOn = (name: string) =>
-      looks.map((look) => flag(look, name)).find((on) => on !== undefined)
-    if (isOn('w:vanish')) return
-    const raised = firstOf(looks, (look) => valueOf(child(look, 'w:vertAlign')))
-    const marks: Marks = {
-      bold: isOn('w:b') ?? false,
-      italic: isOn('w:i') ?? false,
-      underline: isOn('w:u') ?? false,
-      capitals: isOn('w:caps') ?? false,
-      baseline: raised === 'superscript' ? 'raised' : raised === 'subscript' ? 'lowered' : 'normal',
-    }
+    const look = own
+      ? nearest([runLookOf(own), this.styleOf(child(own, 'w:rStyle')).run, usual])
+      : usual
+    if (look.isHidden) return
+    const { bold = false, italic = false, underline = false, capitals = false, raised } = look
+    const baseline =
+      raised === 'superscript' ? 'raised' : raised === 'subscript' ? 'lowered' : 'normal'
+    const marks: Marks = { bold, italic, underline, capitals, baseline }
     this.runParts(node, marks)
   }
 
@@ -288,7 +331,7 @@ class Reader {
         else this.draft.skip('symbols')
       } else if (name === 'w:ruby') {
         const base = child(node, 'w:rubyBase')
-        if (base) this.inline(base, [])
+        if (base) this.inline(base, {})
       } else if (name === 'mc:AlternateContent') {
         const choice = child(node, 'mc:Choice') ?? child(node, 'mc:Fallback')
         if (choice) this.runParts(choice, marks)

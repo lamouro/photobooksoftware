@@ -67,6 +67,15 @@
   position-try-fallbacks: flip-inline;
 }
 
+.tip-above {
+  margin-block: var(--space-3);
+  position-area: top span-right;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+}
+
 .tip p {
   margin: 0 0 var(--space-3);
   font-size: var(--type-15);

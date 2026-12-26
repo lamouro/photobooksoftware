@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { answerDialogs, newWindow, type Started, test } from './app.ts'
 import { writeLargeBook } from './large-book.ts'
+import { ownMemory } from './memory.ts'
 
 const memoryOf = ({ app }: Started) =>
   app.evaluate(({ app: running }) =>
@@ -115,9 +116,7 @@ const inUse = async (started: Started) => {
     running.getAppMetrics().map(({ pid, type, memory }) => ({ pid, type, ...memory })),
   )
   const sizes = parts.map(({ pid, type, workingSetSize, privateBytes = workingSetSize }) => {
-    const file = `/proc/${pid}/smaps_rollup`
-    const mapped = existsSync(file) ? readFileSync(file, 'utf8') : ''
-    const own = Number(/^Pss: +(\d+)/m.exec(mapped)?.[1] ?? privateBytes)
+    const own = ownMemory(pid, privateBytes)
     return { type, own: Math.round(own / 1024), whole: Math.round(workingSetSize / 1024) }
   })
   const sum = (key: 'own' | 'whole') => sizes.reduce((all, part) => all + part[key], 0)

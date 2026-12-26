@@ -72,6 +72,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   const [removing, setRemoving] = useState<Id[] | null>(null)
   const [deciding, setDeciding] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  const justPlaced = useRef<{ id: Id; step: number } | null>(null)
   const shownUse = useRef<{ id: Id; index: number } | null>(null)
 
   if (suggested !== applied) {
@@ -117,28 +118,46 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
     return pageId === cover.id ? text.cover : text.insideCover
   }
 
-  const pick = useCallback((id: Id, { shiftKey, ctrlKey, detail }: PickEvent) => {
-    const now = latest.current
-    const from = now.shown.findIndex((photo) => photo.id === now.active)
-    const to = now.shown.findIndex((photo) => photo.id === id)
-    if (shiftKey && from >= 0) {
-      const range = now.shown.slice(Math.min(from, to), Math.max(from, to) + 1)
-      setSelected(new Set([...now.selected, ...range.map((photo) => photo.id)]))
-    } else if (ctrlKey) {
-      const next = new Set(now.selected)
-      if (!next.delete(id)) next.add(id)
-      setSelected(next)
-    } else {
-      setSelected(new Set([id]))
-      if (now.canPlace && detail === 1) now.onPlace([id])
-    }
-    setActive(id)
-  }, [])
+  const pick = useCallback(
+    (id: Id, { shiftKey, ctrlKey, detail }: PickEvent) => {
+      const now = latest.current
+      if (detail < 2) justPlaced.current = null
+      const from = now.shown.findIndex((photo) => photo.id === now.active)
+      const to = now.shown.findIndex((photo) => photo.id === id)
+      if (shiftKey && from >= 0) {
+        const range = now.shown.slice(Math.min(from, to), Math.max(from, to) + 1)
+        setSelected(new Set([...now.selected, ...range.map((photo) => photo.id)]))
+      } else if (ctrlKey) {
+        const next = new Set(now.selected)
+        if (!next.delete(id)) next.add(id)
+        setSelected(next)
+      } else {
+        setSelected(new Set([id]))
+        if (now.canPlace && detail === 1) {
+          const step = editor.state().history.position
+          now.onPlace([id])
+          if (editor.state().history.position > step) justPlaced.current = { id, step }
+        }
+      }
+      setActive(id)
+    },
+    [editor],
+  )
 
   const open = useCallback((id: Id) => {
     setActive(id)
     setPreviewing(true)
   }, [])
+
+  const enlarge = useCallback(
+    (id: Id) => {
+      const placed = justPlaced.current
+      justPlaced.current = null
+      if (placed && editor.state().history.position === placed.step + 1) editor.jump(placed.step)
+      open(placed?.id ?? id)
+    },
+    [editor, open],
+  )
 
   const drag = useCallback((id: Id, event: DragEvent) => {
     const now = latest.current
@@ -147,6 +166,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
 
   const showUse = useCallback(
     (id: Id) => {
+      justPlaced.current = null
       const places = latest.current.uses.get(id) ?? []
       const last = shownUse.current?.id === id ? shownUse.current.index : -1
       const index = (last + 1) % places.length
@@ -253,7 +273,8 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
   }
 
   const setFilter = (changes: Partial<Filters>) => setFilters((old) => ({ ...old, ...changes }))
-  const quick = filters.best ? 'best' : filters.use === 'unused' ? 'unused' : 'all'
+  const isEverything = !filtersOn && !filters.search
+  const quick = filters.best ? 'best' : filters.use === 'unused' ? 'unused' : isEverything && 'all'
 
   return (
     <section
@@ -292,7 +313,11 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
                   type="button"
                   aria-pressed={key === quick}
                   onClick={() =>
-                    setFilter({ use: key === 'unused' ? 'unused' : 'any', best: key === 'best' })
+                    setFilter(
+                      key === 'all'
+                        ? { ...everything, albumId: filters.albumId }
+                        : { use: key === 'unused' ? 'unused' : 'any', best: key === 'best' },
+                    )
                   }
                 >
                   {text.quickFilters[key]}
@@ -355,7 +380,7 @@ export function Library({ editor, suggested = null, onShowPage, onPlace }: Props
           active={active}
           onKeyDown={press}
           onPick={pick}
-          onOpen={open}
+          onOpen={enlarge}
           onDrag={drag}
           onShowUse={showUse}
         />
