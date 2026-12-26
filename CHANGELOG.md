@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0, not released
+## 0.3.1, not released
 
 - A new editor: photos and layouts in a strip along the top, your pages down the left, and the tools for the page right above it.
 - Home lists recent books with their covers, and makes, opens, renames, duplicates and removes them. Each book opens in its own window.
