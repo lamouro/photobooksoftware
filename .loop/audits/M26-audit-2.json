@@ -1,0 +1,152 @@
+{
+ "findings": [
+  {
+   "title": "Dropping many photos onto the middle of an empty book piles them all on the open page, and sorting is not offered",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Editor.tsx",
+   "line": 345,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "When photos arrive in a book whose pages are empty, a bar offers to sort them into pages.",
+   "repro_path": ".loop/repros/M26-audit-2/drop-many.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-2/drop-many.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "After undoing Auto-sort, the next change brings its message back, and Try another there throws that change away for good",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/Drafter.tsx",
+   "line": 128,
+   "spec_path": "docs/plan/00-overview.md",
+   "spec_quote": "every change can be undone",
+   "repro_path": ".loop/repros/M26-audit-2/edit-after-undo.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-2/edit-after-undo.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Dragging a photo through the page column onto a photo of another page adds it there instead of swapping",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Canvas.tsx",
+   "line": 492,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Photos swap by dragging one onto another, also between pages through the page column.",
+   "repro_path": ".loop/repros/M26-audit-2/swap-between.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-2/swap-between.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Try another arrangement stops working after one press on a page with words and 2 to 6 photos",
+   "severity": "major",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 51,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "steps through other layouts for the same photos.",
+   "repro_path": ".loop/repros/M26-audit-2/another-with-words.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-2/another-with-words.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "With Mix, a ticked number is never used when the photos fall into short chapters, even with 100 photos",
+   "severity": "major",
+   "file": "packages/layouts/src/page-sizes.ts",
+   "line": 26,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Every ticked number is used when there are enough photos",
+   "repro_path": ".loop/repros/M26-audit-2/mix-number-missing.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-2/mix-number-missing.ts",
+   "same_mistake": [
+    "packages/layouts/src/draft.ts:314",
+    "packages/layouts/src/page-sizes.ts:93"
+   ]
+  },
+  {
+   "title": "Asking for more photos leaves empty frames while unused photos wait beside another page",
+   "severity": "major",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 101,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "More: photos come from the tray first, then the unused photos nearest in time.",
+   "repro_path": ".loop/repros/M26-audit-2/unused-elsewhere.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-2/unused-elsewhere.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "Dropping many photos onto the middle of an empty book piles them all on the open page, and sorting is not offered",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Editor.tsx",
+   "line": 345,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "When photos arrive in a book whose pages are empty, a bar offers to sort them into pages.",
+   "repro_path": ".loop/repros/M26-audit-2/drop-many.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-2/drop-many.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/drop-many.spec.ts:5:1 › 40 photos dropped on the line that invites it are offered for sorting (13.0s)\n\n\n  1) apps/desktop/tests/drop-many.spec.ts:5:1 › 40 photos dropped on the line that invites it are offered for sorting \n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: getByText('Your photos are here. Sort them into pages now?')\n    Expected: visible\n    Timeout: 5000ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" getByText('Your photos are here. Sort them into pages now?') with timeout 5000ms\n      - waiting for getByText('Your photos are here. Sort them into pages now?')\n\n\n      17 |   await expect(page.getByText('40 added')).toBeVisible({ timeout: 60_000 })\n      18 |   await page.waitForTimeout(3000)\n    > 19 |   await expect(page.getByText('Your photos are here. Sort them into pages now?')).toBeVisible()\n         |                                                                                   ^\n      20 | })\n      21 |\n        at /tmp/pb-repro-gmbXkk/apps/desktop/tests/drop-many.spec.ts:19:83\n\n    Error Context: test-results/drop-many-40-photos-droppe-9dd9e--it-are-offered-for-sorting/error-context.md\n\n  1 failed\n    apps/desktop/tests/drop-many.spec.ts:5:1 › 40 photos dropped on the line that invites it are offered for sorting"
+  },
+  {
+   "title": "After undoing Auto-sort, the next change brings its message back, and Try another there throws that change away for good",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/design/Drafter.tsx",
+   "line": 128,
+   "spec_path": "docs/plan/00-overview.md",
+   "spec_quote": "every change can be undone",
+   "repro_path": ".loop/repros/M26-audit-2/edit-after-undo.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-2/edit-after-undo.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/edit-after-undo.spec.ts:5:1 › a change made after undoing Auto-sort can always be brought back (12.8s)\n\n\n  1) apps/desktop/tests/edit-after-undo.spec.ts:5:1 › a change made after undoing Auto-sort can always be brought back \n\n    Error: expect(locator).toHaveCount(expected) failed\n\n    Locator:  getByTitle('Used 1 time. Show the page')\n    Expected: 1\n    Received: 0\n    Timeout:  5000ms\n\n    Call log:\n      - Expect \"toHaveCount\" getByTitle('Used 1 time. Show the page') with timeout 5000ms\n      - waiting for getByTitle('Used 1 time. Show the page')\n        14 × locator resolved to 0 elements\n           - unexpected value \"0\"\n\n\n      31 |     await page.waitForTimeout(1000)\n      32 |   }\n    > 33 |   await expect(used).toHaveCount(1)\n         |                      ^\n      34 | })\n      35 |\n        at /tmp/pb-repro-MkFeBg/apps/desktop/tests/edit-after-undo.spec.ts:33:22\n\n    Error Context: test-results/edit-after-undo-a-change-m-5fde6--can-always-be-brought-back/error-context.md\n\n  1 failed\n    apps/desktop/tests/edit-after-undo.spec.ts:5:1 › a change made after undoing Auto-sort can always be brought back"
+  },
+  {
+   "title": "Dragging a photo through the page column onto a photo of another page adds it there instead of swapping",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Canvas.tsx",
+   "line": 492,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Photos swap by dragging one onto another, also between pages through the page column.",
+   "repro_path": ".loop/repros/M26-audit-2/swap-between.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-audit-2/swap-between.spec.ts",
+   "same_mistake": [],
+   "output": "Running 1 test using 1 worker\n\n  ✘  1 apps/desktop/tests/swap-between.spec.ts:6:1 › a photo dropped on a photo of another page swaps with it (4.2s)\n\n\n  1) apps/desktop/tests/swap-between.spec.ts:6:1 › a photo dropped on a photo of another page swaps with it \n\n    Error: expect(received).toHaveLength(expected)\n\n    Expected length: 2\n    Received length: 3\n    Received array:  [\"3c98f44b-1211-49c8-84eb-f398e03ce53b\", \"68489dde-2dfa-49c4-ada9-7a52c95416c1\", \"7119febb-7f81-49dc-8230-2fd84a4eac6f\"]\n\n      35 |   await page.mouse.up()\n      36 |   await expect.poll(() => held(4)).toContain(photoIds[0])\n    > 37 |   expect(await held(4)).toHaveLength(2)\n         |                         ^\n      38 |   expect(await held(1)).toHaveLength(2)\n      39 | })\n      40 |\n        at /tmp/pb-repro-HBQsWU/apps/desktop/tests/swap-between.spec.ts:37:25\n\n    Error Context: test-results/swap-between-a-photo-dropp-9c693--another-page-swaps-with-it/error-context.md\n\n  1 failed\n    apps/desktop/tests/swap-between.spec.ts:6:1 › a photo dropped on a photo of another page swaps with it \n(node:26198) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:26214) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Try another arrangement stops working after one press on a page with words and 2 to 6 photos",
+   "severity": "major",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 51,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "steps through other layouts for the same photos.",
+   "repro_path": ".loop/repros/M26-audit-2/another-with-words.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-2/another-with-words.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   '2 photos, press 2',\n+   '3 photos, press 2',\n+   '4 photos, press 2',\n+   '5 photos, press 2',\n+   '6 photos, press 2'\n+ ]\n- []\n\n    at file://.loop/repros/M26-audit-2/another-with-words.ts:40:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [\n    '2 photos, press 2',\n    '3 photos, press 2',\n    '4 photos, press 2',\n    '5 photos, press 2',\n    '6 photos, press 2'\n  ],\n  expected: [],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "With Mix, a ticked number is never used when the photos fall into short chapters, even with 100 photos",
+   "severity": "major",
+   "file": "packages/layouts/src/page-sizes.ts",
+   "line": 26,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Every ticked number is used when there are enough photos",
+   "repro_path": ".loop/repros/M26-audit-2/mix-number-missing.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-2/mix-number-missing.ts",
+   "same_mistake": [
+    "packages/layouts/src/draft.ts:314",
+    "packages/layouts/src/page-sizes.ts:93"
+   ],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   2\n+ ]\n- []\n\n    at file://.loop/repros/M26-audit-2/mix-number-missing.ts:11:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [ 2 ],\n  expected: [],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  },
+  {
+   "title": "Asking for more photos leaves empty frames while unused photos wait beside another page",
+   "severity": "major",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 101,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "More: photos come from the tray first, then the unused photos nearest in time.",
+   "repro_path": ".loop/repros/M26-audit-2/unused-elsewhere.ts",
+   "repro_cmd": "node .loop/repros/M26-audit-2/unused-elsewhere.ts",
+   "same_mistake": [],
+   "output": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n4 !== 6\n\n    at file://.loop/repros/M26-audit-2/unused-elsewhere.ts:14:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 4,\n  expected: 6,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v22.24.0"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}

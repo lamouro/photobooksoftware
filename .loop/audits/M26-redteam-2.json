@@ -1,0 +1,108 @@
+{
+ "findings": [
+  {
+   "title": "A key file dropped while a Google sign-in for the old key is still open in the browser gets the old key's sign-in when that finishes, so the right new key is then refused as not accepted",
+   "severity": "major",
+   "file": "apps/desktop/src/main/google/account.ts",
+   "line": 86,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "drop it on the guide or choose it, and the ID and secret are filled in and tested.",
+   "repro_path": ".loop/repros/M26-redteam-2/key-replaced.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-2/key-replaced.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/google/account.ts:105"
+   ]
+  },
+  {
+   "title": "A photo dragged onto a photo of another page through the page column is added there instead of changing places with it, so both pages change their number of photos",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Canvas.tsx",
+   "line": 493,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Photos swap by dragging one onto another, also between pages through the page column.",
+   "repro_path": ".loop/repros/M26-redteam-2/swap-other-page.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-redteam-2/swap-other-page.spec.ts",
+   "same_mistake": []
+  },
+  {
+   "title": "Pages dragged from the page column of one book onto that of another book move different pages of the other book, because only a position is carried",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/pages/PageStrip.tsx",
+   "line": 121,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Pages are dragged to move them, with a menu for the rest.",
+   "repro_path": ".loop/repros/M26-redteam-2/spread-other-book.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-redteam-2/spread-other-book.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/library/dragging.ts:38"
+   ]
+  },
+  {
+   "title": "A photo of another book dropped on a page in the page column adds nothing but arranges that page again, so positions set by hand are gone without a word",
+   "severity": "minor",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 180,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Drop a photo on an empty frame to fill it, on a full frame to replace it, on blank page to make a new frame.",
+   "repro_path": ".loop/repros/M26-redteam-2/foreign-photo.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-2/foreign-photo.ts",
+   "same_mistake": []
+  }
+ ],
+ "confirmed": [
+  {
+   "title": "A key file dropped while a Google sign-in for the old key is still open in the browser gets the old key's sign-in when that finishes, so the right new key is then refused as not accepted",
+   "severity": "major",
+   "file": "apps/desktop/src/main/google/account.ts",
+   "line": 86,
+   "spec_path": "docs/plan/03-photos.md",
+   "spec_quote": "drop it on the guide or choose it, and the ID and secret are filled in and tested.",
+   "repro_path": ".loop/repros/M26-redteam-2/key-replaced.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-2/key-replaced.ts",
+   "same_mistake": [
+    "apps/desktop/src/main/google/account.ts:105"
+   ],
+   "output": "(node:23498) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nkey file replaced: both\nsign-in for the old key ended with null\nsigned in with the new key, never asked: true\ntest of the new key after a restart: wrongKey"
+  },
+  {
+   "title": "A photo dragged onto a photo of another page through the page column is added there instead of changing places with it, so both pages change their number of photos",
+   "severity": "major",
+   "file": "apps/desktop/src/renderer/editor/Canvas.tsx",
+   "line": 493,
+   "spec_path": "docs/plan/04-draft-and-smart-tools.md",
+   "spec_quote": "Photos swap by dragging one onto another, also between pages through the page column.",
+   "repro_path": ".loop/repros/M26-redteam-2/swap-other-page.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-redteam-2/swap-other-page.spec.ts",
+   "same_mistake": [],
+   "output": " of another page changes places with it \n\n    Error: the page dropped on keeps its two photos\n\n    expect(received).toHaveLength(expected)\n\n    Expected length: 2\n    Received length: 3\n    Received array:  [\"15e66536-2249-4ebf-b15f-4f0f3c3a46ba\", \"5d3aad2c-3524-4d7c-80dd-3987cacfd0e0\", \"e5edbc32-a683-40a2-bbca-93a46c233f4b\"]\n\n      51 |   await expect.poll(() => heldOn(page, 4)).toContain(frame!.photoId)\n      52 |   console.log('left page holds', (await heldOn(page, 1)).length, 'right', (await heldOn(page, 4)).length)\n    > 53 |   expect(await heldOn(page, 4), 'the page dropped on keeps its two photos').toHaveLength(2)\n         |                                                                             ^\n      54 |   expect(await heldOn(page, 1), 'the photo dropped on came back').toContain(other4)\n      55 | })\n      56 |\n        at /tmp/pb-repro-3h8XX3/apps/desktop/tests/swap-other-page.spec.ts:53:77\n\n    Error Context: test-results/swap-other-page-a-photo-dr-9764e-page-changes-places-with-it/error-context.md\n\n  1 failed\n    apps/desktop/tests/swap-other-page.spec.ts:33:1 › a photo dropped on a photo of another page changes places with it \n(node:23607) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:23623) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+  },
+  {
+   "title": "Pages dragged from the page column of one book onto that of another book move different pages of the other book, because only a position is carried",
+   "severity": "minor",
+   "file": "apps/desktop/src/renderer/editor/pages/PageStrip.tsx",
+   "line": 121,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Pages are dragged to move them, with a menu for the rest.",
+   "repro_path": ".loop/repros/M26-redteam-2/spread-other-book.spec.ts",
+   "repro_cmd": "xvfb-run -a node .loop/repros/M11-audit-1/run.ts .loop/repros/M26-redteam-2/spread-other-book.spec.ts",
+   "same_mistake": [
+    "apps/desktop/src/renderer/library/dragging.ts:38"
+   ],
+   "output": "not move pages of this book \n\n    Error: expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 1\n    + Received  + 1\n\n    @@ -1,10 +1,10 @@\n      Array [\n        \"46cbfcdc-80bc-4ec4-810e-1e7051b65d0e\",\n    -   \"3a5dceaf-8b85-49cf-b916-b993fe9acdfa 1e8c53ba-7fac-4c56-adce-bd4c9bc9831e\",\n        \"7ab2fcc6-d874-4e68-b0e4-a9f57a67680e fa58b403-09c4-4277-8e22-50cdbc4fdd97\",\n        \"05c8b38e-4876-4652-b68f-170a7d0229a1 245e380f-6932-4b4a-93e2-16d12229fa7d\",\n    +   \"3a5dceaf-8b85-49cf-b916-b993fe9acdfa 1e8c53ba-7fac-4c56-adce-bd4c9bc9831e\",\n        \"982fe0d0-d6bf-4c99-b545-f8335afe2bfd 9ec6953a-fe8c-4bf2-9b95-3c44871bdada\",\n        \"2cbd1497-9d4b-4234-8ffc-75438eaa847e 6d020bab-54ab-4762-bd67-e74affe0fe5c\",\n        \"32267aa0-f9f5-4897-ae17-aff3423353ec 2798d09d-296a-4c9b-841a-37609c553b48\",\n        \"dcaa6ece-8f8b-4292-9dea-d8caf5bf4c2e 9dd875ed-46a1-4bc1-9fc0-5cc4fa8ffbac\",\n        \"6e5fa07f-f388-4e1a-9958-0bd2f0db142b 1adaf1ea-12c4-4075-a1e0-b163b61773fe\",\n\n      36 |   }, carried)\n      37 |   await mine.waitForTimeout(1000)\n    > 38 |   expect(await order(mine)).toEqual(before)\n         |                             ^\n      39 | })\n      40 |\n        at /tmp/pb-repro-ke84JE/apps/desktop/tests/spread-other-book.spec.ts:38:29\n\n    Error Context: test-results/spread-other-book-pages-dr-ea9ed-not-move-pages-of-this-book/error-context.md\n\n  1 failed\n    apps/desktop/tests/spread-other-book.spec.ts:11:1 › pages dragged from another book do not move pages of this book"
+  },
+  {
+   "title": "A photo of another book dropped on a page in the page column adds nothing but arranges that page again, so positions set by hand are gone without a word",
+   "severity": "minor",
+   "file": "packages/layouts/src/one-page.ts",
+   "line": 180,
+   "spec_path": "docs/plan/05-page-editor.md",
+   "spec_quote": "Drop a photo on an empty frame to fill it, on a full frame to replace it, on blank page to make a new frame.",
+   "repro_path": ".loop/repros/M26-redteam-2/foreign-photo.ts",
+   "repro_cmd": "node .loop/repros/M26-redteam-2/foreign-photo.ts",
+   "same_mistake": [],
+   "output": "no photo was added, yet the page was arranged again: [[30,30,120,90],[170,140,120,90]] became [[36,36,504,319.5],[36,364.5,504,319.5]]"
+  }
+ ],
+ "unproven": [],
+ "dropped": []
+}
