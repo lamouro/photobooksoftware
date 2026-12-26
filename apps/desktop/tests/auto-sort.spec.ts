@@ -189,6 +189,9 @@ test('the number chosen is kept, pages change with one click, and later pages so
   const again = savedBook(info)
   expect(again.pages.slice(0, 7)).toEqual(first.pages.slice(0, 7))
   expect(photosOn(again)).toEqual(photosOn(first))
+  const missing = 28 - photosOn(again).size
+  const said = (await page.getByText(/^Sorted \d+ photos? into/).textContent()) ?? ''
+  expect(Number(/(\d+) photos? left out/.exec(said)?.[1] ?? 0)).toBe(missing)
 })
 
 test('the best are picked on this PC, with reasons, and a click moves a photo', async ({

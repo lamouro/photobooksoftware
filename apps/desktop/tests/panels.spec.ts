@@ -27,6 +27,8 @@ test('the panels change a drafted book', async ({ started }, info) => {
   const start = dialog.getByRole('button', { name: 'Sort into pages' })
   await expect(start).toBeEnabled({ timeout: 30_000 })
   await dialog.getByRole('radio', { name: 'Orchard' }).check()
+  const numbers = dialog.getByRole('radiogroup', { name: 'Photos on each page' })
+  await numbers.getByRole('radio', { name: '2', exact: true }).check()
   await start.click()
   await page.getByText(/^Sorted \d+ photos/).waitFor()
   await page.getByRole('button', { name: 'Got it' }).click()

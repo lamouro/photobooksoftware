@@ -1,11 +1,19 @@
 import { readFile } from 'node:fs/promises'
-import { applyCommands, type Book, isBook, pageCountProblem, type Photo } from '@photobook/core'
+import {
+  applyCommands,
+  type Book,
+  isBook,
+  pageCountProblem,
+  type Photo,
+  photosOn,
+} from '@photobook/core'
 import { describePage } from '@photobook/render'
 import { Fonts } from '@photobook/text'
 import { expect, test } from 'vitest'
 import {
   draftBook,
   type DraftChoices,
+  notInBook,
   planDraft,
   scorePhotos,
   themes,
@@ -138,6 +146,45 @@ test('books of every size keep the counts', { timeout: minutes }, () => {
         for (const size of perPage) expect(counts).toContain(size)
       }
     }
+  }
+})
+
+test('short chapters together use every ticked number', { timeout: minutes }, () => {
+  for (const perPage of mixes) {
+    const enough = 2 * perPage.reduce((a, b) => a + b)
+    for (const chapterLength of [7, 10, 13, 19]) {
+      for (const count of [40, 70, 100].filter((each) => each >= enough)) {
+        const book = sampleBook(shapes.square, photosOf(count, chapterLength))
+        const { draft, next } = make(book, { perPage, seed: count })
+        expect(draft.photos).toBe(count)
+        const counts = expectCounts(next, perPage)
+        const label = `${count} by ${chapterLength}, ${perPage.join()}: ${counts.join()}`
+        for (const size of perPage) expect(counts, label).toContain(size)
+      }
+    }
+  }
+})
+
+test('no photo is left out only to use a ticked number', () => {
+  const book = sampleBook(shapes.square, photosOf(90, 18))
+  const { draft } = make(book, { pages: 22 })
+  expect([draft.photos, draft.leftOut]).toEqual([90, []])
+})
+
+test('photos count as left out only when they are not in the book', () => {
+  const photos = photosOf(60, 1000).map((photo, index) => ({ ...photo, hidden: index === 5 }))
+  const plain = sampleBook(shapes.portrait, photosOf(60, 1000))
+  const { next } = make(plain, { perPage: [2] })
+  const book = { ...next, photos: Object.fromEntries(photos.map((photo) => [photo.id, photo])) }
+  const picked = photos.slice(0, 40).map(({ id }) => id)
+  for (const change of [{ after: pageId(book, 7) }, { into: 'end' as const }]) {
+    const choices = { ...usualChoices, into: 'replace' as const, picked, ...change }
+    const draft = draftBook(book, choices)
+    const used = photosOn(applyCommands(book, draft.commands))
+    const missing = photos.flatMap(({ id }) => (used.has(id) ? [] : [id]))
+    const out = notInBook(draft.leftOut).map(({ photoId }) => photoId)
+    expect(out.toSorted()).toEqual(missing.toSorted())
+    expect(notInBook(planDraft(book, choices).leftOut)).toHaveLength(out.length)
   }
 })
 

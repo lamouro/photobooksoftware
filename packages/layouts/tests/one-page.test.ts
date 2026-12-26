@@ -14,6 +14,7 @@ import {
   applyLayout,
   changePhotoCount,
   draftBook,
+  fillEmpty,
   findLayout,
   layouts,
   photoCount,
@@ -26,7 +27,7 @@ import {
 import { arrange } from '../src/layout.ts'
 import { cropLoss } from '../src/apply.ts'
 import { isWordless } from '../src/fill.ts'
-import { photoFrame } from '../../core/tests/sample-book.ts'
+import { photoFrame, textBox } from '../../core/tests/sample-book.ts'
 import { pageId, sampleBook, samplePhoto, shapes } from './samples.ts'
 
 const start = Date.UTC(2024, 5, 1, 9)
@@ -86,6 +87,28 @@ test('more photos: the unused ones nearest in time, never one from another page'
   expect(added.toSorted()).toEqual(['photo-50', 'photo-51', 'photo-52'])
   const everything = more.pages.flatMap(heldOn)
   expect(new Set(everything).size).toBe(everything.length)
+})
+
+test('more photos take the unused ones that wait beside other pages, and none stay there', () => {
+  const book = sorted([4], photos)
+  const fewer = change(change(book, 3, 1), 12, 2)
+  expect(
+    trayOf(
+      fewer,
+      fewer.pages.map(({ id }) => id),
+    ),
+  ).toHaveLength(5)
+  const more = change(fewer, 7, 6)
+  expect(heldOn(pageOf(more, 7))).toHaveLength(6)
+  const all = more.pages.flatMap((page) => [...heldOn(page), ...(page.tray ?? [])])
+  expect(all.toSorted()).toEqual(photos.map(({ id }) => id).toSorted())
+})
+
+test('filling empty frames takes the photos out of every tray', () => {
+  const book = change(change(sorted([4], photos), 7, 6), 3, 2)
+  const filled = applyCommands(book, fillEmpty(book, pageId(book, 7)))
+  expect(heldOn(pageOf(filled, 7))).toHaveLength(6)
+  expect(filled.pages.flatMap(({ tray }) => tray ?? [])).toEqual([])
 })
 
 test('hidden photos stay out, and blurry ones come last', () => {
@@ -157,6 +180,39 @@ test('words on the page are never lost, at any count or arrangement', () => {
     expect(wordsOn(book, pageOf(book, 3)), `${count}`).toEqual(before)
     book = applyCommands(book, tryAnother(book, id, layouts))
     expect(wordsOn(book, pageOf(book, 3)), `${count}`).toEqual(before)
+  }
+})
+
+test('another arrangement goes on for a page with words, those made for words first', () => {
+  for (const count of [1, 2, 3, 4, 5, 6]) {
+    const plain = sorted([count])
+    const id = pageId(plain, 3)
+    const box = textBox('typed-story')
+    let book = applyCommands(plain, [
+      {
+        type: 'putStories',
+        stories: [
+          {
+            id: 'typed-story',
+            paragraphs: [{ styleId: 'body', runs: [{ text: 'Our first day' }] }],
+          },
+        ],
+      },
+      { type: 'addObjects', pageId: id, objects: [box] },
+    ])
+    const own = layouts.filter(
+      (layout) => layout.kind === 'page' && photoSlots(layout).length === count,
+    )
+    const made = own.filter((layout) => !isWordless(layout)).map((layout) => layout.id)
+    const seen: (string | null)[] = []
+    for (const _ of own) {
+      book = applyCommands(book, tryAnother(book, id, layouts))
+      expect(wordsOn(book, pageOf(book, 3))).toEqual(['Our first day'])
+      expect(heldOn(pageOf(book, 3)).toSorted()).toEqual(heldOn(pageOf(plain, 3)).toSorted())
+      seen.push(pageOf(book, 3).layoutId)
+    }
+    expect(new Set(seen)).toEqual(new Set(own.map((layout) => layout.id)))
+    expect(new Set(seen.slice(0, made.length))).toEqual(new Set(made))
   }
 })
 

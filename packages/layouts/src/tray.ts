@@ -46,6 +46,15 @@ export function withTray(book: Book, pageIds: Id[], { commands, extra }: Applied
   ]
 }
 
+export const leaveTrays = (book: Book, photoIds: Id[]): Command[] =>
+  allPages(book).flatMap(({ id, tray = [] }) =>
+    putTray(
+      book,
+      id,
+      tray.filter((photoId) => !photoIds.includes(photoId)),
+    ),
+  )
+
 export function takeFromTray(book: Book, pageIds: Id[], photoId: Id): Command[] {
   return pageIds.flatMap((id) =>
     putTray(
@@ -119,6 +128,12 @@ export function fillEmpty(book: Book, pageId: Id): Command[] {
       return [[frame.id, { photoId: photo.id, crop, look: lookFor(photo, frame.look) }] as const]
     })
   return objects.length
-    ? [{ type: 'changeObjects', pageId, objects: Object.fromEntries(objects) }]
+    ? [
+        ...leaveTrays(
+          book,
+          objects.map(([, { photoId }]) => photoId),
+        ),
+        { type: 'changeObjects', pageId, objects: Object.fromEntries(objects) },
+      ]
     : []
 }

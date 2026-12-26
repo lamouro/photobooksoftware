@@ -38,6 +38,7 @@ export {
   autoflow,
   type Draft,
   draftBook,
+  notInBook,
   type DraftChoices,
   type DraftPlan,
   type LeftOut,

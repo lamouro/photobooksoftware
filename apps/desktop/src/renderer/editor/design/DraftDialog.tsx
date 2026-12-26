@@ -2,6 +2,7 @@ import { type Book, pageLimits } from '@photobook/core'
 import {
   type DraftChoices,
   type DraftPlan,
+  notInBook,
   photosToSort,
   planDraft,
   themes,
@@ -59,20 +60,23 @@ function photosFrom(book: Book, source: Source, selection: string[] | null): str
 
 function PlanLine({ plan, place, from }: { plan: DraftPlan; place: Place; from: string }) {
   const { photos, chapters, pages, leftOut, words } = plan
-  const reasons = [...Map.groupBy(leftOut, ({ reason }) => reason)]
+  const missing = notInBook(leftOut)
+  const kept = leftOut.length - missing.length
+  const reasons = [...Map.groupBy(missing, ({ reason }) => reason)]
   const isReplacing = place === 'replace' || place === 'after'
   return (
     <div className="draft-plan" role="status">
       <strong>{photos ? text.plan(photos, chapters, pages) : text.nothing}</strong>
       <span>{from}</span>
-      {leftOut.length > 0 && (
+      {missing.length > 0 && (
         <span>
-          {text.leftOut(leftOut.length)}:{' '}
+          {text.leftOut(missing.length)}:{' '}
           {reasons
             .map(([reason, items]) => `${text.reasons[reason].toLowerCase()} (${items.length})`)
             .join(', ')}
         </span>
       )}
+      {kept > 0 && <span>{`${text.reasons.alreadyUsed} (${kept})`}</span>}
       {isReplacing && words.length > 0 && <span>{text.textsRemoved(words.length)}</span>}
     </div>
   )
