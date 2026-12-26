@@ -18,11 +18,12 @@ const photosIn = (page: Page) => page.getByRole('listbox').getByRole('option')
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo (Ctrl+Z)' })
 const offer = 'Sort into pages'
 
+const isSized = ([across, down]: number[]) =>
+  Math.abs(innerWidth - across!) <= 1 && Math.abs(innerHeight - down!) <= 1
+
 async function resize({ app }: Started, page: Page, width: number, height: number) {
   const window = await app.browserWindow(page)
   await window.evaluate((shown, size) => shown.setContentSize(...size), [width, height] as const)
-  const isSized = ([across, down]: number[]) =>
-    Math.abs(innerWidth - across!) <= 1 && Math.abs(innerHeight - down!) <= 1
   await expect.poll(() => page.evaluate(isSized, [width, height])).toBe(true)
 }
 

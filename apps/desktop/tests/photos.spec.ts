@@ -1,7 +1,7 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
-import { createBook, difference, newId, type Photo } from '@photobook/core'
+import { createBook, difference, newId, photosOn, type Photo } from '@photobook/core'
 import sharp from 'sharp'
 import { photoFrame, photoRecord, spec } from '../../../packages/core/tests/sample-book.ts'
 import { fingerprintOf } from '../src/main/books/photo-store.ts'
@@ -144,9 +144,8 @@ test('a dropped photo is placed even when its record arrives after the summary',
   })
   await dropFiles(book, book.getByRole('application'), paths)
   const placed = async () => {
-    const { pages } = (await book.evaluate(() => window.books.current()))!.book
-    const objects = pages.flatMap((page) => page.objects)
-    return objects.filter((object) => object.type === 'photo' && object.photoId).length
+    const { book: saved } = (await book.evaluate(() => window.books.current()))!
+    return photosOn(saved).size
   }
   await expect.poll(placed).toBe(12)
 })
