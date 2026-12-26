@@ -30,7 +30,7 @@ Not built:
 
 - Spell check (TXT-8), font collections and variable fonts from Windows, country flag emoji.
 
-Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, started by hand from the `ci` workflow. Photo analysis runs in a thread of its helper process, because the process itself crashed on GitHub's Linux machine.
+Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, started by hand from the `ci` workflow. The Linux job stays on Ubuntu 24.04: on 26.04 the photo analysis process crashes (exit 139). The cause is not known. The same test passes on 24.04 and on Windows.
 
 ## Commands
 

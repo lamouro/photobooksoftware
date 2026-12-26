@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { open, readFile, stat } from 'node:fs/promises'
-import { parentPort, Worker } from 'node:worker_threads'
+import { parentPort } from 'node:worker_threads'
 import sharp, { type Sharp } from 'sharp'
 import { analysePicture } from './analysis.ts'
 import { dateInName, dateInPhoto } from './dates.ts'
@@ -177,18 +177,10 @@ async function answer(request: Request | Shrink): Promise<Answer | ShrinkAnswer>
   return current ? finish(current).catch(() => skipped('damaged')) : skipped('damaged')
 }
 
-const inner = parentPort ? undefined : new Worker(import.meta.filename)
-inner?.on('message', (reply: Answer) => port?.postMessage(reply))
-inner?.on('error', () => process.exit(1))
-
 sharp.concurrency(1)
 sharp.cache(false)
 port?.on('message', async (message) => {
   const request = typeof message === 'object' && 'data' in message ? message.data : message
-  if (inner) {
-    inner.postMessage(request, [])
-    return
-  }
   const reply = await answer(request)
   const moved = reply.kind === 'done' ? [reply.original.buffer as ArrayBuffer] : []
   port.postMessage(reply, moved)
