@@ -16,26 +16,27 @@ import {
   spreadAt,
   spreadIndexOf,
   swapPhotos,
+  type TextBox,
   trimBox,
 } from '@photobook/core'
 import { applyLayout, captionsOn, hasWords, movablePhotos, photosHeld } from './apply.ts'
 import { inOrder } from './chapters.ts'
 import { Filler, isWordless } from './fill.ts'
-import { photoSlots } from './layout.ts'
+import { arrange, photoSlots, type Placement } from './layout.ts'
 import { isFrame, isOtherHalf, isPartOf, isText, pagesFor } from './objects.ts'
 import { blankLayout } from './page-layouts.ts'
 import { poorPhotos, scorePhotos } from './quality.ts'
-import { trayOf, unusedNear, withTray } from './tray.ts'
+import { leaveTrays, trayOf, unusedNear, withTray } from './tray.ts'
 
 type Way = { layout: Layout; photoIds: Id[] }
 
 const photosOf = (book: Book, ids: Id[]): Photo[] => ids.flatMap((id) => book.photos[id] ?? [])
 
-const isLoose = (book: Book, page: Page) => {
+const looseTexts = (book: Book, page: Page): TextBox[] => {
   const captions = new Set(page.objects.filter(isFrame).map(({ captionId }) => captionId))
-  return page.objects.some(
-    (object) => isText(object) && !captions.has(object.id) && hasWords(book, object),
-  )
+  return page.objects
+    .filter(isText)
+    .filter((text) => !captions.has(text.id) && hasWords(book, text))
 }
 
 function waysToHold(
@@ -48,22 +49,26 @@ function waysToHold(
   const fitting = layouts.filter(
     (layout) => layout.kind === 'page' && photoSlots(layout).length === count,
   )
-  const wordy = isLoose(book, page) ? fitting.filter((layout) => !isWordless(layout)) : []
-  const suited = wordy.length ? wordy : fitting.filter(isWordless)
-  const usable = suited.length ? suited : fitting
+  const plain = fitting.filter(isWordless)
+  const wordy = fitting.filter((layout) => !isWordless(layout))
+  const usable = looseTexts(book, page).length ? [wordy, plain] : [plain.length ? plain : wordy]
   if (photos.length < count) {
-    return usable.map((layout) => ({ layout, photoIds: photos.map(({ id }) => id) }))
+    return usable.flat().map((layout) => ({ layout, photoIds: photos.map(({ id }) => id) }))
   }
-  const filler = new Filler(book, usable, () => 0)
   const facing = facingPages(book, page.id)
   const side = facing?.[0].id === page.id ? { left: page.id } : { right: page.id }
   const [only] = photos
-  return [
-    ...filler.rank(photos, side, null),
-    ...(only && count === 1 ? filler.rank(photos, side, only) : []),
-  ].flatMap(({ parts: [part] }) =>
-    part?.layout ? [{ layout: part.layout, photoIds: part.photoIds }] : [],
-  )
+  return usable
+    .flatMap((suited) => {
+      const filler = new Filler(book, suited, () => 0)
+      return [
+        ...filler.rank(photos, side, null),
+        ...(only && count === 1 ? filler.rank(photos, side, only) : []),
+      ]
+    })
+    .flatMap(({ parts: [part] }) =>
+      part?.layout ? [{ layout: part.layout, photoIds: part.photoIds }] : [],
+    )
 }
 
 function arrangeIn(book: Book, page: Page, { layout, photoIds }: Way): Command[] {
@@ -98,13 +103,12 @@ function waiting(book: Book, page: Page): Id[] {
     .filter(({ id, locked }) => id === page.id || !locked)
     .map(({ id }) => id)
   const beside = trayOf(book, pageIds)
-  const elsewhere = new Set(allPages(book).flatMap(({ tray }) => tray ?? []))
   const unused = unusedNear(book, near?.held ?? [])
   const { blurry, spare } = poorPhotos(photosOf(book, [...(near?.held ?? []), ...unused]))
   const isPoor = (id: Id) => Number(blurry.has(id) || spare.has(id))
   return [
     ...beside.filter((id) => unused.includes(id)),
-    ...unused.filter((id) => !elsewhere.has(id)).toSorted((a, b) => isPoor(a) - isPoor(b)),
+    ...unused.filter((id) => !beside.includes(id)).toSorted((a, b) => isPoor(a) - isPoor(b)),
   ]
 }
 
@@ -124,9 +128,32 @@ export function changePhotoCount(
   const scoreAt = (index: number) => scores.get(own[index]?.id ?? '') ?? 0
   const best = new Set([...own.keys()].toSorted((a, b) => scoreAt(b) - scoreAt(a)).slice(0, room))
   const more = own.length < room ? photosOf(book, waiting(book, page)) : []
-  const photos = [...own.filter((_, index) => best.has(index)), ...more.slice(0, room - own.length)]
+  const added = more.slice(0, room - own.length)
+  const photos = [...own.filter((_, index) => best.has(index)), ...added]
   const [way] = waysToHold(book, page, layouts, room, photos)
-  return way ? arrangeIn(book, page, way) : []
+  return way
+    ? inTurn(book, [
+        () =>
+          leaveTrays(
+            book,
+            added.map(({ id }) => id),
+          ),
+        (now) => arrangeIn(now, page, way),
+      ])
+    : []
+}
+
+function needsWordsLayout(book: Book, page: Page, ways: Way[]): boolean {
+  const texts = looseTexts(book, page).filter(({ locked, hidden }) => !locked && !hidden)
+  const made = ways.map(({ layout }) => layout).filter((layout) => !isWordless(layout))
+  const isPlaced = ({ slot, whole }: Placement) =>
+    slot.kind === 'text' && texts.some(({ x, y }) => Math.hypot(x - whole.x, y - whole.y) < 0.01)
+  return (
+    texts.length > 0 &&
+    made.length > 0 &&
+    !made.some(({ id }) => id === page.layoutId) &&
+    !made.some((layout) => arrange(book, page.id, layout).some(isPlaced))
+  )
 }
 
 export function tryAnother(book: Book, pageId: Id, layouts: Layout[]): Command[] {
@@ -135,7 +162,9 @@ export function tryAnother(book: Book, pageId: Id, layouts: Layout[]): Command[]
   const own = inOrder(photosOf(book, movablePhotos(book, [page])), 'date')
   const spaces = spacesOn(page).length
   const ways = waysToHold(book, page, layouts, own.length + spaces, own)
-  const now = ways.findIndex(({ layout }) => layout.id === page.layoutId)
+  const now = needsWordsLayout(book, page, ways)
+    ? -1
+    : ways.findIndex(({ layout }) => layout.id === page.layoutId)
   const way = ways[(now + 1) % Math.max(1, ways.length)]
   return way && way.layout.id !== page.layoutId ? arrangeIn(book, page, way) : []
 }
@@ -173,25 +202,15 @@ function rearrange(book: Book, pageId: Id, layouts: Layout[], more: Id[] = []): 
 const freeSpaces = (book: Book, page: Page) =>
   spacesOn(page).filter((frame) => !isPartOf(facingPages(book, page.id) ?? [page], frame))
 
-export function placeOnPage(book: Book, pageId: Id, photoIds: Id[], layouts: Layout[]): Command[] {
+export function placeOnPage(book: Book, pageId: Id, dropped: Id[], layouts: Layout[]): Command[] {
   const [page] = pagesFor(book, pageId, 'page')
   if (!page || page.locked) return []
+  const photoIds = dropped.filter((id) => Object.hasOwn(book.photos, id))
   const spaces = freeSpaces(book, page)
   const more = photoIds.slice(spaces.length)
   const middle = center(trimBox(book, page))
   return inTurn(book, [
-    () =>
-      allPages(book).flatMap(({ id, tray }): Command[] =>
-        tray?.some((photoId) => photoIds.includes(photoId))
-          ? [
-              {
-                type: 'changePage',
-                pageId: id,
-                values: { tray: tray.filter((photoId) => !photoIds.includes(photoId)) },
-              },
-            ]
-          : [],
-      ),
+    () => leaveTrays(book, photoIds),
     ...spaces.map(
       ({ id }, index): Step =>
         (now) =>

@@ -32,7 +32,7 @@ import { arrange, findLayout, photoSlots } from './layout.ts'
 import { lostBetween } from './lost.ts'
 import { isFrame, isText, isTyped, type NextId } from './objects.ts'
 import { blankLayout, pageLayouts } from './page-layouts.ts'
-import { allot, cutPages, isEnough, openerFor, type Run, type Section } from './page-sizes.ts'
+import { allot, cutPages, openerFor, type Run, type Section, spreadNumbers } from './page-sizes.ts'
 import { poorPhotos, scorePhotos } from './quality.ts'
 import { field, makeLayouts } from './slots.ts'
 import { spreadLayouts } from './spread-layouts.ts'
@@ -66,10 +66,15 @@ export type DraftPlan = {
 }
 export type Draft = DraftPlan & { commands: Command[]; placed: Id[]; blankPages: number }
 
-type Collected = Pick<DraftPlan, 'leftOut' | 'words'> & { photos: Photo[]; fixed: Set<number> }
+type Collected = Pick<DraftPlan, 'leftOut' | 'words'> & {
+  photos: Photo[]
+  fixed: Set<number>
+  staying: Set<Id>
+}
 type Prepared = DraftPlan & {
   groups: PhotoChapter[]
   sizes: number[]
+  musts: number[][]
   numbers: number[]
   fixed: Set<number>
   scores: Map<Id, number>
@@ -142,6 +147,18 @@ function newIds(book: Book, seed: number): NextId {
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 const isLeft = (index: number) => index % 2 === 1
 
+function keepsCover({ cover, stories, wall }: Book, { into, after }: DraftChoices): boolean {
+  const isOwn = cover.objects.some(
+    (object) =>
+      (isText(object) && isTyped(stories[object.storyId])) || (isFrame(object) && !cover.layoutId),
+  )
+  const isAdding = into === 'end' || after !== null
+  return Boolean(wall) || cover.locked || isOwn || (isAdding && cover.objects.length > 0)
+}
+
+export const notInBook = (leftOut: LeftOut[]): LeftOut[] =>
+  leftOut.filter(({ reason }) => reason !== 'alreadyUsed')
+
 function collect(book: Book, choices: DraftChoices): Collected {
   const { into, after, skipPoor, picked } = choices
   const leftOut: LeftOut[] = []
@@ -189,7 +206,14 @@ function collect(book: Book, choices: DraftChoices): Collected {
       photos = without(photos, new Set(others), 'notPicked')
     }
   }
-  return { photos, fixed, leftOut, words: replaced.words }
+  const cover = keepsCover(book, choices) ? book.cover : staying.cover
+  return {
+    photos,
+    fixed,
+    leftOut,
+    words: replaced.words,
+    staying: photosOn({ ...staying, cover }),
+  }
 }
 
 export const photosToSort = (book: Book, choices: DraftChoices): Photo[] =>
@@ -244,7 +268,7 @@ function leastThat(most: number, works: (amount: number) => boolean): number {
 }
 
 function prepare(book: Book, choices: DraftChoices): Prepared {
-  const { photos: found, fixed, leftOut, words } = collect(book, choices)
+  const { photos: found, fixed, leftOut, words, staying } = collect(book, choices)
   const ticked = choices.perPage.filter((size) => Number.isInteger(size) && size > 0)
   const numbers = [...new Set(ticked.length ? ticked : usualChoices.perPage)].toSorted(
     (a, b) => a - b,
@@ -255,15 +279,19 @@ function prepare(book: Book, choices: DraftChoices): Prepared {
   const endless = freePages(fixed, 2 * found.length + fixed.size + mostChapters * 4)
   const starts = (at: number) => isLeft(endless[at] ?? 1)
   const lastPage = (groups: PhotoChapter[]) => {
-    const sizes = groups.length ? allot(sectionsOf(groups), starts, numbers, null) : []
+    const sections = sectionsOf(groups)
+    const musts = spreadNumbers(sections, numbers)
+    const sizes = groups.length ? allot(sections, starts, numbers, musts, null) : []
     return (endless[sum(sizes ?? []) - 1] ?? 0) + 1
   }
-  const plan = (kept: Photo[], pages: number) => {
+  const plan = (kept: Photo[], pages: number, needsAll = true) => {
     const free = freePages(fixed, pages)
     if (!kept.length || !free.length) return null
     const groups = atMost(groupsOf(book, choices, kept), Math.max(1, Math.floor(free.length / 2)))
-    const sizes = allot(sectionsOf(groups), starts, numbers, free.length)
-    return sizes && { kept, groups, sizes }
+    const sections = sectionsOf(groups)
+    const musts = needsAll ? spreadNumbers(sections, numbers) : []
+    const sizes = allot(sections, starts, numbers, musts, free.length)
+    return sizes && { kept, groups, sizes, musts }
   }
   const asked = choices.pages ?? lastPage(groupsOf(book, choices, found))
   const pages = Math.min(most, Math.max(lowest, inSteps(book.spec, asked)))
@@ -274,8 +302,9 @@ function prepare(book: Book, choices: DraftChoices): Prepared {
   }
   const best =
     plan(found, pages) ??
+    plan(found, pages, false) ??
     plan(without(leastThat(found.length, (amount) => plan(without(amount), pages) !== null)), pages)
-  const { kept, groups, sizes } = best ?? { kept: [], groups: [], sizes: [] }
+  const { kept, groups, sizes, musts } = best ?? { kept: [], groups: [], sizes: [], musts: [] }
   const placed = new Set(kept)
   return {
     photos: kept.length,
@@ -286,10 +315,14 @@ function prepare(book: Book, choices: DraftChoices): Prepared {
       ...lowestFirst
         .filter((photo) => !placed.has(photo))
         .map(({ id }) => ({ photoId: id, reason: 'noRoom' as const })),
-    ],
+    ].map(({ photoId, reason }) => ({
+      photoId,
+      reason: staying.has(photoId) ? 'alreadyUsed' : reason,
+    })),
     words,
     groups,
     sizes,
+    musts,
     numbers,
     fixed,
     scores,
@@ -302,19 +335,14 @@ export function planDraft(book: Book, choices: DraftChoices): DraftPlan {
 }
 
 function sortPages(book: Book, prepared: Prepared, random: () => number): SortedPage[][] {
-  const { groups, sizes, numbers, pages, fixed, scores } = prepared
+  const { groups, sizes, musts, numbers, pages, fixed, scores } = prepared
   const free = freePages(fixed, pages)
   const sections = sectionsOf(groups)
   const scoreOf = ({ id }: Photo) => scores.get(id) ?? 0
   const top = (photos: Photo[]) => photos.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a))
-  const fullest = sections.reduce(
-    (best, { count }, at) => (count > (sections[best]?.count ?? 0) ? at : best),
-    0,
-  )
-  const needsAll = numbers.length > 1 && isEnough(sections[fullest]?.count ?? 0, numbers)
   const openerOf = (at: number) => {
     const section = sections[at]
-    return section && openerFor(section, sizes[at] ?? 0, numbers, needsAll && at === fullest)
+    return section && openerFor(section, sizes[at] ?? 0, numbers, musts[at] ?? [])
   }
   const make = (must: number[]) => {
     let start = 0
@@ -346,7 +374,7 @@ function sortPages(book: Book, prepared: Prepared, random: () => number): Sorted
         random,
         from: run,
         thenOne: openerOf(at + 1) === 'photo',
-        must: at === fullest ? must : [],
+        must: (musts[at] ?? []).filter((size) => must.includes(size)),
       })
       ;({ run } = cut)
       let from = 0
@@ -363,12 +391,12 @@ function sortPages(book: Book, prepared: Prepared, random: () => number): Sorted
   }
   const missing = (made: SortedPage[][]) => {
     const used = new Set(made.flat().map(({ photos }) => photos.length))
-    return numbers.filter((size) => !used.has(size))
+    return musts.flat().filter((size) => !used.has(size))
   }
   const withAll = (must: number[]): SortedPage[][] => {
     const made = make(must)
     const others = missing(made).filter((size) => !must.includes(size))
-    return needsAll && others.length ? withAll([...must, ...others]) : made
+    return others.length ? withAll([...must, ...others]) : made
   }
   const sorted = withAll([])
   addFeatures(book, sorted.flat(), scoreOf)
@@ -414,13 +442,9 @@ function coverCommands(
   random: () => number,
   nextId: NextId,
 ): Command[] {
-  const { cover, stories } = book
+  const { cover } = book
   const { front } = coverGeometry(book).panels
-  const isOwn = cover.objects.some(
-    (object) =>
-      (isText(object) && isTyped(stories[object.storyId])) || (isFrame(object) && !cover.layoutId),
-  )
-  if (book.wall || cover.locked || isOwn || !photos.length) return []
+  if (!photos.length) return []
   const overlaid = new Set(['cover-label', 'cover-wraparound', 'cover-full', 'cover-words'])
   const choices = (book.spec.size === 'magazine' ? mastheadCover : coverLayouts)
     .filter(({ id }) => !overlaid.has(id))
@@ -557,10 +581,9 @@ export function draftBook(book: Book, choices: DraftChoices): Draft {
       remaining.has(startPageId) && !chapters.some((item) => item.startPageId === startPageId),
   )
   run([{ type: 'changeBook', values: { chapters: [...before, ...chapters] } }])
-  const cover =
-    (choices.into === 'end' || choices.after !== null) && book.cover.objects.length
-      ? []
-      : coverCommands(working, kept, scores, random, nextId)
+  const cover = keepsCover(book, choices)
+    ? []
+    : coverCommands(working, kept, scores, random, nextId)
   const all = [...withCover(book, commands), ...cover]
   const lost = lostBetween(book, applyCommands(book, all))
   const known = new Set([...placed, ...prepared.leftOut.map(({ photoId }) => photoId)])

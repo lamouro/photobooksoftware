@@ -201,6 +201,15 @@ test('locked pages, locked frames and the same page change nothing', () => {
   expect(movePhoto(held, frame.id, to, layouts)).toEqual([])
 })
 
+test('photos of another book change nothing, and the others still arrive', () => {
+  const book = drafted([3])
+  const place = (ids: Id[]) => placeOnPage(book, pageId(book, 4), ids, layouts)
+  expect(place(['photo-of-another-book'])).toEqual([])
+  const next = inOneStep(book, place(['photo-of-another-book', 'photo-70']))
+  expect(sorted(heldOn(next, 4))).toEqual(sorted([...heldOn(book, 4), 'photo-70']))
+  expect(photoCount(next, pageOf(next, 4))).toBe(4)
+})
+
 test('photos from the library fill empty frames first, then the page grows', () => {
   const start = drafted([3])
   const [first] = framesOn(pageOf(start, 4))

@@ -23,9 +23,6 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 const anyOf = (values: bigint[]) => values.reduce((all, value) => all | value, 0n)
 const upTo = (most: number) => Array.from({ length: Math.max(0, most) }, (_, index) => index + 1)
 
-export const isEnough = (count: number, numbers: number[]): boolean =>
-  count >= enoughRounds * sum(numbers)
-
 function countsFor(numbers: number[]): (pages: number) => bigint {
   const ways: bigint[][][] = [[]]
   const counts: bigint[] = [1n]
@@ -70,31 +67,46 @@ export function openerFor(
   { count, hasTitle }: Section,
   size: number,
   numbers: number[],
-  needsAll = false,
+  must: number[],
 ): Opener | null {
   const fits = (pages: number, photos: number) =>
-    needsAll
-      ? holds(numbers, pages - numbers.length, photos - sum(numbers))
-      : holds(numbers, pages, photos)
+    holds(numbers, pages, photos) && holds(numbers, pages - must.length, photos - sum(must))
   if (!hasTitle) return fits(size, count) ? 'none' : null
   if (fits(size - 2, count - 1)) return 'photo'
   return fits(size - 1, count) ? 'words' : null
+}
+
+const isEnough = (count: number, numbers: number[]): boolean => count >= enoughRounds * sum(numbers)
+
+const sizesFor = (section: Section, numbers: number[], must: number[], room = Infinity) =>
+  upTo(Math.min(section.count + 2, room)).filter(
+    (size) => openerFor(section, size, numbers, must) !== null,
+  )
+
+export function spreadNumbers(sections: Section[], numbers: number[]): number[][] {
+  const musts = sections.map((): number[] => [])
+  if (numbers.length < 2 || !isEnough(sum(sections.map(({ count }) => count)), numbers)) {
+    return musts
+  }
+  const fullestFirst = [...sections.entries()].toSorted(([, a], [, b]) => b.count - a.count)
+  for (const size of numbers.toReversed()) {
+    const holder = fullestFirst.find(
+      ([at, section]) => sizesFor(section, numbers, [...(musts[at] ?? []), size]).length,
+    )
+    if (holder) musts[holder[0]]?.push(size)
+  }
+  return musts
 }
 
 export function allot(
   sections: Section[],
   isLeft: (at: number) => boolean,
   numbers: number[],
+  musts: number[][],
   room: number | null,
 ): number[] | null {
-  const most = Math.max(...sections.map(({ count }) => count))
-  const fullest = sections.findIndex(({ count }) => count === most)
-  const needsAll = (at: number) =>
-    at === fullest && numbers.length > 1 && isEnough(sections[at]?.count ?? 0, numbers)
   const choices = sections.map((section, at) =>
-    upTo(Math.min(section.count + 2, room ?? Infinity)).filter(
-      (size) => openerFor(section, size, numbers, needsAll(at)) !== null,
-    ),
+    sizesFor(section, numbers, musts[at] ?? [], room ?? Infinity),
   )
   if (choices.some((sizes) => !sizes.length)) return null
   const average = sum(numbers) / numbers.length

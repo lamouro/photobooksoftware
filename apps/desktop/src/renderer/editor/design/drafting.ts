@@ -1,5 +1,11 @@
 import { allPages, applyCommands, type Book, type Command, type Id } from '@photobook/core'
-import { type Draft, draftBook, type DraftChoices, shrinkToFit } from '@photobook/layouts'
+import {
+  type Draft,
+  draftBook,
+  type DraftChoices,
+  notInBook,
+  shrinkToFit,
+} from '@photobook/layouts'
 import { fonts, loadFonts } from '../../fonts.ts'
 
 export async function withFittedText(
@@ -18,7 +24,11 @@ export async function withFittedText(
 export async function draftWith(book: Book, choices: DraftChoices): Promise<Draft> {
   const draft = draftBook(book, choices)
   const before = new Set(book.pages.map(({ id }) => id))
-  return { ...draft, commands: await withFittedText(book, draft.commands, (id) => before.has(id)) }
+  return {
+    ...draft,
+    leftOut: notInBook(draft.leftOut),
+    commands: await withFittedText(book, draft.commands, (id) => before.has(id)),
+  }
 }
 
 export const unlocked = (book: Book): Book => ({
