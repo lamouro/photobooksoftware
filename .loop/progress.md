@@ -22,7 +22,7 @@ All of this is joined into one app:
 | Magazines, notebooks, wall art, EPUB, PDF check, barcodes | T-53 to T-58 | built, waiting for audit |
 | M20, M21 messages, accessibility, sample book, help, large books | T-42, T-43, T-45, T-46 | built, waiting for audit |
 | M22 phone import, local AI model | T-49, T-59 | built, waiting for audit |
-| M26 photos on each page, best photos with Claude Haiku | T-61, T-62 | built, waiting for audit |
+| M26 new editor, photos on each page, best photos with Claude Haiku, shorter Google setup | T-60 to T-63 | audited, fixes joined |
 
 A person can draft a book from photos or start blank, change layouts, themes, backgrounds and the cover, type on pages and the cover, get writing help, check, preview and export it, close it and find everything again. `apps/desktop/tests/journey.spec.ts` does both ways in, and reads the PDF files. `book-tools.spec.ts` covers the File menu and closing during an export.
 
@@ -30,7 +30,7 @@ Not built:
 
 - Spell check (TXT-8), font collections and variable fonts from Windows, country flag emoji.
 
-Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, and not yet with this joined version.
+Never run: the real Google, a real Windows PC and its encryption, the Windows print window and a real printer, a real AI key or reply, Illustrator, a certified PDF/X preflight, a real camera raw file, a real OneDrive file. Windows runs only in the GitHub job, started by hand from the `ci` workflow. Photo analysis runs in a thread of its helper process, because the process itself crashed on GitHub's Linux machine.
 
 ## Commands
 
