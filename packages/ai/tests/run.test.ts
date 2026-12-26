@@ -367,6 +367,28 @@ test('usage of every model that ran is counted at its own price', async () => {
   expect(spent).toBeCloseTo(4 + 5 + 2.5)
 })
 
+const uncounted: [string, object | null][] = [
+  ['no usage', null],
+  ['empty counts', { input_tokens: null, output_tokens: null }],
+  ['one count', { input_tokens: 1000, output_tokens: undefined }],
+  ['steps without counts', { iterations: [{ type: 'message' }] }],
+]
+test.each(uncounted)('a reply with %s costs what was estimated', async (_name, usage) => {
+  const answer = async (request: Request) => {
+    const reply = message(request, {
+      text: JSON.stringify(captionsFor(request)),
+      usage: usage ?? {},
+    })
+    const body = (await reply.json()) as object
+    return Response.json(usage ? body : { ...body, usage: undefined })
+  }
+  const { ending, found, spent } = await run(captions(8), [answer])
+  expect({ ending, found: found.length }).toEqual({ ending: 'finished', found: 8 })
+  expect(spent).toBeCloseTo(estimateCost(usual, captions(8), () => sample))
+  const [tested] = await claude('test-key', standIn([answer]).fetch).test(usual)
+  expect(tested).toEqual({ model: usual, input: 100, output: 500 })
+})
+
 test('no error says what the service or the key said', async () => {
   const { fetch } = standIn([failure(401, 'authentication_error')])
   const error = await claude('test-key\n', fetch)

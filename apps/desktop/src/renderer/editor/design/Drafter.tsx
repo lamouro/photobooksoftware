@@ -1,4 +1,4 @@
-import { applyCommands, difference, type Editor, type Id } from '@photobook/core'
+import { applyCommands, difference, type Editor, type Id, type Step } from '@photobook/core'
 import { type DraftChoices, themes, usualChoices } from '@photobook/layouts'
 import { WandSparkles } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -23,7 +23,7 @@ import { useScoring } from './scoring.ts'
 
 type Done = DraftResult & {
   note: string[]
-  draft: { choices: DraftChoices; from: number } | null
+  draft: { choices: DraftChoices; step: Step } | null
 }
 
 const usualTheme = () => {
@@ -33,7 +33,7 @@ const usualTheme = () => {
 
 export function useDrafter(editor: Editor, isStarting: boolean) {
   const { history } = useSyncExternalStore(editor.subscribe, editor.state)
-  const { book, position } = history
+  const { book, position, steps } = history
   const { sessionId, readOnly, selection } = useBook()
   const [isOpen, setOpen] = useState(isStarting && !readOnly)
   const [choices, setChoices] = useState<DraftChoices>(() => ({
@@ -79,6 +79,7 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
     const { commands, photos, pages, blankPages, leftOut, words } = await draftWith(base, wanted)
     if (editor.state().history.book.pages !== base.pages) return
     if (editor.edit(commands, { name: text.step })) {
+      const now = editor.state().history
       setDone({
         photos,
         pages,
@@ -86,7 +87,7 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
         leftOut,
         words,
         note: spineNote(base, commands),
-        draft: { choices: wanted, from },
+        draft: { choices: wanted, step: now.steps[now.position - 1]! },
       })
     }
   }
@@ -125,11 +126,11 @@ export function useDrafter(editor: Editor, isStarting: boolean) {
     }
   }
 
-  const isFresh = done !== null && (!done.draft || position === done.draft.from + 1)
+  const isFresh = done !== null && (!done.draft || steps[position - 1] === done.draft.step)
   const seed = done?.draft?.choices.seed ?? null
   const out = done ? done.leftOut.length + done.words.length : 0
   const again = (next: number) => {
-    if (done?.draft) void draftHere({ ...done.draft.choices, seed: next }, done.draft.from)
+    if (done?.draft) void draftHere({ ...done.draft.choices, seed: next }, position - 1)
   }
 
   return {

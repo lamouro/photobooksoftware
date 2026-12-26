@@ -1,7 +1,9 @@
 import type { DragEvent } from 'react'
-import type { Id, Point } from '@photobook/core'
+import { type Id, newId, type Point } from '@photobook/core'
 
-const photoDragType = 'application/x-photobook-photos'
+const windowId = newId().toLowerCase()
+const ownType = (name: string) => `application/x-photobook-${name}-${windowId}`
+const photoDragType = ownType('photos')
 
 type Dragging = Pick<DragEvent, 'dataTransfer'>
 
@@ -19,7 +21,9 @@ export const hasFiles = ({ dataTransfer }: Dragging): boolean =>
 export const draggedPhotos = ({ dataTransfer }: Dragging): Id[] =>
   dataTransfer.getData(photoDragType).split(' ').filter(Boolean)
 
-const useDragType = 'application/x-photobook-use'
+export const spreadDragType = ownType('spread')
+
+const useDragType = ownType('use')
 type Use = (pageId: Id, at: Point) => void
 let carried: Use | null = null
 

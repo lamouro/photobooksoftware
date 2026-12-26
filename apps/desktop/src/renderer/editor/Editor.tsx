@@ -8,8 +8,10 @@ import {
   type Clip,
   type Command,
   copyObjects,
+  isJoined,
   isLinked,
   copyStyle,
+  coverSpread,
   distribute,
   dropPhotos,
   type Editor as BookEditor,
@@ -35,6 +37,7 @@ import {
   safeBox,
   type Spread,
   pageUnder,
+  type Page,
   type PageObject,
   spreadAt,
   spreadIndexOf,
@@ -330,17 +333,27 @@ export function Editor({
     const { commands, ids } = dropPhotos(book, spread, photoIds, at)
     commit(commands, 'place', { ids })
   }
-  function putOnPage(commands: Command[], name: StepName) {
+  function putOnPage(commands: Command[], name: StepName, options = {}) {
     if (readOnly) setRefusal(shared.notSaved('viewing'))
-    else if (commands.length) commit(commands, name)
+    else if (commands.length) commit(commands, name, options)
     else setRefusal(designText.locked)
   }
-  function moveTo(frameId: Id, pageId: Id) {
-    const page = [book.cover, ...spreadsOf(book).flatMap(spreadPages)].find(
-      ({ id }) => id === pageId,
+  function moveTo(frameId: Id, pageId: Id, overId: Id | null = null) {
+    const from = [coverSpread(book), ...spreadsOf(book)].find(
+      (each) => objectsOn({ book, spread: each }, [frameId]).length,
     )
-    if (page?.objects.some(({ id }) => id === frameId)) return
-    putOnPage(movePhoto(book, frameId, pageId, allLayouts(book)), 'movePhoto')
+    const isHome = ({ id, objects }: Page) =>
+      id === pageId && objects.some((object) => object.id === frameId)
+    if (!from || spreadPages(from).some(isHome)) return
+    const isHalf = (on: Spread, id: Id) =>
+      isJoined(on) && objectsOn({ book, spread: on }, [id]).some(({ groupId }) => groupId)
+    const moved = movePhoto(book, frameId, pageId, allLayouts(book))
+    const swapped =
+      overId && moved.length && !isHalf(from, frameId) && !isHalf(spread, overId)
+        ? swapPhotos(book, spread, overId, frameId, from)
+        : []
+    if (swapped.length) putOnPage(swapped, 'swap', { ids: [overId] })
+    else putOnPage(moved, 'movePhoto')
   }
   async function dropFiles(files: FileList, at: Point) {
     if (readOnly) return

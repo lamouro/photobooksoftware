@@ -86,6 +86,18 @@ test('two frames swap photos and keep their own shape', () => {
   expect(onRight(next)).toEqual([{ ...b, photoId: first.id, crop }])
 })
 
+test('two frames on different spreads swap photos', () => {
+  const [a, b] = [photoFrame(first.id), photoFrame(second.id)]
+  const start = bookWith([a])
+  const book = applyCommands(start, [
+    { type: 'addObjects', pageId: start.pages[4]!.id, objects: [b] },
+  ])
+  const far = spreadsOf(book)[2]!
+  const next = applyCommands(book, swapPhotos(book, far, b.id, a.id, middle(book)))
+  expect(onLeft(next)).toMatchObject([{ id: a.id, photoId: second.id }])
+  expect(next.pages[4]!.objects).toMatchObject([{ id: b.id, photoId: first.id }])
+})
+
 test('a photo fills its page or the spread to the bleed, behind the rest', () => {
   const other = photoFrame(null)
   const photo = photoFrame(first.id, { angle: 20 })

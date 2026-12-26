@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { photosOn } from '@photobook/core'
 import { BookFile } from '../src/main/books/book-file.ts'
 import type { Book } from '@photobook/core'
-import { answerDialogs, bookPath, capture, newWindow, test } from './app.ts'
+import { answerDialogs, bookPath, capture, makeInWindow, newWindow, shoot, test } from './app.ts'
 import { shootHoliday } from './holiday.ts'
 
 const readBook = (path: string): Book => {
@@ -78,4 +78,37 @@ test('a book is drafted from 40 photos, tried again and taken back', async ({ st
   const undone = readBook(bookPath(info, 'Our summer'))
   expect(photosOn(undone).size).toBe(0)
   expect(undone.theme).toBeNull()
+})
+
+test('a change made after undoing Auto-sort is not offered another version', async ({
+  started,
+}, info) => {
+  const page = await makeInWindow(started, 'Our summer')
+  await page.getByRole('button', { name: 'End the tour' }).click()
+  await answerDialogs(started.app, await shoot(info.outputPath('camera'), 8))
+  await page.getByRole('button', { name: 'Add photos', exact: true }).last().click()
+  await page.getByRole('button', { name: 'Sort into pages' }).click()
+  const start = page.getByRole('dialog').getByRole('button', { name: 'Sort into pages' })
+  await expect(start).toBeEnabled({ timeout: 30_000 })
+  await start.click()
+  const sorted = page.getByText(/^Sorted \d+ photos/)
+  const another = page.getByRole('button', { name: 'Try another', exact: true })
+  await expect(sorted).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.press('Control+z')
+  await expect(sorted).toHaveCount(0)
+  await page.keyboard.press('Control+y')
+  await expect(another).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect(sorted).toHaveCount(0)
+
+  await page.getByRole('option').first().click()
+  const used = page.getByTitle('Used 1 time. Show the page')
+  await expect(used).toHaveCount(1)
+  await expect(page).toHaveTitle('Our summer – Saved')
+  await expect(sorted).toHaveCount(0)
+  await expect(another).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(used).toHaveCount(0)
+  await page.keyboard.press('Control+y')
+  await expect(used).toHaveCount(1)
 })

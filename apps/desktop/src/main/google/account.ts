@@ -28,6 +28,7 @@ export class Account {
   private readonly net: Net
   private tokens: Tokens | null = null
   private renewing: Promise<Tokens> | null = null
+  private endings = 0
 
   constructor(folder: string, vault: Vault, net: Net) {
     this.clientFile = new Sealed(join(folder, 'client.json'), vault)
@@ -81,32 +82,46 @@ export class Account {
   }
 
   async signIn(signal: AbortSignal): Promise<void> {
+    const { endings } = this
     const tokens = await signIn(await this.wholeClient(), this.net, signal)
     if (!tokens.refresh) throw new GoogleError('failed')
-    if (!(await this.signInFile.put(tokens.refresh, ''))) throw new GoogleError('notProtected')
-    this.tokens = tokens
+    if (!(await this.keepTokens(tokens, endings))) throw new GoogleError('notProtected')
+  }
+
+  private async keepTokens(tokens: Tokens, endings: number): Promise<boolean> {
+    const checkCurrent = () => {
+      if (endings !== this.endings) throw new GoogleError('signInEnded')
+    }
+    checkCurrent()
+    const isKept = tokens.refresh === null || (await this.signInFile.put(tokens.refresh, ''))
+    checkCurrent()
+    if (isKept) this.tokens = tokens
+    return isKept
   }
 
   private forget(): void {
+    this.endings += 1
     this.signInFile.remove()
     this.tokens = null
+    this.renewing = null
   }
 
   private async renew(ended: GoogleProblem): Promise<Tokens> {
+    const { endings } = this
     const client = await this.wholeClient()
     const token = await this.signInFile.read()
+    if (endings !== this.endings) throw new GoogleError('signInEnded')
     if (!token) {
       this.forget()
       throw new GoogleError('signInEnded')
     }
     try {
       const tokens = await renew(client, token, this.net, new AbortController().signal)
-      if (this.signInFile.end === null) throw new GoogleError('signInEnded')
-      if (tokens.refresh) await this.signInFile.put(tokens.refresh, '')
-      this.tokens = tokens
+      if (!(await this.keepTokens(tokens, endings))) this.tokens = tokens
       return tokens
     } catch (error) {
       if (!(error instanceof GoogleError) || error.problem !== 'signInEnded') throw error
+      if (endings !== this.endings) throw error
       this.forget()
       throw new GoogleError(ended)
     }
@@ -116,14 +131,16 @@ export class Account {
     const { tokens } = this
     const isFresh = tokens && Date.now() < tokens.until
     if (isFresh && tokens.access !== refused) return tokens.access
-    this.renewing ??= this.renew(isFresh ? 'revoked' : 'signInEnded').finally(() => {
-      this.renewing = null
+    if (this.renewing) return (await this.renewing).access
+    const renewing = this.renew(isFresh ? 'revoked' : 'signInEnded').finally(() => {
+      if (this.renewing === renewing) this.renewing = null
     })
-    return (await this.renewing).access
+    this.renewing = renewing
+    return (await renewing).access
   }
 
-  end(): never {
-    this.forget()
+  end(refused: string): never {
+    if (this.tokens?.access === refused) this.forget()
     throw new GoogleError('revoked')
   }
 

@@ -122,7 +122,7 @@ type Props = {
   onCommit: (commands: Command[], name: StepName | (string & {}), selection?: Id[]) => void
   onDrop: (photoIds: Id[], at: Point) => void
   onAim: (pageId: Id | null) => void
-  onMove: (frameId: Id, pageId: Id) => void
+  onMove: (frameId: Id, pageId: Id, overId: Id | null) => void
   onUse: (at: Point) => void
   onDropFiles: (files: FileList, at: Point) => void
 }
@@ -443,6 +443,13 @@ export function Canvas(props: Props) {
       ? pageUnder(spread, toSpread(view, screenPoint(event)).x).id
       : null
 
+  const under = (event: PointerEvent | DragEvent) =>
+    frameAt(book, spread, toSpread(view, screenPoint(event)))
+  const photoBelow = (event: PointerEvent) => {
+    const below = under(event)
+    return below?.photoId ? below.id : null
+  }
+
   function drag(event: PointerEvent<HTMLDivElement>) {
     const point = screenPoint(event)
     const now = active.current
@@ -460,7 +467,8 @@ export function Canvas(props: Props) {
       props.onAim(aimed)
       if (aimed || hasTurned(now.photo)) {
         const carried = toSpread(view, point)
-        live.set({ commands: [], carried, madeOn: spreadPages(spread) })
+        const target = aimed ? null : photoBelow(event)
+        live.set({ commands: [], target, carried, madeOn: spreadPages(spread) })
         return
       }
     }
@@ -489,8 +497,9 @@ export function Canvas(props: Props) {
     }
     if (now.photo) {
       const isElsewhere = hasTurned(now.photo)
-      const pageId = pageAt(event) ?? (isElsewhere ? pageBelow(event) : null)
-      if (pageId) props.onMove(now.photo, pageId)
+      const aimed = pageAt(event)
+      const pageId = aimed ?? (isElsewhere ? pageBelow(event) : null)
+      if (pageId) props.onMove(now.photo, pageId, aimed ? null : photoBelow(event))
       if (pageId || isElsewhere) return
     }
     if (!result) return
@@ -537,8 +546,6 @@ export function Canvas(props: Props) {
       typing.begin(top.id, { at })
     }
   }
-
-  const under = (event: DragEvent) => frameAt(book, spread, toSpread(view, screenPoint(event)))
 
   const look = { view, ratio, colors }
   const shownIds = preview?.selection ?? selection

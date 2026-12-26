@@ -1,4 +1,5 @@
 import Anthropic, { APIConnectionError, APIError } from '@anthropic-ai/sdk'
+import { isNumber } from '@photobook/core'
 import { type ModelId, modelIds, models, type Usage } from './models.ts'
 import {
   type Part,
@@ -48,9 +49,12 @@ function explain(error: unknown): ProviderError {
   })
 }
 
-function usageOf(asked: ModelId, { usage, model }: Message): Usage[] {
-  const steps = usage.iterations?.length ? usage.iterations : [{ ...usage, model }]
-  return steps.map((step) => ({
+const isCount = isNumber(0)
+
+function usageOf(asked: ModelId, { usage, model }: Message): Usage[] | null {
+  const given = usage as typeof usage | undefined
+  const steps = given?.iterations?.length ? given.iterations : [{ ...usage, model }]
+  const used = steps.map((step) => ({
     model: ('model' in step && step.model) || asked,
     input:
       step.input_tokens +
@@ -58,6 +62,7 @@ function usageOf(asked: ModelId, { usage, model }: Message): Usage[] {
       (step.cache_read_input_tokens ?? 0),
     output: step.output_tokens,
   }))
+  return used.every(({ input, output }) => isCount(input) && isCount(output)) ? used : null
 }
 
 function read(asked: ModelId, message: Message): Reply {
@@ -79,6 +84,8 @@ const blockOf = (part: Part): Block =>
           data: Buffer.from(part.picture.bytes).toString('base64'),
         },
       }
+
+const testTokens = { input: 100, output: 500 }
 
 const fallbacks = (model: ModelId) =>
   models[model].hasFallbacks
@@ -121,17 +128,18 @@ export function claude(key: string, fetch: typeof globalThis.fetch): Provider {
         ),
       ),
     test: (model) =>
-      attempt(async ({ beta }) =>
-        usageOf(
-          model,
-          await beta.messages.create({
+      attempt(
+        async ({ beta }) =>
+          usageOf(
             model,
-            max_tokens: 500,
-            messages: [{ role: 'user', content: 'Reply with OK.' }],
-            output_config: { effort: 'low' },
-            ...fallbacks(model),
-          }),
-        ),
+            await beta.messages.create({
+              model,
+              max_tokens: testTokens.output,
+              messages: [{ role: 'user', content: 'Reply with OK.' }],
+              output_config: { effort: 'low' },
+              ...fallbacks(model),
+            }),
+          ) ?? [{ model, ...testTokens }],
       ),
     models: () =>
       attempt(async (client) => {

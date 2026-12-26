@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import {
   answerDialogs,
   capture,
+  dropFiles,
   fitsWindow,
   makeInWindow,
   shoot,
@@ -13,6 +14,7 @@ import { dragSlowly, togglePrecise } from './reach.ts'
 const bookIn = async (page: Page) => (await page.evaluate(() => window.books.current()))!.book
 const canvas = (page: Page) => page.getByRole('application')
 const pagesIn = (page: Page) => page.getByRole('navigation', { name: 'Pages' })
+const thumbnail = (page: Page, name: string) => pagesIn(page).getByRole('button', { name })
 const current = (page: Page) => pagesIn(page).locator('[aria-current]')
 const photosIn = (page: Page) => page.getByRole('listbox').getByRole('option')
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo (Ctrl+Z)' })
@@ -185,8 +187,10 @@ test('WRK-3: thumbnails show their pages, stay in view and are dragged to move',
 
   await pagesIn(page).evaluate((column) => column.scrollTo(0, 0))
   const { pages } = await bookIn(page)
-  const thumbnail = (name: string) => pagesIn(page).getByRole('button', { name })
-  await dragSlowly(thumbnail('Pages 2 and 3'), thumbnail('Pages 6 and 7'), { x: 20, y: 70 })
+  await dragSlowly(thumbnail(page, 'Pages 2 and 3'), thumbnail(page, 'Pages 6 and 7'), {
+    x: 20,
+    y: 70,
+  })
   await expect.poll(async () => (await bookIn(page)).pages[5]!.id).toBe(pages[1]!.id)
   await page.getByRole('button', { name: 'Change pages' }).click()
   for (const name of ['Move earlier', 'Move later', 'Duplicate', 'Delete'])
@@ -247,6 +251,83 @@ test('WRK-5 and WRK-6: an empty book asks for photos, then offers to sort them o
   await expect(photosIn(page)).toHaveCount(5)
   await expect(sort).toHaveCount(0)
   expect((await bookIn(page)).pages.every(({ objects }) => !objects.length)).toBe(true)
+})
+
+test('WRK-6: more photos than a page holds wait for sorting when dropped on an empty book', async ({
+  started,
+}, info) => {
+  const page = await makeInWindow(started, 'Trip')
+  await page.getByRole('button', { name: 'End the tour' }).click()
+  const paths = await shoot(info.outputPath('camera'), 8)
+  const drop = (count: number) => dropFiles(page, canvas(page), paths.slice(0, count))
+  const placed = async () =>
+    (await bookIn(page)).pages.reduce((sum, { objects }) => sum + objects.length, 0)
+  const sort = page.getByRole('button', { name: offer })
+  await drop(7)
+  await expect(page.getByText('7 added')).toBeVisible()
+  await expect(sort).toBeVisible()
+  await expect(photosIn(page)).toHaveCount(7)
+  expect(await placed()).toBe(0)
+
+  await page.getByRole('button', { name: 'Not now' }).click()
+  await expect(sort).toHaveCount(0)
+  await drop(8)
+  await expect(photosIn(page)).toHaveCount(8)
+  await expect(sort).toBeVisible()
+  expect(await placed()).toBe(0)
+
+  await drop(6)
+  await expect.poll(placed).toBe(6)
+  await expect(sort).toHaveCount(0)
+  await drop(7)
+  await expect.poll(placed).toBe(13)
+})
+
+async function startDrag(card: Locator) {
+  return card.evaluate((element) => {
+    const dataTransfer = new DataTransfer()
+    for (const type of ['dragstart', 'dragend'])
+      element.dispatchEvent(new DragEvent(type, { bubbles: true, dataTransfer }))
+    return dataTransfer.types.map((type) => [type, dataTransfer.getData(type)] as const)
+  })
+}
+
+const dropData = (target: Locator, data: (readonly [string, string])[]) =>
+  target.evaluate((element, given) => {
+    const dataTransfer = new DataTransfer()
+    for (const [type, value] of given) dataTransfer.setData(type, value)
+    const { left, bottom } = element.getBoundingClientRect()
+    const place = { clientX: left + 5, clientY: bottom - 5 }
+    return ['dragover', 'drop'].map((type) =>
+      element.dispatchEvent(
+        new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, ...place }),
+      ),
+    )
+  }, data)
+
+async function openDots(page: Page) {
+  await page.getByRole('tab', { name: 'Backgrounds' }).click()
+  return page.getByRole('button', { name: 'Dots', exact: true })
+}
+
+test('what is dragged from another book changes nothing in this one', async ({ started }) => {
+  const other = await makeInWindow(started, 'Other')
+  const mine = await makeInWindow(started, 'Mine')
+  const refused = [true, true]
+  const taken = [false, false]
+  const [foreignDots, ownDots] = [await openDots(other), await openDots(mine)]
+  const before = await bookIn(mine)
+  const foreignPages = await startDrag(thumbnail(other, 'Pages 2 and 3'))
+  const foreignUse = await startDrag(foreignDots)
+  await startDrag(ownDots)
+  expect(await dropData(thumbnail(mine, 'Pages 6 and 7'), foreignPages)).toEqual(refused)
+  expect(await dropData(canvas(mine), foreignUse)).toEqual(refused)
+  await expect(undo(mine)).toBeDisabled()
+  expect(await bookIn(mine)).toEqual(before)
+
+  const ownPages = await startDrag(thumbnail(mine, 'Pages 2 and 3'))
+  expect(await dropData(thumbnail(mine, 'Pages 6 and 7'), ownPages)).toEqual(taken)
+  await expect.poll(async () => (await bookIn(mine)).pages[5]!.id).toBe(before.pages[1]!.id)
 })
 
 test('WRK-7: simple mode has few tools, and Precise brings the rest', async ({ started }, info) => {
