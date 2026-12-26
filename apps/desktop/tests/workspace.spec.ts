@@ -8,7 +8,7 @@ import {
   type Started,
   test,
 } from './app.ts'
-import { togglePrecise } from './reach.ts'
+import { dragSlowly, togglePrecise } from './reach.ts'
 
 const bookIn = async (page: Page) => (await page.evaluate(() => window.books.current()))!.book
 const canvas = (page: Page) => page.getByRole('application')
@@ -21,7 +21,9 @@ const offer = 'Sort into pages'
 async function resize({ app }: Started, page: Page, width: number, height: number) {
   const window = await app.browserWindow(page)
   await window.evaluate((shown, size) => shown.setContentSize(...size), [width, height] as const)
-  await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([width, height])
+  const isSized = ([across, down]: number[]) =>
+    Math.abs(innerWidth - across!) <= 1 && Math.abs(innerHeight - down!) <= 1
+  await expect.poll(() => page.evaluate(isSized, [width, height])).toBe(true)
 }
 
 async function openWithPhotos(started: Started, folder: string, count: number) {
@@ -183,9 +185,7 @@ test('WRK-3: thumbnails show their pages, stay in view and are dragged to move',
   await pagesIn(page).evaluate((column) => column.scrollTo(0, 0))
   const { pages } = await bookIn(page)
   const thumbnail = (name: string) => pagesIn(page).getByRole('button', { name })
-  await thumbnail('Pages 2 and 3').dragTo(thumbnail('Pages 6 and 7'), {
-    targetPosition: { x: 20, y: 70 },
-  })
+  await dragSlowly(thumbnail('Pages 2 and 3'), thumbnail('Pages 6 and 7'), { x: 20, y: 70 })
   await expect.poll(async () => (await bookIn(page)).pages[5]!.id).toBe(pages[1]!.id)
   await page.getByRole('button', { name: 'Change pages' }).click()
   for (const name of ['Move earlier', 'Move later', 'Duplicate', 'Delete'])

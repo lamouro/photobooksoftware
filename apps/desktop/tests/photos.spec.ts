@@ -143,7 +143,12 @@ test('a dropped photo is placed even when its record arrives after the summary',
     }
   })
   await dropFiles(book, book.getByRole('application'), paths)
-  await expect(book.getByTitle('Used 1 time. Show the page')).toHaveCount(12)
+  const placed = async () => {
+    const { pages } = (await book.evaluate(() => window.books.current()))!.book
+    const objects = pages.flatMap((page) => page.objects)
+    return objects.filter((object) => object.type === 'photo' && object.photoId).length
+  }
+  await expect.poll(placed).toBe(12)
 })
 
 test('cancel keeps what has finished, and closing the book stops the work', async ({

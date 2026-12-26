@@ -2,7 +2,7 @@ import { shortcuts } from './shortcuts.ts'
 import './help.css'
 
 export const ShortcutList = () => (
-  <div className="shortcuts">
+  <div className="shortcuts" role="group" aria-label="Shortcuts" tabIndex={0}>
     {Object.entries(shortcuts).map(([name, rows]) => (
       <section key={name} aria-label={name}>
         <h3>{name}</h3>
