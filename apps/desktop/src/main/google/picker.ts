@@ -88,7 +88,7 @@ export class Picker {
       if (answer) return answer.value
       if (tries === 0) token = await this.account.token(token)
     }
-    return this.account.end()
+    return this.account.end(token)
   }
 
   private call(path: string, method = 'GET', body?: string): Promise<Fields> {

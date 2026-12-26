@@ -86,9 +86,10 @@ export async function runTask(options: Options): Promise<RunResult> {
     skip(lost, 'unreadable')
     const units = asked.filter((unit) => !lost.includes(unit))
     if (!units.length) return null
-    if (batchCost(model, plan, units, pictures) > options.budget()) return 'limit'
+    const expected = batchCost(model, plan, units, pictures)
+    if (expected > options.budget()) return 'limit'
     const reply = await askPatiently(units, pictures)
-    options.onSpent(reply.usage.reduce((sum, usage) => sum + costOf(usage), 0))
+    options.onSpent(reply.usage?.reduce((sum, usage) => sum + costOf(usage), 0) ?? expected)
     const found =
       reply.ending === 'answered' ? plan.read(reply.value, units) : new Map<Id, Suggestion[]>()
     done += found.size

@@ -9,7 +9,7 @@ export type Question = {
   effort: 'low' | 'medium'
   mostTokens: number
 }
-export type Reply = { usage: Usage[] } & (
+export type Reply = { usage: Usage[] | null } & (
   { ending: 'answered'; value: unknown } | { ending: 'declined' | 'unclear' }
 )
 

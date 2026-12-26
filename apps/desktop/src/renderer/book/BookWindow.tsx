@@ -45,6 +45,8 @@ type Shown = { opened: OpenedBook; compacted: Compacted | null }
 type OnCompacted = (opened: OpenedBook, result: Compacted) => void
 type Props = Shown & { onCompacted: OnCompacted }
 
+const mostToPlace = 6
+
 const WritingHelp = (props: Omit<ComponentProps<typeof AiTools>, 'selection'>) => (
   <AiTools {...props} selection={useTextSelection()} />
 )
@@ -70,6 +72,15 @@ function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
   const canSort = isEmpty && !readOnly && !book.wall
   if (offer === 'waiting' && canSort && importer.summary?.added) setOffer('shown')
   if (offer === 'shown' && !canSort) setOffer('over')
+
+  async function placeable(files: FileList): Promise<Id[]> {
+    const photoIds = await onFiles(files)
+    const now = editor.state().history.book
+    if (photoIds.length <= mostToPlace || !hasEmptyPages(now) || now.wall) return photoIds
+    setOffer('shown')
+    return []
+  }
+
   return (
     <>
       <Editor
@@ -134,7 +145,7 @@ function Desk({ editor, textChoice, onText, onFiles, onCompacted }: DeskProps) {
             />
           )
         }
-        onFiles={onFiles}
+        onFiles={placeable}
         onHome={() => void window.books.showHome()}
       />
       {offer === 'shown' && (

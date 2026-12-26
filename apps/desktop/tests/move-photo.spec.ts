@@ -31,10 +31,10 @@ const twoOnEach = ({ book, photoIds }: Desk) => {
   return [...first.commands, ...second.commands]
 }
 
-async function pickUp(page: Page) {
+async function pickUp(page: Page, below = 0.25) {
   const [frame] = await photosOf(page)
   const middle = center(frame!)
-  const from = await at(page, middle.x, middle.y + frame!.height / 4)
+  const from = await at(page, middle.x, middle.y + frame!.height * below)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(from.x + 20, from.y + 20, { steps: 3 })
@@ -95,6 +95,35 @@ test('holding over a thumbnail opens its pages, and the photo can land on either
   await page.mouse.up()
   expect(await heldOn(page, 1)).toHaveLength(2)
   expect(await heldOn(page, 4)).toHaveLength(2)
+})
+
+test('a photo dropped on a photo of another page swaps with it in one step', async ({ desk }) => {
+  const { page, photoIds } = await desk.open(twoOnEach)
+  const current = page.getByRole('navigation', { name: 'Pages' }).locator('[aria-current]')
+  const before = await bookOf(page)
+  const target = (await photosOf(page, 2)).find(({ photoId }) => photoId === photoIds[2])!
+  const dragAcross = async (below: number) => {
+    const photoId = await pickUp(page, below)
+    await carryTo(page, 'Pages 4 and 5', 'right')
+    await expect(current).toHaveAccessibleName('Pages 4 and 5')
+    const to = await at(page, center(target).x, center(target).y)
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await page.mouse.move(to.x + 1, to.y)
+    await page.mouse.up()
+    expect(photoId).toBe(photoIds[0])
+    await expect.poll(() => heldOn(page, 4)).toEqual([photoId, photoIds[3]])
+    expect(await heldOn(page, 1)).toEqual([photoIds[2], photoIds[1]])
+    expect(await steps(page)).toEqual({ names: ['Swap photos'], position: 1 })
+    await page.keyboard.press('Control+z')
+    await expect.poll(() => bookOf(page)).toEqual(before)
+  }
+  await dragAcross(0.25)
+  await thumbnail(page, 'Pages 2 and 3').click()
+  const [frame] = await photosOf(page)
+  const grip = await at(page, center(frame!).x, center(frame!).y)
+  await page.mouse.click(grip.x, grip.y)
+  await page.waitForTimeout(700)
+  await dragAcross(0)
 })
 
 test('photos dragged from the strip land on the page under the pointer', async ({ desk }) => {

@@ -183,6 +183,64 @@ test('an expired sign-in asks to sign in again and then carries on', async () =>
   expect((await desk.run()).problem).toBeNull()
 })
 
+async function whileWaiting(work: (desk: Desk) => Promise<unknown>) {
+  const visit = Promise.withResolvers<void>()
+  const opened = Promise.withResolvers<void>()
+  const desk = await setUp(picked(1), {
+    open: async (address) => {
+      opened.resolve()
+      await visit.promise
+      await desk.google.visit(address)
+    },
+  })
+  const waiting = desk.adding.test(signal())
+  await opened.promise
+  await work(desk)
+  visit.resolve()
+  expect(await waiting).toBe('signInEnded')
+  return desk
+}
+const otherKey = JSON.stringify({
+  installed: toFile({ ...client, id: `9${client.id}` }),
+})
+
+test('a sign-in that finishes after its key was replaced or removed is not kept', async () => {
+  const replaced = await whileWaiting(({ account }) => account.paste(otherKey))
+  expect(await replaced.account.state()).toMatchObject({ hasSecret: true, isSignedIn: false })
+  const removed = await whileWaiting(({ account }) => account.removeKey(signal()))
+  expect(await removed.account.state()).toMatchObject({ idEnd: null, isSignedIn: false })
+})
+
+test('a renewal or a refusal for an old key leaves the new sign-in alone', async () => {
+  let held: { asked: () => void; answer: Promise<void> } | null = null
+  const desk = await setUp(picked(1), {
+    fetch: async (input, init) => {
+      if (!held) return desk.google.fetch(input, init)
+      const { asked, answer } = held
+      held = null
+      asked()
+      await answer
+      return Response.json({ error: 'invalid_grant' }, { status: 400 })
+    },
+  })
+  const { account } = desk
+  await account.signIn(signal())
+  const old = await account.token()
+  const asked = Promise.withResolvers<void>()
+  const answer = Promise.withResolvers<void>()
+  held = { asked: asked.resolve, answer: answer.promise }
+  const renewal = account.token(old).catch((error: unknown) => error)
+  await asked.promise
+  await account.paste(otherKey)
+  await account.paste(JSON.stringify({ installed: toFile(client) }))
+  await account.signIn(signal())
+  answer.resolve()
+  expect(await renewal).toMatchObject({ problem: 'signInEnded' })
+  expect(() => account.end(old)).toThrow('revoked')
+  expect((await account.state()).isSignedIn).toBe(true)
+  expect(await account.token()).not.toBe(old)
+})
+
 test('access taken away during a download keeps what arrived and has its own answer', async () => {
   const desk = await setUp(picked(30))
   const first = await desk.run(undefined, () => {

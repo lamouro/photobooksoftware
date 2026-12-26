@@ -1,7 +1,7 @@
 import { type Book, createBook, includedProfiles, makeSpec } from '@photobook/core'
 import { expect, test, vi } from 'vitest'
 import { temporaryFolder } from '../../../tests/books/testing.ts'
-import { aiChannels, type AiResult } from '../../shared/ai.ts'
+import { aiChannels, type AiResult, type AiState } from '../../shared/ai.ts'
 import { answerAi } from './requests.ts'
 
 type Work = (event: object, ...values: unknown[]) => Promise<unknown>
@@ -126,4 +126,28 @@ test('a run stays with the service it started with', async () => {
   vi.unstubAllGlobals()
   expect({ ending, kept: suggestions.length }).toEqual({ ending: 'finished', kept: 16 })
   expect(new Set(asked)).toEqual(new Set(['127.0.0.1']))
+})
+
+test('a reply without token counts never lowers what was spent', async () => {
+  answerFor(newBook(), () => false)
+  await ask('pasteKey')
+  const spent = async () => {
+    const { spentOnBook, spentThisMonth } = (await ask('state', 'session')) as AiState
+    return [spentOnBook, spentThisMonth] as const
+  }
+  const totals = [await spent()]
+  for (const usage of [{ input_tokens: 100_000, output_tokens: 5000 }, {}]) {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ ...((await reply().json()) as object), usage }),
+    )
+    await ask('run', 'session', request)
+    totals.push(await spent())
+    await ask('test')
+    totals.push(await spent())
+  }
+  vi.unstubAllGlobals()
+  const [books, months] = [totals.map(([book]) => book), totals.map(([, month]) => month)]
+  expect(months).toEqual([...new Set(months)].toSorted((a, b) => a - b))
+  expect(books).toEqual(books.toSorted((a, b) => a - b))
+  expect(new Set(books).size).toBe(3)
 })

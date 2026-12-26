@@ -209,8 +209,16 @@ export function dropPhotos(
   return added
 }
 
-export function swapPhotos(book: Book, spread: Spread, first: Id, second: Id): Command[] {
-  const frames = spreadObjects(book, spread).flatMap(({ object, pageId }) =>
+export function swapPhotos(
+  book: Book,
+  spread: Spread,
+  first: Id,
+  second: Id,
+  other: Spread = spread,
+): Command[] {
+  const spreads = other === spread ? [spread] : [spread, other]
+  const objects = spreads.flatMap((each) => spreadObjects(book, each))
+  const frames = objects.flatMap(({ object, pageId }) =>
     object.kind === 'photo' && (object.id === first || object.id === second)
       ? [{ object, pageId }]
       : [],

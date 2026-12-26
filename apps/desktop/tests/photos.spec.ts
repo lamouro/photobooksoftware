@@ -132,7 +132,7 @@ test('photos dropped on a page are added and placed, and survive losing their fo
 test('a dropped photo is placed even when its record arrives after the summary', async ({
   started,
 }, info) => {
-  const paths = await shoot(info.outputPath('camera'), 12)
+  const paths = await shoot(info.outputPath('camera'), 6)
   const book = await makeInWindow(started, 'Trip')
   await (
     await started.app.browserWindow(book)
@@ -147,7 +147,7 @@ test('a dropped photo is placed even when its record arrives after the summary',
     const { book: saved } = (await book.evaluate(() => window.books.current()))!
     return photosOn(saved).size
   }
-  await expect.poll(placed).toBe(12)
+  await expect.poll(placed).toBe(6)
 })
 
 test('cancel keeps what has finished, and closing the book stops the work', async ({

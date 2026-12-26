@@ -25,7 +25,7 @@ import {
   StickyNote,
 } from 'lucide-react'
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { draggedPhotos, hasPhotos } from '../../library/dragging.ts'
+import { draggedPhotos, hasPhotos, spreadDragType } from '../../library/dragging.ts'
 import { Button } from '../../ui/Button.tsx'
 import { IconButton } from '../../ui/IconButton.tsx'
 import { Menu } from '../../ui/Menu.tsx'
@@ -38,7 +38,6 @@ import { ScenePicture, useStable } from './ScenePicture.tsx'
 import { text } from './text.ts'
 
 const holdToOpen = 700
-const dragType = 'application/x-photobook-spread'
 type Mark = 'before' | 'after'
 
 type SpreadProps = {
@@ -92,7 +91,7 @@ function SpreadButton(props: SpreadProps) {
       data-aimed={aimed}
       data-page-ids={pages.map(({ id }) => id).join(' ')}
       draggable={isWholeSpread(props.scene.spread)}
-      onDragStart={(event) => event.dataTransfer.setData(dragType, String(index))}
+      onDragStart={(event) => event.dataTransfer.setData(spreadDragType, String(index))}
       onDragOver={(event) => {
         if (hasPhotos(event)) {
           event.preventDefault()
@@ -100,7 +99,7 @@ function SpreadButton(props: SpreadProps) {
           onAim(pageAt(event))
           return
         }
-        if (!event.dataTransfer.types.includes(dragType)) return
+        if (!event.dataTransfer.types.includes(spreadDragType)) return
         event.preventDefault()
         onMark(sideAt(event))
       }}
@@ -116,9 +115,9 @@ function SpreadButton(props: SpreadProps) {
           onPhotos(draggedPhotos(event), pageId)
           return
         }
-        if (!event.dataTransfer.types.includes(dragType)) return
+        if (!event.dataTransfer.types.includes(spreadDragType)) return
         event.preventDefault()
-        onDrop(Number(event.dataTransfer.getData(dragType)), sideAt(event))
+        onDrop(Number(event.dataTransfer.getData(spreadDragType)), sideAt(event))
       }}
       onClick={onOpen}
     >
