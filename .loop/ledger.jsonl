@@ -162,3 +162,5 @@
 {"at": "2026-12-25T23:22:59+00:00", "milestone": "M26", "step": "fixed", "file": ".loop/audits/M26-redteam-1.json", "still_failing": 0}
 {"at": "2026-12-26T02:06:03+00:00", "milestone": "M26", "step": "audit", "file": ".loop/audits/M26-audit-2.json", "confirmed": 6, "unproven": 0, "dropped": 0, "blocker": 0, "major": 6, "minor": 0}
 {"at": "2026-12-26T02:02:38+00:00", "milestone": "M26", "step": "redteam", "file": ".loop/audits/M26-redteam-2.json", "confirmed": 4, "unproven": 0, "dropped": 0, "blocker": 0, "major": 2, "minor": 2}
+{"at": "2026-12-26T02:46:10+00:00", "milestone": "M26", "step": "fixed", "file": ".loop/audits/M26-audit-2.json", "still_failing": 0}
+{"at": "2026-12-26T02:46:25+00:00", "milestone": "M26", "step": "fixed", "file": ".loop/audits/M26-redteam-2.json", "still_failing": 0}

@@ -68,8 +68,14 @@ test('a model on this PC writes captions without a key, a cost or the internet',
   const { app } = started
   await standIn(app)
   const book = await makeInWindow(started, 'Trip')
-  await dropFiles(book, book.getByRole('application'), await shoot(info.outputPath('camera'), 9))
-  await expect(book.getByRole('listbox', { name: '9 photos', exact: true })).toBeVisible()
+  const paths = await shoot(info.outputPath('camera'), 9)
+  for (const [from, to] of [
+    [0, 5],
+    [5, 9],
+  ]) {
+    await dropFiles(book, book.getByRole('application'), paths.slice(from, to))
+    await expect(book.getByTitle('Used 1 time. Show the page')).toHaveCount(to!)
+  }
   await book.getByRole('tab', { name: 'Writing help' }).click()
   const panel = book.getByRole('tabpanel')
   await panel.getByRole('button', { name: 'Add a key' }).click()

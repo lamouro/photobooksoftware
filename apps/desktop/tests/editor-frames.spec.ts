@@ -228,8 +228,9 @@ test('FRM-13: a linked caption moves with its photo', async ({ desk }) => {
   await page.keyboard.press('Escape')
   await click(page, -480, 60)
   await page.keyboard.press('Shift+ArrowDown')
+  const captionTop = async () => (await objects(page)).find(({ id }) => id === text.id)?.y
+  await expect.poll(captionTop).toBeCloseTo(text.y + 10)
   const moved = await objects(page)
-  expect(moved.find(({ id }) => id === text.id)?.y).toBeCloseTo(text.y + 10)
   expect((moved.find(({ kind }) => kind === 'photo') as PhotoFrame).y).toBeCloseTo(50)
   await page.getByRole('button', { name: 'Unlink caption', exact: true }).click()
   expect((await photosOf(page))[0]!.captionId).toBeNull()
